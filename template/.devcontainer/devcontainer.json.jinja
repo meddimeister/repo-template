@@ -1,7 +1,6 @@
 {
   "name": "{{ project_name }}",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
-
   "features": {
     // Bazelisk (installed as `bazel`, picks up .bazelversion) + buildifier.
     // Also adds the bazelbuild.vscode-bazel extension.
@@ -15,15 +14,15 @@
     },
     // Claude Code CLI + VS Code extension (needs Node).
     "ghcr.io/devcontainers/features/node:1": {},
-    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {},
+    // Shell history (bash/zsh/fish) on a volume, so it survives rebuilds.
+    "ghcr.io/stuartleeks/dev-container-features/shell-history:0": {}
   },
-
   // Claude Code keeps login, settings and session history in CLAUDE_CONFIG_DIR.
   // It lives on a volume, so `claude --continue` / `--resume` work after rebuilds.
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
   },
-
   // Volumes survive container rebuilds: ~/.cache (Bazel + Bazelisk downloads
   // and build cache) and Claude Code's state. Docker creates volume roots as
   // root, so hand them to the vscode user before anything else runs.
@@ -32,15 +31,15 @@
     "source={{ project_name }}-claude-${devcontainerId},target=/home/vscode/.claude,type=volume"
   ],
   "onCreateCommand": "sudo chown vscode:vscode /home/vscode/.cache /home/vscode/.claude",
-
   "customizations": {
     "vscode": {
       "extensions": [
         // Microsoft Live Preview: serve bazel-bin/spec/spec/index.html in the editor.
-        "ms-vscode.live-server"
+        "ms-vscode.live-server",
+        // PDF viewer for bazel-bin/spec/*.pdf (VS Code has none built in).
+        "tomoki1207.pdf"
       ]
     }
   },
-
   "remoteUser": "vscode"
 }

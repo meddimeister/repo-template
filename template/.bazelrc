@@ -4,6 +4,11 @@ common --incompatible_strict_action_env
 # Opt in to upcoming rules_python behaviour (no implicit __init__.py files).
 common --incompatible_default_to_explicit_init_py
 
+# Launch py_binary tools with the shell bootstrap, which execs the hermetic
+# interpreter directly. The default system_python bootstrap starts under the
+# host's python3 (only python3-minimal in the dev container: no shutil, ...).
+common --@rules_python//python/config_settings:bootstrap_impl=script
+
 # Use Bazel-downloaded JDKs for both building and running Java tools.
 common --java_runtime_version=remotejdk_21
 common --tool_java_runtime_version=remotejdk_21

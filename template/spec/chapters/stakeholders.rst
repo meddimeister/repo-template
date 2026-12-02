@@ -11,7 +11,9 @@ Stakeholders
    * - Stakeholder
      - Interest
    * - User
-     - .. todo:: Who uses the solution, and what do they want from it?
+     - ...
+
+.. todo:: Who uses the solution, and what do they want from it?
 
 Use cases
 ---------

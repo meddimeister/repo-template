@@ -21,6 +21,7 @@ Traceability
 
 .. list-table:: Use case to requirement trace
    :header-rows: 1
+   :widths: 15 85
 
    * - Use case
      - Requirements

@@ -6,9 +6,23 @@ PlantUML on the Bazel-managed JDK with a pinned jar.
 
 load("//tools/plantuml:defs.bzl", "PLANTUML_FLAGS")
 
+# Builders that produce a single PDF rather than a directory.
+_PDF_BUILDERS = ["typstpdf"]
+
 def _sphinx_docs_impl(ctx):
     conf = ctx.file.conf
-    out = ctx.actions.declare_directory(ctx.label.name)
+    if ctx.attr.builder in _PDF_BUILDERS:
+        # The builder writes <name>.pdf next to its .typ sources; build into
+        # a temp dir and keep just the PDF.
+        out = ctx.actions.declare_file(ctx.attr.out or ctx.label.name + ".pdf")
+
+        # Keep the builder's chatter out of the build log unless it fails.
+        build_dir = '"$work/out" > "$work/stdout" || { cat "$work/stdout"; exit 1; }'
+        collect = 'pdfs=("$work"/out/*.pdf); [ "${#pdfs[@]}" -eq 1 ] || { echo "expected one PDF, got: ${pdfs[*]}" >&2; exit 1; }; cp "${pdfs[0]}" "%s"' % out.path
+    else:
+        out = ctx.actions.declare_directory(ctx.label.name)
+        build_dir = '"%s"' % out.path
+        collect = 'rm -f "%s/.buildinfo"   # contains a non-deterministic hash' % out.path
 
     args = [
         "-b",
@@ -30,15 +44,16 @@ mkdir -p "$HOME"
 # sphinxcontrib-plantuml shells out to this command. Clear the Python
 # launcher's runfiles variables so the Java launcher finds its own runfiles.
 plantuml="env -u RUNFILES_DIR -u RUNFILES_MANIFEST_FILE -u JAVA_RUNFILES $PWD/{plantuml} {plantuml_flags}"
-"{sphinx}" {args} -D "plantuml=$plantuml" -d "$work/doctrees" "{srcdir}" "{out}"
-rm -f "{out}/.buildinfo"   # contains a non-deterministic hash
+"{sphinx}" {args} -D "plantuml=$plantuml" -d "$work/doctrees" "{srcdir}" {build_dir}
+{collect}
 """.format(
         sphinx = ctx.executable._sphinx_build.path,
         plantuml = ctx.executable._plantuml.path,
         plantuml_flags = " ".join(PLANTUML_FLAGS),
         args = " ".join(["'%s'" % a for a in args]),
         srcdir = conf.dirname,
-        out = out.path,
+        build_dir = build_dir,
+        collect = collect,
     )
 
     ctx.actions.run_shell(
@@ -57,7 +72,7 @@ rm -f "{out}/.buildinfo"   # contains a non-deterministic hash
 
 sphinx_docs = rule(
     implementation = _sphinx_docs_impl,
-    doc = "Renders a Sphinx project (rst + plantuml) into a directory.",
+    doc = "Renders a Sphinx project (rst + plantuml) into a directory, or a PDF for builder 'typstpdf'.",
     attrs = {
         "conf": attr.label(
             allow_single_file = ["conf.py"],
@@ -70,12 +85,15 @@ sphinx_docs = rule(
         ),
         "builder": attr.string(
             default = "html",
-            values = ["html", "dirhtml", "singlehtml", "text", "man", "latex", "linkcheck"],
-            doc = "Sphinx builder to use.",
+            values = ["html", "dirhtml", "singlehtml", "text", "man", "latex", "linkcheck", "typstpdf"],
+            doc = "Sphinx builder to use. 'typstpdf' yields a single <name>.pdf.",
         ),
         "warnings_as_errors": attr.bool(
             default = True,
             doc = "Fail the build on any Sphinx warning (broken refs, bad rst, ...).",
+        ),
+        "out": attr.string(
+            doc = "Output file name for the PDF builders (default: <name>.pdf).",
         ),
         "options": attr.string_dict(
             doc = "Extra conf.py overrides, passed as `-D key=value`.",

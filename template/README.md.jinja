@@ -16,7 +16,7 @@ bazel test //...     # run all checks
 
 Alternatively, open the repo in the dev container (`.devcontainer/`, e.g.
 "Reopen in Container" in VS Code). It comes with Bazelisk, buildifier and the
-Bazel and Live Preview extensions; to view the spec, build it and open
+Bazel, Live Preview and PDF viewer extensions; to view the spec, build it and open
 `bazel-bin/spec/spec/index.html` with "Live Preview: Show Preview".
 
 | What                     | Pinned in                                       |
@@ -39,9 +39,14 @@ PlantUML diagrams.
 | Target                  | Output                                   |
 | ----------------------- | ---------------------------------------- |
 | `//spec`                | `bazel-bin/spec/spec/index.html`         |
+| `//spec:pdf`            | `bazel-bin/spec/{{ project_name }}-spec.pdf` |
 | `//spec:diagrams`       | `bazel-bin/spec/diagrams/*.svg`          |
 
-Open `bazel-bin/spec/spec/index.html` in a browser to view the result.
+Open `bazel-bin/spec/spec/index.html` in a browser to view the result. For
+paper, use the PDF: it is typeset by [Typst](https://typst.app) via
+[typsphinx](https://pypi.org/project/typsphinx/), both installed as pinned
+Python packages (no LaTeX), and needs no network access at build time. Its
+layout lives in `spec/_typst/`.
 
 Layout:
 
@@ -52,6 +57,9 @@ spec/
   chapters/*.rst       one file per chapter
   diagrams/*.puml      PlantUML diagrams (one diagram per file)
   diagrams/style.iuml  shared diagram style (!include style.iuml)
+  _typst/base.typ      PDF layout (title page, headings, tables, ...)
+  _typst/deps.typ      PDF admonition/code styles (replaces Typst packages);
+                       code blocks in _typst/codly.typ
 ```
 
 Diagrams are embedded with `.. uml:: ../diagrams/<name>.puml` or written

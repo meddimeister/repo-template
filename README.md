@@ -4,8 +4,11 @@
 
 * hermetic Bazel build (Bazelisk is the only prerequisite)
 * specification in reStructuredText + PlantUML, built with `bazel build //spec`
-* dev container with Bazelisk, buildifier, Live Preview and Claude Code
-  (persistent sessions)
+  (HTML) and `bazel build //spec:pdf` (PDF, typeset with Typst)
+* `CLAUDE.md` with the ground rules: hermetic builds, and generic changes are
+  proposed back to this template
+* dev container with Bazelisk, buildifier, Live Preview, a PDF viewer and
+  Claude Code (persistent sessions and shell history)
 
 The project files live in [`template/`](template/); [`copier.yml`](copier.yml)
 defines the questions.

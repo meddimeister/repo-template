@@ -2,4 +2,5 @@
 # After editing, run: bazel run //third_party/python:requirements.update
 sphinx
 sphinxcontrib-plantuml
-furo
+sphinx-book-theme
+typsphinx>=0.10

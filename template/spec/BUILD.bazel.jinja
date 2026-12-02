@@ -9,6 +9,7 @@ filegroup(
             "**/*.rst",
             "diagrams/**",
             "_static/**",
+            "_typst/**",
             "images/**",
         ],
         allow_empty = True,
@@ -22,6 +23,17 @@ sphinx_docs(
     conf = "conf.py",
 )
 
+# Printable PDF, typeset by Typst (pure Python package, no LaTeX needed).
+# Layout: _typst/base.typ.
+#   bazel build //spec:pdf  ->  bazel-bin/spec/{{ project_name }}-spec.pdf
+sphinx_docs(
+    name = "pdf",
+    srcs = [":spec_srcs"],
+    out = "{{ project_name }}-spec.pdf",
+    builder = "typstpdf",
+    conf = "conf.py",
+)
+
 # Standalone diagrams, e.g. for slides or reviews.
 #   bazel build //spec:diagrams  ->  bazel-bin/spec/diagrams/*.svg
 plantuml_diagram(
@@ -29,3 +41,4 @@ plantuml_diagram(
     srcs = glob(["diagrams/*.puml"]),
     includes = glob(["diagrams/*.iuml"]),
 )
+
