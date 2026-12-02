@@ -1,0 +1,17 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+
+exports_files(["defs.bzl"])
+
+# Hermetic sphinx-build: pinned Python + pinned Sphinx and extensions.
+#   bazel run //tools/sphinx:sphinx_build -- --version
+py_binary(
+    name = "sphinx_build",
+    srcs = ["sphinx_build.py"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "@pypi//furo",
+        "@pypi//sphinx",
+        "@pypi//sphinxcontrib_plantuml",
+    ],
+)
+

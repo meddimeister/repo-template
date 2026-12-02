@@ -1,0 +1,11 @@
+@startuml system_context
+!include style.iuml
+title System context
+
+actor "User" as user
+rectangle "System" as system #E8F0FE
+node "External system" as ext
+
+user --> system : uses
+system --> ext : integrates with
+@enduml

@@ -1,0 +1,5 @@
+# Direct Python dependencies of the spec toolchain.
+# After editing, run: bazel run //third_party/python:requirements.update
+sphinx
+sphinxcontrib-plantuml
+furo

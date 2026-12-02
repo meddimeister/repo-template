@@ -1,0 +1,36 @@
+module(
+    name = "{{ module_name }}",
+    version = "0.0.0",
+)
+
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_java", version = "9.9.0")
+bazel_dep(name = "rules_python", version = "2.5.2")
+
+# --- Python ------------------------------------------------------------------
+# Hermetic interpreter, downloaded and pinned by rules_python.
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.toolchain(
+    is_default = True,
+    python_version = "3.13",
+)
+
+# Sphinx and extensions, pinned with hashes in requirements_lock.txt.
+# Regenerate with: bazel run //third_party/python:requirements.update
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    hub_name = "pypi",
+    python_version = "3.13",
+    requirements_lock = "//third_party/python:requirements_lock.txt",
+)
+use_repo(pip, "pypi")
+
+# --- Java / PlantUML -----------------------------------------------------------
+# PlantUML runs on the hermetic remote JDK from rules_java (see .bazelrc).
+http_jar = use_repo_rule("@rules_java//java:http_jar.bzl", "http_jar")
+
+http_jar(
+    name = "plantuml",
+    sha256 = "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e",
+    urls = ["https://repo1.maven.org/maven2/net/sourceforge/plantuml/plantuml/1.2026.10/plantuml-1.2026.10.jar"],
+)

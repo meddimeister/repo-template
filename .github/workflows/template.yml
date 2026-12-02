@@ -1,0 +1,97 @@
+# One workflow for both roles of this repository:
+#
+# * In the template repository itself it renders an example project and
+#   builds it, so a broken template is caught on push.
+# * In a repository created with "Use this template" it renders the copier
+#   template once (repo name + description as answers), replacing the
+#   template sources with the generated project.
+#
+# After initialization this file stays behind but does nothing (GitHub does not
+# let workflows delete workflow files). Delete it whenever you like.
+name: Template
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  COPIER_VERSION: "9.19.1"
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      role: ${{ steps.role.outputs.role }}
+      template: ${{ steps.role.outputs.template }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: role
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          template="$(gh api "repos/$GITHUB_REPOSITORY" --jq '.template_repository.full_name // ""')"
+          if [ ! -f copier.yml ]; then
+            role=initialized   # already rendered, nothing to do
+          elif [ -z "$template" ]; then
+            role=template      # this is the template repository itself
+          else
+            role=fresh         # created from the template, needs rendering
+          fi
+          echo "role=$role" >> "$GITHUB_OUTPUT"
+          echo "template=$template" >> "$GITHUB_OUTPUT"
+          echo "Repository role: $role"
+
+  init:
+    needs: detect
+    if: needs.detect.outputs.role == 'fresh'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Render template
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEMPLATE: ${{ needs.detect.outputs.template }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          description="$(gh api "repos/$GITHUB_REPOSITORY" --jq '.description // ""')"
+          # Remove the template sources; keep git metadata and workflows
+          # (the default token may not modify workflow files).
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          pipx run --spec "copier==$COPIER_VERSION" copier copy \
+            --defaults --vcs-ref HEAD \
+            --data "project_name=$REPO_NAME" \
+            --data "description=$description" \
+            --data "author=$GITHUB_REPOSITORY_OWNER" \
+            "https://github.com/$TEMPLATE.git" .
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Initialize from template ${{ needs.detect.outputs.template }}"
+          git push
+
+  test:
+    needs: detect
+    if: needs.detect.outputs.role == 'template'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Render example project
+        run: |
+          pipx run --spec "copier==$COPIER_VERSION" copier copy \
+            --defaults --vcs-ref HEAD \
+            --data project_name=example-idea \
+            --data "description=An example rendered by CI." \
+            . "$RUNNER_TEMP/example-idea"
+      - name: Build and test
+        working-directory: ${{ runner.temp }}/example-idea
+        run: |
+          bazel build //...
+          bazel test //...

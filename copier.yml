@@ -1,0 +1,32 @@
+# Copier configuration for new idea repos.
+# Usage: copier copy gh:meddimeister/repo-template <dir>
+
+_min_copier_version: "9.0.0"
+_subdirectory: template
+_templates_suffix: .jinja
+_answers_file: .copier-answers.yml
+
+project_name:
+  type: str
+  help: Project name (usually the repo name)
+  default: "{{ _folder_name }}"
+  validator: >-
+    {% if not (project_name | regex_search('^[A-Za-z][A-Za-z0-9._-]*$')) %}
+    Must start with a letter and contain only letters, digits, '.', '_' or '-'.
+    {% endif %}
+
+description:
+  type: str
+  help: One-sentence description of the idea
+  default: ""
+
+author:
+  type: str
+  help: Author or team shown in the spec
+  default: "{{ project_name }} contributors"
+
+# Derived values, never asked.
+module_name:
+  type: str
+  default: "{{ project_name | lower | replace('-', '_') | replace('.', '_') }}"
+  when: false

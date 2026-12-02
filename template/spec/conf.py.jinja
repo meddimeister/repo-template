@@ -1,0 +1,32 @@
+"""Sphinx configuration for the {{ project_name }} specification."""
+
+project = {{ project_name | tojson }}
+author = {{ author | tojson }}
+copyright = "{{ '%Y' | strftime }}, " + author
+version = "0.1"
+release = "0.1.0-draft"
+
+extensions = [
+    "sphinx.ext.todo",
+    "sphinx.ext.autosectionlabel",
+    "sphinxcontrib.plantuml",
+]
+
+# Prefix section labels with the document name so headings may repeat.
+autosectionlabel_prefix_document = True
+
+# Show ``.. todo::`` items while the concept is being worked out.
+todo_include_todos = True
+
+numfig = True
+root_doc = "index"
+exclude_patterns = ["_build"]
+
+# PlantUML: rendered as SVG. The command itself is injected by the Bazel rule.
+plantuml_output_format = "svg_img"
+plantuml_latex_output_format = "pdf"
+
+html_theme = "furo"
+html_title = f"{project} specification {release}"
+html_static_path = []
+html_last_updated_fmt = None  # keep the output reproducible

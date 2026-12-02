@@ -1,0 +1,48 @@
+# repo-template
+
+[Copier](https://copier.readthedocs.io) template for new idea repos:
+
+* hermetic Bazel build (Bazelisk is the only prerequisite)
+* specification in reStructuredText + PlantUML, built with `bazel build //spec`
+* dev container with Bazelisk, buildifier, Live Preview and Claude Code
+  (persistent sessions)
+
+The project files live in [`template/`](template/); [`copier.yml`](copier.yml)
+defines the questions.
+
+## Start a new repo
+
+**On GitHub:** click **Use this template** → **Create a new repository**, and
+give it a name and description. The `Template` workflow then renders the
+template in the new repo (name and description become the answers) and
+commits the result. Pull once that commit appears.
+
+**Locally:**
+
+```sh
+copier copy gh:meddimeister/repo-template my-idea
+```
+
+## Pull in template updates
+
+Every generated repo records its template version in `.copier-answers.yml`.
+To merge later template changes into it:
+
+```sh
+copier update
+```
+
+Conflicts are left as inline markers, like a git merge.
+
+## Working on the template
+
+Render the current working copy and build it:
+
+```sh
+copier copy --vcs-ref HEAD --defaults --data project_name=try-it . /tmp/try-it
+cd /tmp/try-it && bazel build //...
+```
+
+Pushes to `main` run the same check in CI. Files ending in `.jinja` are
+rendered; all other files are copied verbatim, so Bazel/Starlark sources need
+no escaping.

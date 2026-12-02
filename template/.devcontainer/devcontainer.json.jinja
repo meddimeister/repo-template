@@ -1,0 +1,46 @@
+{
+  "name": "{{ project_name }}",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+
+  "features": {
+    // Bazelisk (installed as `bazel`, picks up .bazelversion) + buildifier.
+    // Also adds the bazelbuild.vscode-bazel extension.
+    "ghcr.io/devcontainers-community/features/bazel:1": {
+      "bazelisk_version": "v1.31.0"
+    },
+    // Fonts for PlantUML: the Bazel-managed JDK measures diagram text with
+    // the system's fontconfig, which the slim base image does not ship.
+    "ghcr.io/devcontainers-extra/features/apt-packages:1": {
+      "packages": "fontconfig,fonts-dejavu-core"
+    },
+    // Claude Code CLI + VS Code extension (needs Node).
+    "ghcr.io/devcontainers/features/node:1": {},
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+
+  // Claude Code keeps login, settings and session history in CLAUDE_CONFIG_DIR.
+  // It lives on a volume, so `claude --continue` / `--resume` work after rebuilds.
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+  },
+
+  // Volumes survive container rebuilds: ~/.cache (Bazel + Bazelisk downloads
+  // and build cache) and Claude Code's state. Docker creates volume roots as
+  // root, so hand them to the vscode user before anything else runs.
+  "mounts": [
+    "source={{ project_name }}-cache,target=/home/vscode/.cache,type=volume",
+    "source={{ project_name }}-claude-${devcontainerId},target=/home/vscode/.claude,type=volume"
+  ],
+  "onCreateCommand": "sudo chown vscode:vscode /home/vscode/.cache /home/vscode/.claude",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        // Microsoft Live Preview: serve bazel-bin/spec/spec/index.html in the editor.
+        "ms-vscode.live-server"
+      ]
+    }
+  },
+
+  "remoteUser": "vscode"
+}

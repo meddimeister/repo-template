@@ -1,0 +1,68 @@
+# {{ project_name }}
+{% if description %}
+{{ description }}
+{% endif %}
+## Getting started
+
+The build is fully hermetic: Bazel downloads and pins every tool it needs
+(Python + Sphinx, a JDK + PlantUML). The only prerequisite is
+[Bazelisk](https://github.com/bazelbuild/bazelisk), which fetches the Bazel
+version pinned in `.bazelversion`.
+
+```sh
+bazel build //spec   # build the specification
+bazel test //...     # run all checks
+```
+
+Alternatively, open the repo in the dev container (`.devcontainer/`, e.g.
+"Reopen in Container" in VS Code). It comes with Bazelisk, buildifier and the
+Bazel and Live Preview extensions; to view the spec, build it and open
+`bazel-bin/spec/spec/index.html` with "Live Preview: Show Preview".
+
+| What                     | Pinned in                                       |
+| ------------------------ | ----------------------------------------------- |
+| Bazel                    | `.bazelversion`                                 |
+| Python interpreter       | `MODULE.bazel` (rules_python toolchain)         |
+| Sphinx & extensions      | `third_party/python/requirements_lock.txt`      |
+| JDK                      | `.bazelrc` (rules_java remote JDK)              |
+| PlantUML                 | `MODULE.bazel` (`http_jar` with sha256)         |
+
+To add or update a Python dependency, edit
+`third_party/python/requirements.in` and run
+`bazel run //third_party/python:requirements.update`.
+
+## Specification
+
+The concept/specification lives in [`spec/`](spec/) as reStructuredText with
+PlantUML diagrams.
+
+| Target                  | Output                                   |
+| ----------------------- | ---------------------------------------- |
+| `//spec`                | `bazel-bin/spec/spec/index.html`         |
+| `//spec:diagrams`       | `bazel-bin/spec/diagrams/*.svg`          |
+
+Open `bazel-bin/spec/spec/index.html` in a browser to view the result.
+
+Layout:
+
+```
+spec/
+  conf.py              Sphinx configuration
+  index.rst            title page + table of contents
+  chapters/*.rst       one file per chapter
+  diagrams/*.puml      PlantUML diagrams (one diagram per file)
+  diagrams/style.iuml  shared diagram style (!include style.iuml)
+```
+
+Diagrams are embedded with `.. uml:: ../diagrams/<name>.puml` or written
+inline in a `.. uml::` block. Sphinx warnings fail the build, so broken
+references or malformed rst are caught early.
+
+### Bazel rules
+
+* `//tools/sphinx:defs.bzl` — `sphinx_docs(name, conf, srcs, builder, options, warnings_as_errors)`
+* `//tools/plantuml:defs.bzl` — `plantuml_diagram(name, srcs, includes, format)`
+
+Both rules run the hermetic tool targets `//tools/sphinx:sphinx_build` and
+`//tools/plantuml`; nothing is taken from the host `PATH`. PlantUML uses its
+built-in Smetana layout engine, so Graphviz is not required.

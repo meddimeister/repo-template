@@ -1,0 +1,8 @@
+# Bazel
+/bazel-*
+MODULE.bazel.lock.tmp
+
+# Python
+__pycache__/
+user.bazelrc
+

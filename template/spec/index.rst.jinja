@@ -1,0 +1,25 @@
+{%- set title = project_name ~ " — Specification" -%}
+{{ "=" * title | length }}
+{{ title }}
+{{ "=" * title | length }}
+
+:Status: Draft
+:Version: |release|
+
+{% if description -%}
+{{ description }}
+{%- else -%}
+.. todo:: Describe the idea in one or two sentences.
+{%- endif %}
+
+.. toctree::
+   :maxdepth: 2
+   :numbered:
+   :caption: Contents
+
+   chapters/introduction
+   chapters/stakeholders
+   chapters/requirements
+   chapters/architecture
+   chapters/open_questions
+   chapters/glossary

@@ -1,0 +1,31 @@
+load("//tools/plantuml:defs.bzl", "plantuml_diagram")
+load("//tools/sphinx:defs.bzl", "sphinx_docs")
+
+# Everything the Sphinx build reads besides conf.py.
+filegroup(
+    name = "spec_srcs",
+    srcs = glob(
+        [
+            "**/*.rst",
+            "diagrams/**",
+            "_static/**",
+            "images/**",
+        ],
+        allow_empty = True,
+    ),
+)
+
+# bazel build //spec  ->  bazel-bin/spec/spec/index.html
+sphinx_docs(
+    name = "spec",
+    srcs = [":spec_srcs"],
+    conf = "conf.py",
+)
+
+# Standalone diagrams, e.g. for slides or reviews.
+#   bazel build //spec:diagrams  ->  bazel-bin/spec/diagrams/*.svg
+plantuml_diagram(
+    name = "diagrams",
+    srcs = glob(["diagrams/*.puml"]),
+    includes = glob(["diagrams/*.iuml"]),
+)
