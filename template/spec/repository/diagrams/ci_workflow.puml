@@ -1,0 +1,19 @@
+@startuml ci_workflow
+!include ../../diagrams/style.iuml
+
+start
+:changes
+(files changed since base commit);
+fork
+  :build
+  bazel build/test //... -//spec/...;
+fork again
+  if (spec affected?) then (yes)
+    :spec
+    bazel build //spec/...;
+  else (no)
+    :skipped;
+  endif
+end fork
+stop
+@enduml

@@ -2,13 +2,20 @@
 
 A [copier](https://copier.readthedocs.io) template. The generated project
 lives in `template/` (files ending in `.jinja` are rendered, the rest copied
-verbatim); questions are in `copier.yml`. `template/CLAUDE.md` holds the
+verbatim); questions are in `copier.yml`. `template/CLAUDE.md.jinja` holds the
 ground rules every generated repo inherits; they apply here too:
 
-- **All builds MUST be hermetic** (see `template/CLAUDE.md` for what that
+- **All builds MUST be hermetic** (see `template/CLAUDE.md.jinja` for what that
   means in practice).
 - **Keep the template generic.** No project names or content; anything that
   varies per project is a copier question.
+- **Keep `.github/` in sync.** Root `.github/` (except `workflows/template.yml`)
+  is a verbatim copy of `template/.github/`; change both together. CI fails
+  otherwise.
+- **Keep the docs in sync.** The spec's "Repository" chapter
+  (`template/spec/repository/`), `template/CLAUDE.md.jinja` and
+  `template/README.md.jinja` describe the generated repository; update them
+  with every structural change.
 
 ## Testing a change
 

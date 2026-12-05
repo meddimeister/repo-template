@@ -1,0 +1,90 @@
+# CI for this repository. Runs on GitHub and locally with act:
+#   bazel run //tools/ci:local
+#
+# This file is generic and owned by the copier template; keep project-specific
+# jobs in a separate workflow file.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Decides what needs to run, based on the files changed since the base
+  # commit (previous push, pull request base, or last local CI success).
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      project: ${{ steps.detect.outputs.project }}
+      spec: ${{ steps.detect.outputs.spec }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Detect changes
+        id: detect
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # Files that affect the specification build.
+          SPEC_PATHS: '^(spec/|tools/(sphinx|plantuml)/|third_party/python/|MODULE\.bazel|\.bazelrc$|\.bazelversion$)'
+        run: |
+          set -euo pipefail
+          if [ -f copier.yml ] && [ -d template ]; then
+            echo "This is the template repository itself; nothing to build here."
+            echo "project=false" >> "$GITHUB_OUTPUT"
+            echo "spec=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "project=true" >> "$GITHUB_OUTPUT"
+          if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            echo "No usable base commit: running everything."
+            spec=true
+          else
+            # Working tree vs base, plus untracked files: on GitHub the tree is
+            # the pushed commit, locally it includes uncommitted changes.
+            changed="$( { git diff --name-only "$BASE"; git ls-files --others --exclude-standard; } | sort -u)"
+            echo "Changed since ${BASE:0:12}:"
+            echo "${changed:-  (nothing)}" | sed 's/^/  /'
+            if grep -qE "$SPEC_PATHS" <<< "$changed"; then spec=true; else spec=false; fi
+          fi
+          echo "Spec changed: $spec"
+          echo "spec=$spec" >> "$GITHUB_OUTPUT"
+
+  # Everything except the specification.
+  build:
+    needs: changes
+    if: needs.changes.outputs.project == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-bazel
+      - name: Build
+        run: bazel build -- //... -//spec/...
+      - name: Test
+        run: bazel test -- //... -//spec/...
+
+  # The specification (HTML, PDF, diagrams), only when spec inputs changed.
+  spec:
+    needs: changes
+    if: needs.changes.outputs.spec == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup-bazel
+      - name: Build the specification
+        run: |
+          bazel build //spec/...
+          mkdir -p dist
+          cp -rL bazel-bin/spec/spec dist/html
+          cp -L bazel-bin/spec/*.pdf dist/
+      - name: Upload the specification
+        if: ${{ !env.ACT }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: spec
+          path: dist/

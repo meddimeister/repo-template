@@ -1,0 +1,25 @@
+@startuml overview
+!include ../../diagrams/style.iuml
+
+actor Developer as dev
+rectangle "Dev container" as dc {
+  component "Bazelisk" as bazelisk
+  component "Claude Code" as claude
+}
+rectangle "Bazel" as bazel #E8F0FE
+rectangle "Pinned tools\n(Python, JDK, PlantUML,\nTypst, act, actionlint)" as tools
+rectangle "Outputs\n(HTML, PDF, SVG)" as out
+rectangle "CI workflow\n.github/workflows/ci.yml" as ci
+node "GitHub Actions" as gh
+node "Local CI (act + Docker)" as local
+rectangle "Copier template" as tmpl
+
+dev --> dc
+bazelisk --> bazel
+bazel --> tools : fetches
+bazel --> out : builds
+ci --> gh : runs on
+ci --> local : runs on
+tmpl ..> ci : provides
+tmpl ..> dc : provides
+@enduml

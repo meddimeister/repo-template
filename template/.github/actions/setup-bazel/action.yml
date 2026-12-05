@@ -1,0 +1,36 @@
+name: Set up Bazel
+description: Installs the pinned Bazelisk as `bazel`; it runs the version in .bazelversion.
+runs:
+  using: composite
+  steps:
+    - name: Install Bazelisk
+      shell: bash
+      run: |
+        set -euo pipefail
+        v=v1.31.0
+        case "$(uname -m)" in
+          x86_64)  arch=amd64; sha=37c6c243a5a0d2cb6a16a74012c108c47ae9eb5c0455251881e66e7f393a4ce1 ;;
+          aarch64) arch=arm64; sha=202bd85dfd6b427187ffa0cf4892dbae7796ddd37a66f69c75519260492c4aaf ;;
+          *) echo "unsupported architecture $(uname -m)"; exit 1 ;;
+        esac
+        tmp="$(mktemp)"
+        curl -fsSL -o "$tmp" "https://github.com/bazelbuild/bazelisk/releases/download/$v/bazelisk-linux-$arch"
+        echo "$sha  $tmp" | sha256sum -c -
+        sudo=""; [ "$(id -u)" -eq 0 ] || sudo=sudo
+        $sudo install -m 0755 "$tmp" /usr/local/bin/bazel
+        rm -f "$tmp"
+    - name: Configure shared caches
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Downloads and action results are shared between jobs (and, locally,
+        # between runs via a Docker volume); both caches are safe for
+        # concurrent use. Each job keeps its own output base.
+        cache="$HOME/.cache/ci"
+        mkdir -p "$cache"
+        echo "BAZELISK_HOME=$cache/bazelisk" >> "$GITHUB_ENV"
+        {
+          echo "common --repository_cache=$cache/repository"
+          echo "common --disk_cache=$cache/disk"
+        } >> user.bazelrc
+        BAZELISK_HOME="$cache/bazelisk" bazel --version

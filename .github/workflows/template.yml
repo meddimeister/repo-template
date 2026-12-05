@@ -8,6 +8,11 @@
 #
 # After initialization this file stays behind but does nothing (GitHub does not
 # let workflows delete workflow files). Delete it whenever you like.
+#
+# The rest of .github/ (ci.yml, actions/) is a verbatim copy of
+# template/.github/, so a repository created with "Use this template" already
+# has the final workflow files and initialization never has to change them.
+# The test job checks that the copies match.
 name: Template
 
 on:
@@ -62,7 +67,7 @@ jobs:
           # (the default token may not modify workflow files).
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
           pipx run --spec "copier==$COPIER_VERSION" copier copy \
-            --defaults --vcs-ref HEAD \
+            --defaults --overwrite --vcs-ref HEAD \
             --data "project_name=$REPO_NAME" \
             --data "description=$description" \
             --data "author=$GITHUB_REPOSITORY_OWNER" \
@@ -83,6 +88,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      - name: Check that .github/ matches template/.github/
+        run: diff -r --exclude=template.yml .github template/.github
       - name: Render example project
         run: |
           pipx run --spec "copier==$COPIER_VERSION" copier copy \

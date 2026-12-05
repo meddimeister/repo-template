@@ -1,0 +1,48 @@
+Repository overview
+===================
+
+Principles
+----------
+
+* **Everything is a Bazel target.** Building the spec, running checks and
+  starting the local CI all go through ``bazel build``, ``bazel test`` or
+  ``bazel run``.
+* **Hermetic builds.** Bazel downloads and pins every tool (Python, Java,
+  PlantUML, Typst, CI tools). The host only needs Bazelisk, and Docker for
+  the local CI.
+* **One environment everywhere.** The dev container, GitHub Actions and the
+  local CI runner use the same pinned tools and the same workflow file.
+* **Template-driven.** Generic tooling lives in the template and reaches
+  every repository through ``copier update``; repositories hold only
+  project content.
+
+Building blocks
+---------------
+
+.. uml:: diagrams/overview.puml
+   :caption: Building blocks of the repository
+   :align: center
+
+Folder structure
+----------------
+
+.. code-block:: text
+
+   .
+   ├── .copier-answers.yml   template version and answers (copier update)
+   ├── .bazelrc              Bazel flags (hermetic environment, toolchains)
+   ├── .bazelversion         Bazel version, picked up by Bazelisk
+   ├── MODULE.bazel(.lock)   external dependencies and their resolved versions
+   ├── .devcontainer/        dev container definition and feature lock file
+   ├── .github/              CI workflow and the shared setup-bazel action
+   ├── CLAUDE.md             ground rules for humans and AI assistants
+   ├── spec/                 the specification
+   │   ├── chapters/         the project's concept            (project-owned)
+   │   ├── repository/       this part: repository architecture (template-owned)
+   │   ├── diagrams/         project diagrams, shared diagram style
+   │   └── _typst/           PDF layout
+   ├── third_party/python/   Python dependencies (requirements.in + lock file)
+   └── tools/
+       ├── ci/               local CI runner (act) and workflow lint (actionlint)
+       ├── plantuml/         PlantUML rule and binary
+       └── sphinx/           Sphinx rule, sphinx-build and extensions

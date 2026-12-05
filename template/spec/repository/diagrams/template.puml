@@ -1,0 +1,16 @@
+@startuml template
+!include ../../diagrams/style.iuml
+
+participant "Template repository" as tmpl
+participant "New repository" as repo
+actor Developer as dev
+
+dev -> tmpl : Use this template
+tmpl -> repo : copy (GitHub)
+repo -> repo : Template workflow:\ncopier copy + commit
+...later...
+tmpl -> tmpl : improve tooling
+dev -> repo : copier update
+repo -> tmpl : fetch new version
+repo -> repo : merge changes,\nkeep local edits
+@enduml

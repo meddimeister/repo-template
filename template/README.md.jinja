@@ -2,75 +2,24 @@
 {% if description %}
 {{ description }}
 {% endif %}
-## Getting started
+## Quick start
 
-The build is fully hermetic: Bazel downloads and pins every tool it needs
-(Python + Sphinx, a JDK + PlantUML). The only prerequisite is
-[Bazelisk](https://github.com/bazelbuild/bazelisk), which fetches the Bazel
-version pinned in `.bazelversion`.
+The only prerequisite is [Bazelisk](https://github.com/bazelbuild/bazelisk)
+(and Docker for the local CI). Bazel downloads and pins every other tool.
 
 ```sh
-bazel build //spec   # build the specification
-bazel test //...     # run all checks
+bazel build //spec           # HTML spec: bazel-bin/spec/spec/index.html
+bazel build //spec:pdf       # PDF spec:  bazel-bin/spec/{{ project_name }}-spec.pdf
+bazel test //...             # all checks
+bazel run //tools/ci:local   # run the CI workflow locally, in the background
 ```
 
-Alternatively, open the repo in the dev container (`.devcontainer/`, e.g.
-"Reopen in Container" in VS Code). It comes with Bazelisk, buildifier and the
-Bazel, Live Preview and PDF viewer extensions; to view the spec, build it and open
-`bazel-bin/spec/spec/index.html` with "Live Preview: Show Preview".
+Or open the repository in the dev container (`.devcontainer/`, e.g.
+"Reopen in Container" in VS Code), which has all of this set up.
 
-| What                     | Pinned in                                       |
-| ------------------------ | ----------------------------------------------- |
-| Bazel                    | `.bazelversion`                                 |
-| Python interpreter       | `MODULE.bazel` (rules_python toolchain)         |
-| Sphinx & extensions      | `third_party/python/requirements_lock.txt`      |
-| JDK                      | `.bazelrc` (rules_java remote JDK)              |
-| PlantUML                 | `MODULE.bazel` (`http_jar` with sha256)         |
+## Documentation
 
-To add or update a Python dependency, edit
-`third_party/python/requirements.in` and run
-`bazel run //third_party/python:requirements.update`.
-
-## Specification
-
-The concept/specification lives in [`spec/`](spec/) as reStructuredText with
-PlantUML diagrams.
-
-| Target                  | Output                                   |
-| ----------------------- | ---------------------------------------- |
-| `//spec`                | `bazel-bin/spec/spec/index.html`         |
-| `//spec:pdf`            | `bazel-bin/spec/{{ project_name }}-spec.pdf` |
-| `//spec:diagrams`       | `bazel-bin/spec/diagrams/*.svg`          |
-
-Open `bazel-bin/spec/spec/index.html` in a browser to view the result. For
-paper, use the PDF: it is typeset by [Typst](https://typst.app) via
-[typsphinx](https://pypi.org/project/typsphinx/), both installed as pinned
-Python packages (no LaTeX), and needs no network access at build time. Its
-layout lives in `spec/_typst/`.
-
-Layout:
-
-```
-spec/
-  conf.py              Sphinx configuration
-  index.rst            title page + table of contents
-  chapters/*.rst       one file per chapter
-  diagrams/*.puml      PlantUML diagrams (one diagram per file)
-  diagrams/style.iuml  shared diagram style (!include style.iuml)
-  _typst/base.typ      PDF layout (title page, headings, tables, ...)
-  _typst/deps.typ      PDF admonition/code styles (replaces Typst packages);
-                       code blocks in _typst/codly.typ
-```
-
-Diagrams are embedded with `.. uml:: ../diagrams/<name>.puml` or written
-inline in a `.. uml::` block. Sphinx warnings fail the build, so broken
-references or malformed rst are caught early.
-
-### Bazel rules
-
-* `//tools/sphinx:defs.bzl` — `sphinx_docs(name, conf, srcs, builder, options, warnings_as_errors)`
-* `//tools/plantuml:defs.bzl` — `plantuml_diagram(name, srcs, includes, format)`
-
-Both rules run the hermetic tool targets `//tools/sphinx:sphinx_build` and
-`//tools/plantuml`; nothing is taken from the host `PATH`. PlantUML uses its
-built-in Smetana layout engine, so Graphviz is not required.
+- **The project:** `spec/chapters/`, built into the specification above.
+- **The repository** (folder structure, Bazel, dev container, CI, template):
+  the "Repository" chapter of the same specification, in `spec/repository/`.
+- **Ground rules** for working in this repository: [`CLAUDE.md`](CLAUDE.md).

@@ -8,6 +8,7 @@ filegroup(
         [
             "**/*.rst",
             "diagrams/**",
+            "repository/diagrams/**",
             "_static/**",
             "_typst/**",
             "images/**",
@@ -38,7 +39,10 @@ sphinx_docs(
 #   bazel build //spec:diagrams  ->  bazel-bin/spec/diagrams/*.svg
 plantuml_diagram(
     name = "diagrams",
-    srcs = glob(["diagrams/*.puml"]),
+    srcs = glob([
+        "diagrams/*.puml",
+        "repository/diagrams/*.puml",
+    ]),
     includes = glob(["diagrams/*.iuml"]),
 )
 
