@@ -144,6 +144,9 @@ Decisions
 
    **Consequences.** Template files contain the hooks but no project
    content. The template's copies of the project files are only starting
-   points: later changes to them do not reach existing repositories. Every
+   points: later changes to them do not reach existing repositories. So a
+   template file must never start to depend on something new in a project
+   file (e.g. a new symbol loaded from ``project.bzl``): existing
+   repositories would break. Every
    repository carries an empty ``@project_pypi`` hub until it adds packages.
 

@@ -1,3 +1,4 @@
+load("//:project.bzl", "PROJECT_SPEC_SRCS")
 load("//tools/plantuml:defs.bzl", "plantuml_diagram")
 load("//tools/sphinx:defs.bzl", "sphinx_docs")
 
@@ -5,9 +6,10 @@ load("//tools/sphinx:defs.bzl", "sphinx_docs")
 # BUILD.bazel (//:spec, //:spec.pdf).
 package(default_visibility = ["//:__pkg__"])
 
-# Everything the Sphinx build reads besides conf.py: the documents, and the
-# root BUILD.bazel and the workflows, which the Repository chapter renders
-# (.. public-targets::, .. ci-pipeline::).
+# Everything the Sphinx build reads besides conf.py: the documents, the root
+# BUILD.bazel, project.bzl and the workflows, which the Repository chapter
+# renders (.. public-targets::, .. ci-pipeline::), and the project's further
+# inputs (PROJECT_SPEC_SRCS in project.bzl).
 filegroup(
     name = "spec_srcs",
     srcs = [
@@ -24,7 +26,7 @@ filegroup(
             "images/**",
         ],
         allow_empty = True,
-    ),
+    ) + PROJECT_SPEC_SRCS,
 )
 
 # HTML: bazel-bin/spec/spec/index.html

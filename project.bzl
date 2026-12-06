@@ -1,4 +1,4 @@
-"""The project's public targets.
+"""The project's public targets and further specification inputs.
 
 This file belongs to the project: the template creates it once and never
 changes it again. The root BUILD.bazel (the template's) calls
@@ -18,6 +18,11 @@ Example:
 """
 
 load("//tools/docs:defs.bzl", "public")  # buildifier: disable=load
+
+# Further inputs of the specification (labels), e.g. code shown with
+# literalinclude; spec/BUILD.bazel adds them to the Sphinx build. Also add
+# their paths to .github/project-spec-paths, so CI rebuilds the spec.
+PROJECT_SPEC_SRCS = []
 
 def project_public_targets():
     """Declares the project's public targets (called from the root BUILD.bazel)."""

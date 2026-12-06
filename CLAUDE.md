@@ -74,7 +74,11 @@ create at all), so template updates never touch them:
 | Bazel flags                  | `project.bazelrc` (imported by `.bazelrc`)                 |
 | Python packages              | `third_party/python_project/requirements.in` and its lock (hub `@project_pypi`) |
 | CI jobs                      | `.github/workflows/project.yml` (optional): runs with `bazel run //:ci`, rendered into the docs |
-| further spec inputs          | `.github/project-spec-paths` (optional): one regex per line, added to `SPEC_PATHS` |
+| further spec inputs          | `PROJECT_SPEC_SRCS` in `project.bzl` (labels for the Sphinx build) and `.github/project-spec-paths` (optional: one regex per line, added to `SPEC_PATHS`) |
+
+Step by step, with examples (a public target, a Python package, a
+`project.yml` job): "Template lifecycle" → "How to extend" in the
+Repository chapter of the spec (`spec/repository/template.rst`).
 
 ## 3. Public targets live in the root BUILD.bazel
 
@@ -292,10 +296,17 @@ Container"). Base image: Ubuntu 24.04 (`mcr.microsoft.com/devcontainers/base`).
   and commit again. CI fails when the root is out of sync.
 - **Root-only files:** `copier.yml` (questions), `template/`,
   `.github/workflows/template.yml` (initializes new repos, tests the
-  template) and `.bazelignore`.
+  template), `tests/` (template tests, e.g. `tests/extension_points/run.sh`
+  with its fixture; run by `template.yml`, ignored by Bazel here) and
+  `.bazelignore`.
 - **This repo's own content:** `spec/chapters/` and `spec/diagrams/` (except
   `style.iuml`) specify the template's behavior; `README.md` documents how to
   use the template; this section.
+- **Project files are written once.** Copier never updates `project.bzl`,
+  `project.MODULE.bazel`, `project.bazelrc` or the project's Python lock in
+  existing repos. Never make a template file depend on something new in
+  them (e.g. a new symbol loaded from `project.bzl`); existing repos would
+  break. `tests/extension_points/run.sh` checks the update path.
 - **Keep the template generic.** No project names or content in `template/`;
   anything that varies per project is a copier question.
 - **Keep the docs in sync.** The "Repository" chapter
