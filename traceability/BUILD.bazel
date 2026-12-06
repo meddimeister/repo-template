@@ -4,8 +4,9 @@ load("@rules_python//python:py_test.bzl", "py_test")
 #   bazel test //traceability
 #
 # The rules themselves (IDs, link targets, every requirement satisfies a use
-# case) are enforced while building //spec:needs, configured in spec/conf.py;
-# this test reports the coverage and fails if the trace cannot be read.
+# case) are enforced while building //spec:needs, configured in spec/conf.py.
+# This test fails on further gaps (use cases without requirements) and lists
+# open ends (requirements without tests, proposed decisions).
 py_test(
     name = "traceability",
     srcs = ["traceability.py"],

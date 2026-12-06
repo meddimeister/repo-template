@@ -114,7 +114,7 @@ their own. Propose content changes instead of making them.
 | `bazel build //spec:pdf`| PDF: `bazel-bin/spec/repo-template-spec.pdf` |
 | `bazel build //spec:diagrams` | Standalone SVGs: `bazel-bin/spec/diagrams/` |
 | `bazel build //spec:needs` | All needs and links: `bazel-bin/spec/needs.json` |
-| `bazel test //traceability` | Checks the trace, reports coverage (open ends) |
+| `bazel test //traceability` | Checks the trace (fails on gaps), lists open ends |
 
 ```
 spec/
@@ -149,7 +149,8 @@ Conventions:
 
   The build fails on missing or malformed IDs, dead links, links to the wrong
   type, and requirements that satisfy no use case; `bazel test //traceability`
-  checks this quickly and lists open ends. Reference a need with
+  checks this quickly, also fails on use cases without requirements, and lists
+  open ends (requirements without tests, proposed decisions). Reference a need with
   ``:need:`REQ-GEN-001` ``. IDs are never reused.
 - **Use cases** are light: actor, a name stating the goal, a short story.
 - **Requirements** state *shall/should/may*, with a rationale and a

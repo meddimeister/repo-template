@@ -2,8 +2,14 @@
 
 Reads needs.json (built from the specification by //spec:needs, which already
 fails on broken links and on requirements without a use case) and prints the
-coverage. Open ends that are normal while an idea grows, such as requirements
-without tests yet, are listed but do not fail the test.
+coverage.
+
+Fails on gaps: use cases that no requirement satisfies. (They fail this test
+rather than the spec build, so the spec can still be built and read while a
+new use case waits for its requirements.)
+
+Lists, without failing: open ends that are normal while an idea grows, such as
+requirements without tests yet and proposed decisions.
 """
 
 import json
@@ -30,10 +36,12 @@ def main(argv):
 
     print("Trace: " + ", ".join(f"{len(by_type[t])} {name}" for t, name in TYPES))
 
-    open_ends = {
+    gaps = {
         "Use cases without requirements": [
             n for n in by_type["uc"] if not n.get("satisfies_back")
         ],
+    }
+    open_ends = {
         "Requirements to be verified by test, without a linked test": [
             n for n in by_type["req"]
             if "test" in (n.get("verification") or "").lower() and not n.get("verifies_back")
@@ -42,13 +50,17 @@ def main(argv):
             n for n in by_type["dec"] if n.get("status") == "proposed"
         ],
     }
+    failed = False
+    for title, items in gaps.items():
+        print(f"{'FAIL' if items else 'ok'}    {title}: {len(items)}" + (f" ({ids(items)})" if items else ""))
+        failed |= bool(items)
     for title, items in open_ends.items():
-        print(f"{title}: {len(items)}" + (f" ({ids(items)})" if items else ""))
+        print(f"open  {title}: {len(items)}" + (f" ({ids(items)})" if items else ""))
 
     if not needs:
         print("No needs found: is sphinx-needs configured in spec/conf.py?")
         return 1
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
