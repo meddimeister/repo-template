@@ -168,7 +168,7 @@ definition:
 Container"). Base image: Ubuntu 24.04 (`mcr.microsoft.com/devcontainers/base`).
 
 - **Features** (pinned in `devcontainer-lock.json`): Bazelisk as `bazel` plus
-  buildifier, fonts for PlantUML (`fontconfig`, `fonts-dejavu-core`), Node and
+  buildifier, fonts for PlantUML (`fontconfig`, `fonts-dejavu-core`), Node (an exact version) and
   the Claude Code CLI, persistent shell history, and the Docker CLI using the
   host's Docker engine (for the local CI).
 - **Volumes** survive rebuilds: `~/.cache` (Bazel and Bazelisk downloads and
