@@ -66,7 +66,9 @@ class CiPipeline(_Generated):
         jobs, errors = ci_pipeline.parse(text, public, relpath)
         if errors:
             raise self.error("\n".join(errors))
-        name = os.path.normpath(relpath).lstrip("./")
+        name = os.path.normpath(relpath)
+        while name.startswith("../"):
+            name = name[3:]
         diagram = ci_pipeline.plantuml(jobs, style).splitlines()
         rst = [".. uml::", f"   :caption: {title}, generated from {name}",
                "   :align: center", ""] + ["   " + line for line in diagram]
