@@ -4,4 +4,5 @@ sphinx
 sphinxcontrib-plantuml
 sphinx-book-theme
 typsphinx>=0.10
+sphinx-needs
 copier

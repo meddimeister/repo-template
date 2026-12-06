@@ -1,0 +1,14 @@
+@startuml trace_model
+!include ../../diagrams/style.iuml
+left to right direction
+
+rectangle "Test\nTEST-<name>" as test #F1F3F4
+rectangle "Requirement\nREQ-<area>-<nnn>" as req #FFF4D6
+usecase "Use case\nUC-<n>" as uc #E8F0FE
+rectangle "Decision\nDEC-<nnn>" as dec #E6F4EA
+
+test --> req : verifies
+req --> uc : satisfies
+dec --> req : affects
+dec --> uc : affects
+@enduml

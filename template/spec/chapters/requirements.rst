@@ -2,28 +2,27 @@ Requirements
 ============
 
 .. note::
-   Each requirement has an ID, a statement, a rationale and a verification
-   method (Test, Inspection, Analysis, Demonstration). Reference one with
-   ``:ref:`REQ-GEN-001```.
+   Requirements use the keywords *shall* (mandatory), *should* (recommended)
+   and *may* (optional). Each has a stable ID of the form
+   ``REQ-<area>-<number>`` that is never reused, a statement, a rationale, a
+   verification method (Test, Inspection, Analysis, Demonstration) and the use
+   cases it satisfies. Reference one with ``:need:`REQ-GEN-001```.
 
 General
 -------
 
-.. _REQ-GEN-001:
+.. req:: Example requirement
+   :id: REQ-GEN-001
+   :satisfies: UC-1
+   :rationale: ...
+   :verification: Test
 
-REQ-GEN-001 — Example requirement
-   :Statement: The system shall ...
-   :Rationale: ...
-   :Verification: Test
+   The system shall ...
 
-Traceability
-------------
+Overview
+--------
 
-.. list-table:: Use case to requirement trace
-   :header-rows: 1
-   :widths: 15 85
-
-   * - Use case
-     - Requirements
-   * - UC-1
-     - :ref:`REQ-GEN-001`
+.. needtable::
+   :types: req
+   :columns: id, title, satisfies, verification
+   :style: table

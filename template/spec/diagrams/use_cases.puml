@@ -1,0 +1,12 @@
+@startuml use_cases
+!include style.iuml
+left to right direction
+
+actor "Actor" as actor
+
+rectangle "System" {
+  usecase "UC-1\n<name>" as UC1
+}
+
+actor --> UC1
+@enduml

@@ -11,6 +11,7 @@ Repository
    :maxdepth: 2
 
    overview
+   specification
    build
    devcontainer
    ci

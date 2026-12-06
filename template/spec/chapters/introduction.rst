@@ -1,28 +1,20 @@
 Introduction
 ============
 
-Purpose
--------
+Motivation
+----------
 
-This document captures the concept: the problem, the intended solution and
-the requirements against which an implementation will be verified.
+.. todo:: Why this idea? Describe the problem or the itch behind it: who has
+   it, how often, and what it costs them today.
 
-.. todo:: State the problem. Who has it, how often, and what does it cost them?
+Goal
+----
 
-Scope
------
+.. todo:: What shall the idea achieve? Describe the outcome so that it can be
+   checked later whether it was reached.
 
-**In scope**
+Current status
+--------------
 
-* ...
-
-**Out of scope**
-
-* ...
-
-Conventions
------------
-
-Requirements use the keywords *shall* (mandatory), *should* (recommended) and
-*may* (optional). Every requirement has a stable identifier of the form
-``REQ-<area>-<number>`` that must never be reused.
+.. todo:: Where does the project stand right now: what exists, what is being
+   worked on, what comes next?

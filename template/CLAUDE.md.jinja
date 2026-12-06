@@ -111,7 +111,10 @@ Bazelisk is the only prerequisite: it runs the Bazel version pinned in
 # Specification
 
 The concept is specified in `spec/` as reStructuredText with PlantUML
-diagrams.
+diagrams. **The spec is a place for human understanding:** people write it;
+AI assistants correct language and markup, draw diagrams from the text and
+keep IDs, links and references consistent, but do not change its meaning on
+their own. Propose content changes instead of making them.
 
 | Target                  | Output                                        |
 | ----------------------- | --------------------------------------------- |
@@ -121,9 +124,16 @@ diagrams.
 
 ```
 spec/
-  conf.py              Sphinx configuration (HTML theme, PDF settings)
+  conf.py              Sphinx configuration (HTML theme, PDF settings, need types)
   index.rst            title page and table of contents
-  chapters/*.rst       the project's chapters, listed in index.rst (project-owned)
+  chapters/            the project's chapters (project-owned):
+    introduction.rst     Motivation, Goal, Current status
+    use_cases.rst        Actors, overview diagram, use cases (.. uc::)
+    requirements.rst     requirements (.. req::)
+    design.rst           how it works, structured freely
+    decisions.rst        decision records (.. dec::)
+    open_questions.rst   open points and the list of all todos
+    glossary.rst         terms
   repository/          the "Repository" chapter: architecture of this repo (template-owned)
   diagrams/*.puml      PlantUML diagrams, one per file
   diagrams/style.iuml  shared diagram style (!include style.iuml)
@@ -132,12 +142,27 @@ spec/
 
 Conventions:
 
+- **Traceability** with sphinx-needs: use cases, requirements, decisions and
+  tests are needs with a fixed ID, linked in one direction (the reverse is
+  shown automatically). No hand-written trace tables.
+
+  | Directive    | ID                 | Fields and links                                   |
+  | ------------ | ------------------ | -------------------------------------------------- |
+  | `.. uc::`    | `UC-<n>`           | `:actor:`                                          |
+  | `.. req::`   | `REQ-<area>-<nnn>` | `:satisfies:` UCs, `:rationale:`, `:verification:` |
+  | `.. dec::`   | `DEC-<nnn>`        | `:status:`, `:affects:` REQs or UCs                |
+  | `.. test::`  | `TEST-<name>`      | `:verifies:` REQs                                  |
+
+  The build fails on missing or malformed IDs, dead links, links to the wrong
+  type, and requirements that satisfy no use case. Reference a need with
+  ``:need:`REQ-GEN-001` ``. IDs are never reused.
+- **Use cases** are light: actor, a name stating the goal, a short story.
+- **Requirements** state *shall/should/may*, with a rationale and a
+  verification method (Test, Inspection, Analysis, Demonstration).
+- **Decisions** follow the ADR form: *Context*, *Decision*, *Alternatives*,
+  *Consequences*; status *proposed*, *accepted* or *superseded*.
 - **Diagrams:** `.. uml:: ../diagrams/<name>.puml` with a `:caption:`, or an
   inline `.. uml::` block for small ones.
-- **Requirements:** IDs of the form `REQ-<area>-<number>`, never reused. Each
-  has a label (`.. _REQ-GEN-001:`), a statement using *shall/should/may*, a
-  rationale and a verification method; reference them with
-  ``:ref:`REQ-GEN-001` ``. Keep the use-case trace table current.
 - **Open points:** `.. todo::` directives; `chapters/open_questions.rst` lists
   them all. Do not put a `.. todo::` inside a table cell: the PDF builder
   (typsphinx) generates invalid Typst for it.

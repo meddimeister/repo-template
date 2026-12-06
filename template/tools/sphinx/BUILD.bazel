@@ -7,11 +7,15 @@ exports_files(["defs.bzl"])
 py_library(
     name = "extensions",
     srcs = [
+        "needs_compat.py",
         "plantuml_images.py",
         "reproducible_pdf.py",
     ],
     imports = ["."],
-    deps = ["@pypi//sphinxcontrib_plantuml"],
+    deps = [
+        "@pypi//sphinx_needs",
+        "@pypi//sphinxcontrib_plantuml",
+    ],
 )
 
 # Hermetic sphinx-build: pinned Python + pinned Sphinx and extensions.
@@ -25,6 +29,7 @@ py_binary(
         "@pypi//pydata_sphinx_theme",
         "@pypi//sphinx",
         "@pypi//sphinx_book_theme",
+        "@pypi//sphinx_needs",
         "@pypi//sphinxcontrib_plantuml",
         "@pypi//typsphinx",
     ],
