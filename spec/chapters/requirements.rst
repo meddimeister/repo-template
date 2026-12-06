@@ -97,7 +97,7 @@ Specification
    :satisfies: UC-3
    :rationale: Links between use cases, requirements, decisions and tests are
       kept by a tool instead of by hand, so they stay correct.
-   :verification: Test
+   :verification: Test (bazel test //traceability)
 
    Use cases, requirements, decisions and tests shall be linked by ID, and
    the build shall fail on a dead link, a malformed ID or a requirement that

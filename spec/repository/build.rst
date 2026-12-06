@@ -47,8 +47,13 @@ Targets
      - PDF specification, typeset with Typst
    * - ``bazel build //spec:diagrams``
      - Standalone SVG diagrams
+   * - ``bazel build //spec:needs``
+     - All needs and their links as ``needs.json``
+   * - ``bazel test //traceability``
+     - Checks the trace and reports its coverage (see :doc:`specification`)
    * - ``bazel test //...``
-     - Checks: Python lock file is current, workflows pass actionlint
+     - Checks: traceability, Python lock file is current, workflows pass
+       actionlint
    * - ``bazel run //tools/ci:local``
      - Runs the CI workflow locally (see :doc:`ci`)
    * - ``bazel run //third_party/python:requirements.update``

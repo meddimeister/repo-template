@@ -35,6 +35,17 @@ sphinx_docs(
     conf = "conf.py",
 )
 
+# All needs (use cases, requirements, decisions, tests) and their links, for
+# tools. Building it checks the trace; see //traceability.
+#   bazel build //spec:needs  ->  bazel-bin/spec/needs.json
+sphinx_docs(
+    name = "needs",
+    srcs = [":spec_srcs"],
+    builder = "needs",
+    conf = "conf.py",
+    visibility = ["//visibility:public"],
+)
+
 # Standalone diagrams, e.g. for slides or reviews.
 #   bazel build //spec:diagrams  ->  bazel-bin/spec/diagrams/*.svg
 plantuml_diagram(

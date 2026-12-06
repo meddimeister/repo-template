@@ -71,6 +71,9 @@ needs_warnings = {
 }
 needs_warnings_always_warn = True
 
+# needs.json (bazel build //spec:needs) without build timestamps.
+needs_reproducible_json = True
+
 # PlantUML: rendered as SVG. The command itself is injected by the Bazel rule.
 plantuml_output_format = "svg_img"
 plantuml_latex_output_format = "pdf"

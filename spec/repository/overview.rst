@@ -42,6 +42,7 @@ Folder structure
    │   ├── diagrams/         project diagrams, shared diagram style
    │   └── _typst/           PDF layout
    ├── third_party/python/   Python dependencies (requirements.in + lock file)
+   ├── traceability/         trace check: bazel test //traceability
    └── tools/
        ├── ci/               local CI runner (act) and workflow lint (actionlint)
        ├── copier/           pinned copier, for template updates

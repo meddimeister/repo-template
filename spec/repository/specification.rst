@@ -74,7 +74,13 @@ trace table.
 Reference a need in text with ``:need:`REQ-GEN-001```; list needs with
 ``.. needtable::`` or draw their links with ``.. needflow::``.
 
-The build fails when
+Check the trace with ``bazel test //traceability``. It builds
+``//spec:needs`` (all needs and links as ``needs.json``, quickly: no HTML, PDF
+or diagrams) and reports the coverage: use cases without requirements,
+requirements to be verified by test that have no linked test yet, proposed
+decisions. CI runs it with every build.
+
+The build, and with it the test, fails when
 
 * a need has no ID, or an ID that does not match its type's pattern,
 * a link points to a need that does not exist, or to a need of the wrong type,
