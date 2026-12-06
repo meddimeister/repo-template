@@ -13,9 +13,10 @@ Copier template for new idea repos: hermetic Bazel build, Sphinx/PlantUML specif
    :caption: Contents
 
    chapters/introduction
-   chapters/stakeholders
+   chapters/use_cases
    chapters/requirements
-   chapters/architecture
+   chapters/design
+   chapters/decisions
    chapters/open_questions
    chapters/glossary
    repository/index

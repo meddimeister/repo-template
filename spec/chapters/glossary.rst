@@ -18,5 +18,9 @@ Glossary
       ``.copier-answers.yml``: the answers and template version a repository
       was rendered with; ``copier update`` starts from it.
 
+   Need
+      A use case, requirement, decision or test in the specification: an
+      object with a fixed ID that links to others (sphinx-needs).
+
    Local CI
       The CI workflow run on the developer's machine with act and Docker.

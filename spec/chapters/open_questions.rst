@@ -23,6 +23,11 @@ Open questions
      - Should PlantUML's fonts become hermetic instead of coming from the
        host or the CI image?
      - Open
+   * - OQ-5
+     - How are code and tests linked to requirements: sphinx-codelinks for
+       comments in code, sphinx-test-reports for test results (JUnit XML from
+       Bazel), or both?
+     - Open
 
 All open ``todo`` items in this document:
 

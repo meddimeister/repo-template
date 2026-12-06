@@ -2,181 +2,215 @@ Requirements
 ============
 
 .. note::
-   Each requirement has an ID, a statement, a rationale and a verification
-   method (Test, Inspection, Analysis, Demonstration). Reference one with
-   ``:ref:`REQ-GEN-001```.
+   Requirements use the keywords *shall* (mandatory), *should* (recommended)
+   and *may* (optional). Each has a stable ID of the form
+   ``REQ-<area>-<number>`` that is never reused, a statement, a rationale, a
+   verification method (Test, Inspection, Analysis, Demonstration) and the use
+   cases it satisfies. Reference one with ``:need:`REQ-GEN-001```.
 
 Generation
 ----------
 
-.. _REQ-GEN-001:
+.. req:: Create on GitHub
+   :id: REQ-GEN-001
+   :satisfies: UC-1
+   :rationale: Starting an idea takes one click.
+   :verification: Demonstration
 
-REQ-GEN-001 — Create on GitHub
-   :Statement: A repository created with "Use this template" shall be
-      initialized automatically, using its name and description as the
-      template answers.
-   :Rationale: Starting an idea takes one click.
-   :Verification: Demonstration
+   A repository created with "Use this template" shall be initialized
+   automatically, using its name and description as the template answers.
 
-.. _REQ-GEN-002:
+.. req:: Create locally
+   :id: REQ-GEN-002
+   :satisfies: UC-2
+   :rationale: Works without GitHub.
+   :verification: Test
 
-REQ-GEN-002 — Create locally
-   :Statement: A repository shall be creatable with ``copier copy`` from the
-      template repository.
-   :Rationale: Works without GitHub.
-   :Verification: Test
+   A repository shall be creatable with ``copier copy`` from the template
+   repository.
 
-.. _REQ-GEN-003:
+.. req:: Works out of the box
+   :id: REQ-GEN-003
+   :satisfies: UC-1, UC-2
+   :rationale: The first commit of an idea is already green.
+   :verification: Test (template CI renders and builds an example)
 
-REQ-GEN-003 — Works out of the box
-   :Statement: A freshly generated repository shall build and pass its tests
-      without any edits.
-   :Rationale: The first commit of an idea is already green.
-   :Verification: Test (template CI renders and builds an example)
+   A freshly generated repository shall build and pass its tests without any
+   edits.
 
 Build
 -----
 
-.. _REQ-BLD-001:
+.. req:: Hermetic builds
+   :id: REQ-BLD-001
+   :satisfies: UC-3
+   :rationale: Identical results on every machine and in CI.
+   :verification: Inspection, Test
 
-REQ-BLD-001 — Hermetic builds
-   :Statement: All builds shall be hermetic: every tool is fetched and
-      pinned by Bazel; nothing is taken from the host.
-   :Rationale: Identical results on every machine and in CI.
-   :Verification: Inspection, Test
+   All builds shall be hermetic: every tool is fetched and pinned by Bazel;
+   nothing is taken from the host.
 
-.. _REQ-BLD-002:
+.. req:: Minimal prerequisites
+   :id: REQ-BLD-002
+   :satisfies: UC-3
+   :rationale: Nothing to install or keep up to date by hand.
+   :verification: Demonstration
 
-REQ-BLD-002 — Minimal prerequisites
-   :Statement: Building shall require only Bazelisk; running CI locally shall
-      additionally require only Docker.
-   :Rationale: Nothing to install or keep up to date by hand.
-   :Verification: Demonstration
+   Building shall require only Bazelisk; running CI locally shall
+   additionally require only Docker.
 
 Specification
 -------------
 
-.. _REQ-SPC-001:
+.. req:: Specification outputs
+   :id: REQ-SPC-001
+   :satisfies: UC-3
+   :rationale: Concepts are versioned text, readable on screen and paper.
+   :verification: Test
 
-REQ-SPC-001 — Specification outputs
-   :Statement: Every repository shall have a specification in
-      reStructuredText with PlantUML diagrams, built into HTML and PDF.
-   :Rationale: Concepts are versioned text, readable on screen and paper.
-   :Verification: Test
+   Every repository shall have a specification in reStructuredText with
+   PlantUML diagrams, built into HTML and PDF.
 
-.. _REQ-SPC-002:
+.. req:: Shared repository documentation
+   :id: REQ-SPC-002
+   :satisfies: UC-3
+   :rationale: Every repository explains itself without duplicated effort.
+   :verification: Inspection
 
-REQ-SPC-002 — Shared repository documentation
-   :Statement: The specification shall contain a "Repository" chapter that
-      documents the repository structure and tooling, maintained in the
-      template.
-   :Rationale: Every repository explains itself without duplicated effort.
-   :Verification: Inspection
+   The specification shall contain a "Repository" chapter that documents the
+   repository structure and tooling, maintained in the template.
+
+.. req:: Common structure
+   :id: REQ-SPC-003
+   :satisfies: UC-3
+   :rationale: Every idea is written down the same way, so ideas are easy to
+      read, compare and pick up again.
+   :verification: Inspection
+
+   Every specification shall start with the chapters Introduction
+   (Motivation, Goal, Current status), Use cases, Requirements, Design,
+   Decisions, Open questions and Glossary, followed by the "Repository"
+   chapter.
+
+.. req:: Traceability
+   :id: REQ-SPC-004
+   :satisfies: UC-3
+   :rationale: Links between use cases, requirements, decisions and tests are
+      kept by a tool instead of by hand, so they stay correct.
+   :verification: Test
+
+   Use cases, requirements, decisions and tests shall be linked by ID, and
+   the build shall fail on a dead link, a malformed ID or a requirement that
+   satisfies no use case.
 
 Development environment
 -----------------------
 
-.. _REQ-DEV-001:
+.. req:: Dev container
+   :id: REQ-DEV-001
+   :satisfies: UC-3
+   :rationale: One environment for everyone.
+   :verification: Demonstration
 
-REQ-DEV-001 — Dev container
-   :Statement: Every repository, including the template repository, shall
-      open in a dev container with all tools needed to build, view the
-      specification, run CI locally and work with Claude Code.
-   :Rationale: One environment for everyone.
-   :Verification: Demonstration
+   Every repository, including the template repository, shall open in a dev
+   container with all tools needed to build, view the specification, run CI
+   locally and work with Claude Code.
 
-.. _REQ-DEV-002:
+.. req:: Persistent state
+   :id: REQ-DEV-002
+   :satisfies: UC-3
+   :rationale: Rebuilds are cheap and lose no work.
+   :verification: Demonstration
 
-REQ-DEV-002 — Persistent state
-   :Statement: Caches, Claude Code sessions and shell history shall survive
-      rebuilding the dev container.
-   :Rationale: Rebuilds are cheap and lose no work.
-   :Verification: Demonstration
+   Caches, Claude Code sessions and shell history shall survive rebuilding
+   the dev container.
 
 Continuous integration
 ----------------------
 
-.. _REQ-CI-001:
+.. req:: One workflow, two runners
+   :id: REQ-CI-001
+   :satisfies: UC-4
+   :rationale: Local results predict GitHub results; no paid CI is needed.
+   :verification: Test
 
-REQ-CI-001 — One workflow, two runners
-   :Statement: CI shall be defined once in GitHub Actions format and run both
-      on GitHub and locally.
-   :Rationale: Local results predict GitHub results; no paid CI is needed.
-   :Verification: Test
+   CI shall be defined once in GitHub Actions format and run both on GitHub
+   and locally.
 
-.. _REQ-CI-002:
+.. req:: Spec only when changed
+   :id: REQ-CI-002
+   :satisfies: UC-4
+   :rationale: Faster feedback for changes that do not touch the spec.
+   :verification: Test
 
-REQ-CI-002 — Spec only when changed
-   :Statement: CI shall build the specification only when its inputs changed.
-   :Rationale: Faster feedback for changes that do not touch the spec.
-   :Verification: Test
+   CI shall build the specification only when its inputs changed.
 
-.. _REQ-CI-003:
+.. req:: Background runs
+   :id: REQ-CI-003
+   :satisfies: UC-4
+   :rationale: Work continues while CI runs.
+   :verification: Demonstration
 
-REQ-CI-003 — Background runs
-   :Statement: Local CI shall run in the background and report its status on
-      request.
-   :Rationale: Work continues while CI runs.
-   :Verification: Demonstration
+   Local CI shall run in the background and report its status on request.
 
 Updates
 -------
 
-.. _REQ-UPD-001:
+.. req:: Update from the template
+   :id: REQ-UPD-001
+   :satisfies: UC-5
+   :rationale: Template improvements reach existing ideas.
+   :verification: Test
 
-REQ-UPD-001 — Update from the template
-   :Statement: A repository shall be updatable to the latest template,
-      keeping its own changes, without installing tools.
-   :Rationale: Template improvements reach existing ideas.
-   :Verification: Test
+   A repository shall be updatable to the latest template, keeping its own
+   changes, without installing tools.
 
-.. _REQ-UPD-002:
-
-REQ-UPD-002 — Template uses itself
-   :Statement: The template repository shall be generated from its own
-      template, and CI shall fail when it is out of sync.
-   :Rationale: The template gets the same tooling it provides, and its
+.. req:: Template uses itself
+   :id: REQ-UPD-002
+   :satisfies: UC-6
+   :rationale: The template gets the same tooling it provides, and its
       tooling is exercised on every change.
-   :Verification: Test
+   :verification: Test
+
+   The template repository shall be generated from its own template, and CI
+   shall fail when it is out of sync.
 
 AI assistance
 -------------
 
-.. _REQ-AI-001:
+.. req:: Ground rules
+   :id: REQ-AI-001
+   :satisfies: UC-6
+   :rationale: AI assistants follow the same rules as humans.
+   :verification: Inspection
 
-REQ-AI-001 — Ground rules
-   :Statement: Every repository shall contain a ``CLAUDE.md`` with ground
-      rules, the repository's name, and a place for project-specific notes.
-   :Rationale: AI assistants follow the same rules as humans.
-   :Verification: Inspection
+   Every repository shall contain a ``CLAUDE.md`` with ground rules, the
+   repository's name, and a place for project-specific notes.
 
-.. _REQ-AI-002:
+.. req:: Generic changes go to the template
+   :id: REQ-AI-002
+   :satisfies: UC-6
+   :rationale: Improvements are made once and shared.
+   :verification: Inspection
 
-REQ-AI-002 — Generic changes go to the template
-   :Statement: Changes to generic files in a repository shall be detected
-      and proposed as generic solutions for the template.
-   :Rationale: Improvements are made once and shared.
-   :Verification: Inspection
+   Changes to generic files in a repository shall be detected and proposed
+   as generic solutions for the template.
 
-Traceability
-------------
+.. req:: Human-maintained specification
+   :id: REQ-AI-003
+   :satisfies: UC-3
+   :rationale: The specification is where an idea is understood; its meaning
+      must come from people.
+   :verification: Inspection
 
-.. list-table:: Use case to requirement trace
-   :header-rows: 1
-   :widths: 15 85
+   The ground rules shall let AI assistants correct language and markup,
+   draw diagrams and keep references consistent in the specification, but
+   not change its meaning on their own.
 
-   * - Use case
-     - Requirements
-   * - UC-1
-     - :ref:`REQ-GEN-001`, :ref:`REQ-GEN-003`
-   * - UC-2
-     - :ref:`REQ-GEN-002`, :ref:`REQ-GEN-003`
-   * - UC-3
-     - :ref:`REQ-SPC-001`, :ref:`REQ-SPC-002`, :ref:`REQ-DEV-001`,
-       :ref:`REQ-DEV-002`, :ref:`REQ-BLD-001`, :ref:`REQ-BLD-002`
-   * - UC-4
-     - :ref:`REQ-CI-001`, :ref:`REQ-CI-002`, :ref:`REQ-CI-003`
-   * - UC-5
-     - :ref:`REQ-UPD-001`
-   * - UC-6
-     - :ref:`REQ-UPD-002`, :ref:`REQ-AI-001`, :ref:`REQ-AI-002`
+Overview
+--------
+
+.. needtable::
+   :types: req
+   :columns: id, title, satisfies, verification
+   :style: table

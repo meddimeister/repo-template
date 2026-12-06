@@ -12,6 +12,7 @@ extensions = [
     "sphinxcontrib.plantuml",
     "plantuml_images",  # //tools/sphinx: diagrams for the PDF build
     "reproducible_pdf",  # //tools/sphinx: fixed PDF timestamp
+    "needs_compat",  # //tools/sphinx: sphinx-needs, reproducible and printable
     "typsphinx",
 ]
 
@@ -27,6 +28,48 @@ todo_link_only = True
 numfig = True
 root_doc = "index"
 exclude_patterns = ["_build"]
+
+# --- Traceability (sphinx-needs) -------------------------------------------------
+# Use cases, requirements, decisions and tests are "needs": objects with a fixed
+# ID that link to each other. sphinx-needs renders them, checks every link and
+# warns (so fails the build) where the trace has a gap.
+#
+#   test --verifies--> req --satisfies--> uc
+#                       ^
+#   dec ---affects------+  (or a use case)
+needs_types = [
+    {"directive": "uc", "title": "Use case", "prefix": "UC-",
+     "color": "#E8F0FE", "style": "usecase", "id_regex": r"^UC-\d+$"},
+    {"directive": "req", "title": "Requirement", "prefix": "REQ-",
+     "color": "#FFF4D6", "style": "rectangle", "id_regex": r"^REQ-[A-Z]+-\d{3}$"},
+    {"directive": "dec", "title": "Decision", "prefix": "DEC-",
+     "color": "#E6F4EA", "style": "card", "id_regex": r"^DEC-\d{3}$"},
+    {"directive": "test", "title": "Test", "prefix": "TEST-",
+     "color": "#F1F3F4", "style": "file", "id_regex": r"^TEST-[A-Z0-9-]+$"},
+]
+needs_id_required = True
+needs_id_regex = r"^[A-Z]+(-[A-Z0-9]+)+$"
+
+needs_fields = {
+    "actor": {"description": "Use case: who acts", "nullable": True},
+    "rationale": {"description": "Requirement: why it is needed", "nullable": True},
+    "verification": {"description": "Requirement: how it is verified", "nullable": True},
+}
+
+needs_links = {
+    "satisfies": {"incoming": "satisfied by", "outgoing": "satisfies",
+                  "target_types": ["uc"]},
+    "affects": {"incoming": "affected by", "outgoing": "affects",
+                "target_types": ["uc", "req"]},
+    "verifies": {"incoming": "verified by", "outgoing": "verifies",
+                 "target_types": ["req"]},
+}
+
+# Gaps in the trace. Each failing need is reported by name.
+needs_warnings = {
+    "requirement without use case": "type == 'req' and not satisfies",
+}
+needs_warnings_always_warn = True
 
 # PlantUML: rendered as SVG. The command itself is injected by the Bazel rule.
 plantuml_output_format = "svg_img"

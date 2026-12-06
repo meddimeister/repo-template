@@ -1,0 +1,27 @@
+@startuml use_cases
+!include style.iuml
+left to right direction
+
+actor "Idea owner" as owner
+actor "AI assistant" as ai
+actor "Reader" as reader
+
+rectangle "repo-template" {
+  usecase "UC-1\nCreate a repository\non GitHub" as UC1
+  usecase "UC-2\nCreate a repository\nlocally" as UC2
+  usecase "UC-3\nWork on the concept" as UC3
+  usecase "UC-4\nCheck changes with CI" as UC4
+  usecase "UC-5\nUpdate a repository\nfrom the template" as UC5
+  usecase "UC-6\nEvolve the template" as UC6
+}
+
+owner --> UC1
+owner --> UC2
+owner --> UC3
+owner --> UC4
+owner --> UC5
+owner --> UC6
+ai --> UC3
+ai --> UC6
+reader --> UC3
+@enduml

@@ -70,5 +70,7 @@ def _replace_diagrams(app, doctree, docname):
 
 def setup(app):
     app.setup_extension("sphinxcontrib.plantuml")
-    app.connect("doctree-resolved", _replace_diagrams)
+    # Late, so diagrams other extensions create while resolving the doctree
+    # (e.g. sphinx-needs' needflow, at the default priority 500) are included.
+    app.connect("doctree-resolved", _replace_diagrams, priority=700)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

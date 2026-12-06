@@ -1,5 +1,5 @@
-Architecture
-============
+Design
+======
 
 System context
 --------------
