@@ -1,0 +1,18 @@
+@startuml system_context
+!include style.iuml
+title System context
+
+actor "Idea owner" as owner
+actor "AI assistant" as ai
+rectangle "repo-template" as tmpl #E8F0FE
+collections "Idea repositories" as repos
+node "GitHub" as gh
+node "Local machine\n(dev container, Docker)" as local
+
+owner --> tmpl : evolves
+owner --> repos : works on ideas
+ai --> repos : follows CLAUDE.md
+tmpl --> repos : generates, updates
+repos --> gh : hosted, CI
+repos --> local : built, local CI
+@enduml

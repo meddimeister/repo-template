@@ -1,6 +1,8 @@
 # repo-template
 
-[Copier](https://copier.readthedocs.io) template for new idea repos:
+[Copier](https://copier.readthedocs.io) template for new idea repos. This
+repository is itself generated from the template, so it has everything a
+generated repo has:
 
 * hermetic Bazel build (Bazelisk is the only prerequisite)
 * specification in reStructuredText + PlantUML, built with `bazel build //spec`
@@ -16,8 +18,9 @@
   Claude Code (persistent sessions and shell history) and Docker for the
   local CI
 
-The project files live in [`template/`](template/); [`copier.yml`](copier.yml)
-defines the questions.
+The template lives in [`template/`](template/); [`copier.yml`](copier.yml)
+defines the questions. Everything else at the root is this repository's own
+rendered project.
 
 ## Start a new repo
 
@@ -38,24 +41,44 @@ Every generated repo records its template version in `.copier-answers.yml`.
 To merge later template changes into it:
 
 ```sh
-copier update
+bazel run //tools/copier -- update
 ```
 
 Conflicts are left as inline markers, like a git merge.
 
 ## Working on the template
 
-Render the current working copy and build it:
+Open this repository in its dev container ("Reopen in Container" in VS Code)
+or use Bazelisk directly:
 
 ```sh
-copier copy --vcs-ref HEAD --defaults --data project_name=try-it . /tmp/try-it
-cd /tmp/try-it && bazel build //...
+bazel build //spec           # this template's own specification (HTML)
+bazel build //spec:pdf       # ... and PDF
+bazel test //...             # all checks
+bazel run //tools/ci:local   # CI, locally in the background
 ```
 
-Pushes to `main` run the same check in CI.
+The specification in `spec/chapters/` defines how the template behaves; the
+"Repository" chapter (`spec/repository/`) is rendered from the template like
+in every other repo.
 
-`.github/` at the root (except `template.yml`) must stay identical to
-`template/.github/`: GitHub copies the root when "Use this template" is used,
-and initialization cannot modify workflow files. CI checks this. Files ending in `.jinja` are
-rendered; all other files are copied verbatim, so Bazel/Starlark sources need
-no escaping.
+To change the template:
+
+1. Edit `template/` (files ending in `.jinja` are rendered; all other files
+   are copied verbatim, so Bazel/Starlark sources need no escaping) and
+   commit.
+2. Sync the root from its own template and commit the result:
+
+   ```sh
+   bazel run //tools/copier -- update --defaults --vcs-ref HEAD
+   ```
+
+3. Optionally render an example project with another name and build it:
+
+   ```sh
+   bazel run //tools/copier -- copy --vcs-ref HEAD --defaults --data project_name=try-it . /tmp/try-it
+   cd /tmp/try-it && bazel build //... && bazel test //...
+   ```
+
+CI (`template.yml`) checks on every push that the root is in sync with
+`template/` and that a freshly rendered example builds.

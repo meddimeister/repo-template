@@ -1,7 +1,9 @@
 # One workflow for both roles of this repository:
 #
-# * In the template repository itself it renders an example project and
-#   builds it, so a broken template is caught on push.
+# * In the template repository itself it checks that the root (a project
+#   rendered from template/) is in sync with template/, and renders an example
+#   project with another name and builds it. The root's own build and spec are
+#   checked by ci.yml like in every generated repository.
 # * In a repository created with "Use this template" it renders the copier
 #   template once (repo name + description as answers), replacing the
 #   template sources with the generated project.
@@ -9,10 +11,10 @@
 # After initialization this file stays behind but does nothing (GitHub does not
 # let workflows delete workflow files). Delete it whenever you like.
 #
-# The rest of .github/ (ci.yml, actions/) is a verbatim copy of
-# template/.github/, so a repository created with "Use this template" already
-# has the final workflow files and initialization never has to change them.
-# The test job checks that the copies match.
+# The rest of .github/ (ci.yml, actions/) is rendered from template/.github/
+# like every generic file, so a repository created with "Use this template"
+# already has the final workflow files and initialization never has to change
+# them.
 name: Template
 
 on:
@@ -22,9 +24,6 @@ on:
 
 permissions:
   contents: write
-
-env:
-  COPIER_VERSION: "9.19.1"
 
 jobs:
   detect:
@@ -63,10 +62,12 @@ jobs:
           REPO_NAME: ${{ github.event.repository.name }}
         run: |
           description="$(gh api "repos/$GITHUB_REPOSITORY" --jq '.description // ""')"
+          # Same copier version as the pinned //tools/copier.
+          copier_version="$(sed -n 's/^copier==\([^ ]*\).*/\1/p' third_party/python/requirements_lock.txt)"
           # Remove the template sources; keep git metadata and workflows
           # (the default token may not modify workflow files).
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
-          pipx run --spec "copier==$COPIER_VERSION" copier copy \
+          pipx run --spec "copier==$copier_version" copier copy \
             --defaults --overwrite --vcs-ref HEAD \
             --data "project_name=$REPO_NAME" \
             --data "description=$description" \
@@ -88,11 +89,21 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - name: Check that .github/ matches template/.github/
-        run: diff -r --exclude=template.yml .github template/.github
+      - uses: ./.github/actions/setup-bazel
+      - name: Check that the root is in sync with template/
+        run: |
+          bazel run //tools/copier -- update --defaults --vcs-ref HEAD
+          if [ -n "$(git status --porcelain -- . ':!.copier-answers.yml')" ]; then
+            echo "The root is out of sync with template/. Run:"
+            echo "  bazel run //tools/copier -- update --defaults --vcs-ref HEAD"
+            git status --short
+            git diff
+            exit 1
+          fi
       - name: Render example project
         run: |
-          pipx run --spec "copier==$COPIER_VERSION" copier copy \
+          git checkout -- .copier-answers.yml
+          bazel run //tools/copier -- copy \
             --defaults --vcs-ref HEAD \
             --data project_name=example-idea \
             --data "description=An example rendered by CI." \

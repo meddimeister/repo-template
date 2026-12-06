@@ -1,0 +1,7 @@
+# Direct Python dependencies of the tools (spec toolchain, copier).
+# After editing, run: bazel run //third_party/python:requirements.update
+sphinx
+sphinxcontrib-plantuml
+sphinx-book-theme
+typsphinx>=0.10
+copier

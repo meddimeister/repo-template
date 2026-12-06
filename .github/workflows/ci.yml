@@ -20,7 +20,6 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      project: ${{ steps.detect.outputs.project }}
       spec: ${{ steps.detect.outputs.spec }}
     steps:
       - uses: actions/checkout@v5
@@ -34,13 +33,6 @@ jobs:
           SPEC_PATHS: '^(spec/|tools/(sphinx|plantuml)/|third_party/python/|MODULE\.bazel|\.bazelrc$|\.bazelversion$)'
         run: |
           set -euo pipefail
-          if [ -f copier.yml ] && [ -d template ]; then
-            echo "This is the template repository itself; nothing to build here."
-            echo "project=false" >> "$GITHUB_OUTPUT"
-            echo "spec=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "project=true" >> "$GITHUB_OUTPUT"
           if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
             echo "No usable base commit: running everything."
             spec=true
@@ -58,7 +50,6 @@ jobs:
   # Everything except the specification.
   build:
     needs: changes
-    if: needs.changes.outputs.project == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

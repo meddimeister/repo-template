@@ -1,0 +1,8 @@
+' Shared look & feel for all spec diagrams. Include with:
+'   !include style.iuml
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam roundCorner 8
+skinparam componentStyle rectangle
+skinparam ArrowColor #444444
+skinparam BackgroundColor transparent

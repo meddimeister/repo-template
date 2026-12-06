@@ -1,0 +1,26 @@
+@startuml toolchains
+!include ../../diagrams/style.iuml
+
+file "MODULE.bazel" as module
+file ".bazelrc" as rc
+component "rules_python" as rp
+component "rules_java" as rj
+component "http_jar / http_archive" as http
+rectangle "Python 3.13" as py
+rectangle "@pypi packages\n(Sphinx, Typst, ...)" as pypi
+rectangle "JDK 21" as jdk
+rectangle "PlantUML jar" as puml
+rectangle "act, actionlint" as citools
+file "requirements_lock.txt" as lock
+
+module --> rp
+module --> rj
+module --> http
+rc --> jdk : selects
+rp --> py
+rp --> pypi
+lock --> pypi : pins
+rj --> jdk
+http --> puml
+http --> citools
+@enduml

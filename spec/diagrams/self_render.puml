@@ -1,0 +1,12 @@
+@startuml self_render
+!include style.iuml
+
+folder "template/" as src #E8F0FE
+file "copier.yml" as q
+rectangle "Template repository root\n(repo-template)" as root
+collections "Idea repositories" as repos
+
+q --> src : questions
+src --> root : copier update\n(from itself)
+src --> repos : copier copy / update
+@enduml

@@ -1,0 +1,9 @@
+# Root package.
+
+# The GitHub Actions workflows and local actions, checked by
+# //tools/ci:actionlint_test and run by //tools/ci:local.
+filegroup(
+    name = "github_workflows",
+    srcs = glob([".github/workflows/*.yml"]),
+    visibility = ["//tools/ci:__pkg__"],
+)

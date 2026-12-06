@@ -1,1 +1,11 @@
+# Bazel
 /bazel-*
+MODULE.bazel.lock.tmp
+
+# Python
+__pycache__/
+user.bazelrc
+
+
+# Local CI runs (bazel run //tools/ci:local)
+/.ci/

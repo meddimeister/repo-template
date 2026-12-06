@@ -1,0 +1,9 @@
+load("@rules_python//python:pip.bzl", "compile_pip_requirements")
+
+# bazel run //third_party/python:requirements.update   - re-pin dependencies
+# bazel test //third_party/python:requirements_test    - check lock is current
+compile_pip_requirements(
+    name = "requirements",
+    src = "requirements.in",
+    requirements_txt = "requirements_lock.txt",
+)

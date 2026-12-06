@@ -1,0 +1,19 @@
+@startuml devcontainer
+!include ../../diagrams/style.iuml
+
+node "Host" {
+  rectangle "Docker engine" as engine
+  database "Volumes\n(caches, Claude state,\nshell history, CI cache)" as volumes
+  node "Dev container" as dc {
+    component "Bazelisk / Bazel" as bazel
+    component "Claude Code" as claude
+    component "Docker CLI" as cli
+    folder "/workspaces/<repo>" as ws
+  }
+  node "CI job containers" as jobs
+}
+
+dc --> volumes : mounts
+cli --> engine : host socket
+engine --> jobs : starts
+@enduml

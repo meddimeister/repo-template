@@ -1,0 +1,70 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+# --- Platform-specific prebuilt binaries (pinned in MODULE.bazel) -------------
+
+[
+    config_setting(
+        name = os + "_" + cpu,
+        constraint_values = [
+            "@platforms//os:" + os,
+            "@platforms//cpu:" + cpu,
+        ],
+    )
+    for os in [
+        "linux",
+        "macos",
+    ]
+    for cpu in [
+        "x86_64",
+        "arm64",
+    ]
+]
+
+_PLATFORMS = [
+    "linux_x86_64",
+    "linux_arm64",
+    "macos_x86_64",
+    "macos_arm64",
+]
+
+alias(
+    name = "act",
+    actual = select({":" + p: "@act_%s//:act" % p for p in _PLATFORMS}),
+)
+
+alias(
+    name = "actionlint",
+    actual = select({":" + p: "@actionlint_%s//:actionlint" % p for p in _PLATFORMS}),
+)
+
+# --- Local CI ------------------------------------------------------------------
+# Runs .github/workflows/ci.yml with act in Docker, in the background.
+#   bazel run //tools/ci:local                 start a run
+#   bazel run //tools/ci:local -- status       show progress / last result
+#   bazel run //tools/ci:local -- logs         follow the log
+#   bazel run //tools/ci:local -- stop         cancel the run
+py_binary(
+    name = "local",
+    srcs = ["local_ci.py"],
+    args = ["--act=$(rlocationpath :act)"],
+    data = [":act"],
+    main = "local_ci.py",
+    deps = ["@rules_python//python/runfiles"],
+)
+
+# --- Workflow lint ----------------------------------------------------------------
+py_test(
+    name = "actionlint_test",
+    srcs = ["actionlint_test.py"],
+    args = [
+        "--actionlint=$(rlocationpath :actionlint)",
+        "$(rlocationpaths //:github_workflows)",
+    ],
+    data = [
+        ":actionlint",
+        "//:github_workflows",
+    ],
+    main = "actionlint_test.py",
+    deps = ["@rules_python//python/runfiles"],
+)
