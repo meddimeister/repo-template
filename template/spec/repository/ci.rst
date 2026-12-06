@@ -4,19 +4,85 @@ Continuous integration
 CI is defined once, in GitHub Actions format, in ``.github/workflows/ci.yml``.
 The same file runs locally and, for the jobs the owner elects, on GitHub.
 
-Workflow
+Pipeline
 --------
 
 .. uml:: diagrams/ci_workflow.puml
-   :caption: Jobs of the CI workflow
+   :caption: The CI pipeline: jobs and their steps
    :align: center
 
-* **changes** lists the files changed since the base commit and decides
-  whether the specification is affected (``spec/``, the Sphinx and PlantUML
-  tools, Python dependencies, Bazel configuration).
-* **build** builds and tests everything except the specification.
-* **spec** builds the HTML and PDF specification, only when it is affected.
-  On GitHub, the result is uploaded as an artifact.
+The pipeline has three jobs. ``changes`` runs first; ``build`` and ``spec``
+then run in parallel, each in a fresh container. Both install Bazel through
+the shared ``setup-bazel`` action (pinned Bazelisk, shared download and action
+caches), so every check is the same Bazel command a developer runs.
+
+**changes**: what needs to run
+
+.. list-table::
+   :widths: 25 75
+
+   * - Runs
+     - When ``build`` or ``spec`` is elected
+   * - Steps
+     - Check out with full history; list the files changed since the base
+       commit (previous push, pull request base, or last local CI success),
+       uncommitted and untracked files included locally
+   * - Result
+     - Whether the specification is affected: a changed file matches
+       ``SPEC_PATHS`` in the workflow (``spec/``, ``tools/sphinx/``,
+       ``tools/plantuml/``, ``third_party/python/``, Bazel configuration).
+       Without a usable base commit (first push, run by hand, ``--all``)
+       everything counts as affected.
+
+**build**: everything except the specification documents
+
+.. list-table::
+   :widths: 25 75
+
+   * - Runs
+     - Always, when elected
+   * - Steps
+     - ``bazel build -- //... -//spec/...``, then
+       ``bazel test -- //... -//spec/...``
+   * - Checks
+     - Every target builds; every test passes. Tests are found by Bazel, so a
+       new test target joins the pipeline without a workflow change. Today:
+
+       * ``//traceability``: builds ``//spec:needs`` (fails on broken links,
+         malformed IDs, requirements without a use case), fails on use cases
+         without requirements, lists open ends (see :doc:`specification`)
+       * ``//third_party/python:requirements.test``: the Python lock file
+         matches ``requirements.in`` (needs network access to PyPI)
+       * ``//tools/ci:actionlint_test``: the workflows are valid
+
+       The trace is checked here, on every change, not only when the
+       specification changed: code and tests will be traced too.
+
+**spec**: the specification documents
+
+.. list-table::
+   :widths: 25 75
+
+   * - Runs
+     - When elected and the specification is affected
+   * - Steps
+     - ``bazel build //spec/...``; on GitHub, upload HTML and PDF as the
+       ``spec`` artifact
+   * - Checks
+     - The HTML, PDF, standalone diagrams and ``needs.json`` build without a
+       single Sphinx or PlantUML warning: broken references, bad markup,
+       diagram errors and trace errors all fail it
+
+Template workflow
+-----------------
+
+``.github/workflows/template.yml`` comes with the template and is not part of
+the pipeline above. In a repository created with "Use this template" its
+``init`` job renders the template on the first run and commits the result;
+after that it does nothing and may be deleted. In the template repository its
+``test`` job checks that the root is in sync with ``template/`` and that a
+freshly rendered example builds and passes its tests; it runs when
+``CI_JOBS`` lists ``template``, or by hand.
 
 Running on GitHub
 -----------------
@@ -42,9 +108,6 @@ Set the variable in the repository settings (Secrets and variables →
 Actions → Variables) or with ``gh variable set CI_JOBS --body "build"``.
 Every job carries the same condition; ``changes`` runs when a job that needs
 it is elected.
-
-Both build jobs install Bazel through the shared ``setup-bazel`` action, which
-also points Bazel's download and action caches at a shared directory.
 
 Local CI
 --------

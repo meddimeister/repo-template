@@ -180,8 +180,11 @@ Conventions:
 `.github/workflows/ci.yml` (GitHub Actions format) is the single CI
 definition:
 
-- **changes** decides what to run from the files changed since the base
-  commit; **build** builds and tests everything except the spec; **spec**
+- The pipeline (documented job by job in the "Continuous integration" page
+  of the Repository chapter): **changes** decides what to run from the files
+  changed since the base commit; **build** builds and tests everything except
+  the spec documents, so every test target, `//traceability` included, runs
+  on every change; **spec**
   builds the spec, only when spec inputs changed (the `SPEC_PATHS` pattern in
   the workflow). Extend `SPEC_PATHS` if the spec gains new inputs.
 - **GitHub runs only elected jobs**, so nothing is spent by default: on push

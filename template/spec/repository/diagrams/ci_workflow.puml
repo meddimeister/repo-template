@@ -2,22 +2,42 @@
 !include ../../diagrams/style.iuml
 
 start
-if (job elected?\nlocal: always; GitHub: CI_JOBS or by hand) then (no)
-  :skipped;
-  stop
-endif
-:changes
-(files changed since base commit);
+:Trigger
+push to main, pull request, by hand, local CI;
+note right
+  On GitHub each job runs only when elected
+  (CI_JOBS variable, or ticked by hand);
+  locally every job runs.
+end note
+
+partition "changes" {
+  :Check out with full history;
+  :List files changed since the base commit;
+  :Decide: is the specification affected?;
+}
+
 fork
-  :build
-  bazel build/test //... -//spec/...;
+  partition "build" {
+    :Set up Bazel (setup-bazel);
+    :bazel build ~//... -~//spec/...
+    (includes ~//spec:needs: trace rules);
+    :bazel test ~//... -~//spec/...
+    ~//traceability
+    Python lock file current
+    actionlint;
+  }
 fork again
-  if (spec affected?) then (yes)
-    :spec
-    bazel build //spec/...;
-  else (no)
-    :skipped;
-  endif
+  partition "spec" {
+    if (specification affected?) then (yes)
+      :Set up Bazel (setup-bazel);
+      :bazel build ~//spec/...
+      HTML, PDF, diagrams, needs.json;
+      :Upload the specification
+      (GitHub only);
+    else (no)
+      :skipped;
+    endif
+  }
 end fork
 stop
 @enduml
