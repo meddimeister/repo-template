@@ -13,7 +13,7 @@ extensions = [
     "plantuml_images",  # //tools/sphinx: diagrams for the PDF build
     "reproducible_pdf",  # //tools/sphinx: fixed PDF timestamp
     "needs_compat",  # //tools/sphinx: sphinx-needs, reproducible and printable
-    "entry_points_sphinx",  # //tools/entrypoints: .. entry-points:: table
+    "sphinx_extension",  # //tools/docs: .. public-targets::, .. ci-pipeline::
     "typsphinx",
 ]
 
@@ -72,7 +72,7 @@ needs_warnings = {
 }
 needs_warnings_always_warn = True
 
-# needs.json (bazel build //:needs) without build timestamps.
+# needs.json (//spec:needs) without build timestamps.
 needs_reproducible_json = True
 
 # PlantUML: rendered as SVG. The command itself is injected by the Bazel rule.

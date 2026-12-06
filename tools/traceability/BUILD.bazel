@@ -1,7 +1,7 @@
 load("@rules_python//python:py_test.bzl", "py_test")
 
 # Checks the trace between use cases, requirements, decisions and tests.
-#   bazel test //:traceability
+# Public as //:traceability
 #
 # The rules themselves (IDs, link targets, every requirement satisfies a use
 # case) are enforced while building //spec:needs, configured in spec/conf.py.

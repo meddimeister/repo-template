@@ -7,75 +7,31 @@ The same file runs locally and, for the jobs the owner elects, on GitHub.
 Pipeline
 --------
 
-.. uml:: diagrams/ci_workflow.puml
-   :caption: The CI pipeline: jobs and their steps
-   :align: center
+The diagram and the table are generated from ``.github/workflows/ci.yml`` and
+the root ``BUILD.bazel``: each job with its steps, and the public targets its
+Bazel commands run (a wildcard such as ``//...`` stands for every public
+target it covers). ``CLAUDE.md`` contains the same table.
 
-The pipeline has three jobs. ``changes`` runs first; ``build`` and ``spec``
-then run in parallel, each in a fresh container. Both install Bazel through
-the shared ``setup-bazel`` action (pinned Bazelisk, shared download and action
-caches), so every check is the same Bazel command a developer runs.
+.. ci-pipeline::
 
-**changes**: what needs to run
+Every job runs in a fresh container and installs Bazel through the shared
+``setup-bazel`` action (pinned Bazelisk, shared download and action caches),
+so every check is the same Bazel command a developer runs.
 
-.. list-table::
-   :widths: 25 75
-
-   * - Runs
-     - When ``build`` or ``spec`` is elected
-   * - Steps
-     - Check out with full history; list the files changed since the base
-       commit (previous push, pull request base, or last local CI success),
-       uncommitted and untracked files included locally
-   * - Result
-     - Whether the specification is affected: a changed file matches
-       ``SPEC_PATHS`` in the workflow (``spec/``, ``tools/sphinx/``,
-       ``tools/plantuml/``, ``tools/entrypoints/``, ``third_party/python/``,
-       the root ``BUILD.bazel``, Bazel configuration).
-       Without a usable base commit (first push, run by hand, ``--all``)
-       everything counts as affected.
-
-**build**: everything except the specification documents
-
-.. list-table::
-   :widths: 25 75
-
-   * - Runs
-     - Always, when elected
-   * - Steps
-     - ``bazel build -- //... -//spec/...``, then
-       ``bazel test -- //... -//spec/...``
-   * - Checks
-     - Every target builds; every test passes. Tests are found by Bazel, so a
-       new test target joins the pipeline without a workflow change. Today:
-
-       * ``//:traceability``: builds ``//:needs`` (fails on broken links,
-         malformed IDs, requirements without a use case), fails on use cases
-         without requirements, lists open ends (see :doc:`specification`)
-       * ``//:requirements.test``: the Python lock file
-         matches ``requirements.in`` (needs network access to PyPI)
-       * ``//:actionlint``: the workflows are valid
-       * ``//:entry_points.test``: ``README.md``, ``CLAUDE.md`` and this
-         chapter show the entry points of the root ``BUILD.bazel`` (see
-         :doc:`build`)
-
-       The trace is checked here, on every change, not only when the
-       specification changed: code and tests will be traced too.
-
-**spec**: the specification documents
-
-.. list-table::
-   :widths: 25 75
-
-   * - Runs
-     - When elected and the specification is affected
-   * - Steps
-     - ``bazel build //spec/...``; on GitHub, upload HTML and PDF as the
-       ``spec`` artifact
-   * - Checks
-     - The HTML, PDF, standalone diagrams and ``needs.json`` build without a
-       single Sphinx or PlantUML warning: broken references, bad markup,
-       diagram errors and trace errors all fail it
+* **changes** lists the files changed since the base commit (previous push,
+  pull request base, or last local CI success; locally including uncommitted
+  and untracked files). The specification counts as affected when a changed
+  file matches ``SPEC_PATHS`` in the workflow (``spec/``, ``tools/sphinx/``,
+  ``tools/plantuml/``, ``tools/docs/``, ``third_party/python/``, the root
+  ``BUILD.bazel``, Bazel configuration), or when there is no usable base
+  commit (first push, run by hand, ``--all``).
+* **build** builds and tests everything except the specification documents.
+  Bazel finds the tests itself, so a new test target joins the pipeline
+  without a workflow change. The trace is checked here, on every change, not
+  only when the specification changed: code and tests will be traced too.
+* **spec** builds HTML, PDF, standalone diagrams and ``needs.json`` without a
+  single Sphinx or PlantUML warning, and on GitHub uploads HTML and PDF as the
+  ``spec`` artifact.
 
 Template workflow
 -----------------

@@ -59,18 +59,19 @@ Build
    Building shall require only Bazelisk; running CI locally shall
    additionally require only Docker.
 
-.. req:: Public entry points in one place
+.. req:: Public targets in one place
    :id: REQ-BLD-003
    :satisfies: UC-3, UC-4
    :rationale: One place shows everything a person or CI can call; the
       documentation cannot drift from what actually exists.
-   :verification: Test (bazel test //:entry_points.test)
+   :verification: Test (bazel test //:docs.check)
 
-   Every target a person or CI calls shall be declared in the root
-   ``BUILD.bazel`` and called as ``//:<name>``; all other targets shall be
-   plumbing in a fixed place and not public. ``README.md``, ``CLAUDE.md`` and
-   the specification shall show the same list, generated from the root
-   ``BUILD.bazel``.
+   Every target a person or CI calls shall be public: declared in the root
+   ``BUILD.bazel`` and called as ``//:<name>``. All other targets shall be
+   private, in a fixed place. ``README.md``, ``CLAUDE.md`` and the
+   specification shall show the public targets and the CI pipeline as
+   generated from the root ``BUILD.bazel`` and ``ci.yml``, and CI shall call
+   public targets or wildcards only.
 
 Specification
 -------------

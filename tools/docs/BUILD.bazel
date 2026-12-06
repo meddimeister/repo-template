@@ -1,0 +1,57 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+# Renders the repository's own sources into its documentation: the public
+# targets (root BUILD.bazel) and the CI pipeline (.github/workflows/ci.yml).
+# Public: //:docs (update README.md and CLAUDE.md), //:docs.check.
+
+exports_files(["defs.bzl"])
+
+py_library(
+    name = "renderers",
+    srcs = [
+        "ci_pipeline.py",
+        "public_targets.py",
+    ],
+    imports = ["."],
+    deps = ["@pypi//pyyaml"],
+)
+
+# .. public-targets:: and .. ci-pipeline:: for the specification.
+py_library(
+    name = "sphinx_extension",
+    srcs = ["sphinx_extension.py"],
+    imports = ["."],
+    visibility = ["//tools/sphinx:__pkg__"],
+    deps = [":renderers"],
+)
+
+py_test(
+    name = "check",
+    srcs = ["docs.py"],
+    args = [
+        "check",
+        "--docs",
+        "$(rootpaths //spec:repository_docs)",
+    ],
+    data = [
+        "//:BUILD.bazel",
+        "//:CLAUDE.md",
+        "//:README.md",
+        "//:github_workflows",
+        "//spec:repository_docs",
+    ],
+    main = "docs.py",
+    visibility = ["//:__pkg__"],
+    deps = [":renderers"],
+)
+
+py_binary(
+    name = "update",
+    srcs = ["docs.py"],
+    args = ["update"],
+    main = "docs.py",
+    visibility = ["//:__pkg__"],
+    deps = [":renderers"],
+)

@@ -1,19 +1,18 @@
 @startuml targets
 !include ../../diagrams/style.iuml
 
-package "Entry points (root BUILD.bazel)" {
-  rectangle "~//:spec   ~//:pdf\n~//:diagrams   ~//:needs" as ep_spec #E8F0FE
-  rectangle "~//:traceability" as ep_trace #E8F0FE
-  rectangle "~//:entry_points.test\n~//:entry_points.update" as ep_docs #E8F0FE
-  rectangle "~//:ci   ~//:actionlint" as ep_ci #E8F0FE
-  rectangle "~//:copier" as ep_copier #E8F0FE
-  rectangle "~//:requirements.test\n~//:requirements.update" as ep_req #E8F0FE
+package "Public targets (root BUILD.bazel)" {
+  rectangle "~//:spec   ~//:spec.pdf" as p_spec #E8F0FE
+  rectangle "~//:traceability" as p_trace #E8F0FE
+  rectangle "~//:docs   ~//:docs.check" as p_docs #E8F0FE
+  rectangle "~//:ci   ~//:ci.lint" as p_ci #E8F0FE
+  rectangle "~//:copier" as p_copier #E8F0FE
 }
 
-package "Plumbing" {
+package "Private targets" {
   folder "spec/" as spec
   component "tools/traceability" as trace
-  component "tools/entrypoints" as entry
+  component "tools/docs" as docs
   component "tools/sphinx" as sphinx
   component "tools/plantuml" as plantuml
   component "tools/ci" as ci
@@ -21,14 +20,15 @@ package "Plumbing" {
   folder "third_party/python" as py
 }
 
-ep_spec --> spec
-ep_trace --> trace
-ep_docs --> entry
-ep_ci --> ci
-ep_copier --> copier
-ep_req --> py
+p_spec --> spec
+p_trace --> trace
+p_docs --> docs
+p_ci --> ci
+p_copier --> copier
 trace --> spec : needs.json
 spec --> sphinx
 sphinx --> plantuml
-sphinx --> entry : entry point table
+sphinx --> docs : public targets,\nCI pipeline
+sphinx --> py
+copier --> py
 @enduml

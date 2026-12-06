@@ -40,7 +40,7 @@ alias(
 
 # --- Local CI ------------------------------------------------------------------
 # Runs .github/workflows/ci.yml with act in Docker, in the background.
-# Entry point: bazel run //:ci [-- status|logs|stop]
+# Public as //:ci
 py_binary(
     name = "local",
     srcs = ["local_ci.py"],
@@ -52,7 +52,7 @@ py_binary(
 )
 
 # --- Workflow lint ----------------------------------------------------------------
-# Entry point: bazel test //:actionlint
+# Public as //:ci.lint
 py_test(
     name = "actionlint_test",
     srcs = ["actionlint_test.py"],

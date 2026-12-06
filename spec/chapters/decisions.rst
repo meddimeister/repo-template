@@ -78,7 +78,7 @@ Decisions
    status checks until jobs are elected. Every new job needs the same
    condition.
 
-.. dec:: Entry points in the root BUILD.bazel, rendered into the docs
+.. dec:: Public targets in the root BUILD.bazel, rendered into the docs
    :id: DEC-004
    :status: accepted
    :affects: REQ-BLD-003
@@ -86,22 +86,28 @@ Decisions
    **Context.** Commands were spread over packages (``//tools/ci:local``,
    ``//third_party/python:requirements.update``, ``//traceability``) and
    repeated by hand in README, CLAUDE.md and the specification, where they
-   drifted. A label of the form ``//x`` needs a folder ``x/`` of its own,
-   which would add folders that only hold aliases.
+   drifted; the CI pipeline was described by hand as well. A label of the
+   form ``//x`` needs a folder ``x/`` of its own, which would add folders
+   that only hold aliases.
 
-   **Decision.** Every public entry point is declared with ``entry_point()``
-   in the root ``BUILD.bazel`` and called as ``//:<name>``. Plumbing lives
-   in ``tools/<tool>/``, ``third_party/<lang>/`` and ``spec/`` and is visible
-   to the root package only. The list is rendered into README.md and
-   CLAUDE.md (``bazel run //:entry_points.update``) and into the
-   specification at build time; ``bazel test //:entry_points.test`` fails
-   when they differ or a document calls plumbing.
+   **Decision.** Every target a person or CI calls is public: declared with
+   ``public()`` in the root ``BUILD.bazel`` and called as ``//:<name>``. All
+   other targets are private, in ``tools/<tool>/``, ``third_party/<lang>/``
+   or ``spec/``, and visible to the root package only. The public targets
+   and the CI pipeline (jobs, steps and the public targets they run, read
+   from ``ci.yml``) are rendered into README.md and CLAUDE.md
+   (``bazel run //:docs``) and into the specification at build time;
+   ``bazel test //:docs.check`` fails when they differ from the sources or a
+   document or ``ci.yml`` calls a private target.
 
-   **Alternatives.** Top-level folders per entry point (``//ci``,
-   ``//traceability``): shorter labels, but many folders. Documentation by
-   hand: no tool keeps it consistent.
+   **Alternatives.** Top-level folders per public target (``//ci``,
+   ``//traceability``): shorter labels, but many folders. Slash names such as
+   ``//:spec/pdf``: Bazel rejects them when the first part is a package, so
+   names use dots (``//:spec.pdf``). Documentation by hand: no tool keeps it
+   consistent.
 
-   **Consequences.** Labels are one character longer (``//:ci``). Test entry
-   points are one-test suites, as ``bazel test`` does not follow an alias to
-   a test. Markdown cannot include files, so README.md and CLAUDE.md carry a
-   generated block.
+   **Consequences.** Labels carry a colon (``//:ci``). Public tests are
+   one-test suites, as ``bazel test`` does not follow an alias to a test.
+   Markdown cannot include files, so README.md and CLAUDE.md carry generated
+   blocks. The Python lock check needs network and runs unsandboxed; it is
+   private and no longer part of ``bazel test //...``.

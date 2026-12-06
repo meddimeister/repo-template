@@ -75,7 +75,7 @@ Reference a need in text with ``:need:`REQ-GEN-001```; list needs with
 ``.. needtable::`` or draw their links with ``.. needflow::``.
 
 Check the trace with ``bazel test //:traceability``. It builds
-``//:needs`` (all needs and links as ``needs.json``, quickly: no HTML, PDF
+the private ``//spec:needs`` (all needs and links as ``needs.json``, quickly: no HTML, PDF
 or diagrams), fails on use cases that no requirement satisfies, and lists
 open ends: requirements to be verified by test that have no linked test yet,
 and proposed decisions. CI runs it with every build.

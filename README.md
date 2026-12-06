@@ -6,7 +6,7 @@ generated repo has:
 
 * hermetic Bazel build (Bazelisk is the only prerequisite)
 * specification in reStructuredText + PlantUML, built with `bazel build //:spec`
-  (HTML) and `bazel build //:pdf` (PDF, typeset with Typst)
+  (HTML) and `bazel build //:spec.pdf` (PDF, typeset with Typst)
 * `CLAUDE.md` with the ground rules: hermetic builds, and generic changes are
   proposed back to this template
 * the spec's "Repository" chapter documents the generated repository itself
@@ -52,24 +52,20 @@ Conflicts are left as inline markers, like a git merge.
 Open this repository in its dev container ("Reopen in Container" in VS Code)
 or use Bazelisk directly:
 
-All commands are entry points declared in the root `BUILD.bazel`:
+All commands are public targets, declared in the root `BUILD.bazel`:
 
-<!-- entry-points:begin (generated from BUILD.bazel by `bazel run //:entry_points.update`; do not edit) -->
+<!-- begin generated: public targets (bazel run //:docs; do not edit) -->
 | Command | What it does |
 | --- | --- |
 | `bazel build //:spec` | HTML specification: `bazel-bin/spec/spec/index.html` |
-| `bazel build //:pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
-| `bazel build //:diagrams` | Standalone SVG diagrams: `bazel-bin/spec/diagrams/` |
-| `bazel build //:needs` | All needs and their links: `bazel-bin/spec/needs.json` |
+| `bazel build //:spec.pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
 | `bazel test //:traceability` | Checks the trace (fails on gaps) and lists open ends |
-| `bazel test //:entry_points.test` | README.md, CLAUDE.md and the spec show exactly these entry points |
-| `bazel test //:actionlint` | The GitHub Actions workflows are valid |
-| `bazel test //:requirements.test` | The Python lock file matches `requirements.in` (needs network access to PyPI) |
-| `bazel run //:ci` | Runs the CI workflow locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all` |
+| `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and CI pipeline, and call no private target |
+| `bazel test //:ci.lint` | The GitHub Actions workflows are valid (actionlint) |
+| `bazel run //:ci` | Runs the CI pipeline locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all` |
+| `bazel run //:docs` | Renders the public targets and the CI pipeline into README.md and CLAUDE.md |
 | `bazel run //:copier -- update` | Merges template changes into the repository |
-| `bazel run //:requirements.update` | Re-pins the Python dependencies after editing `third_party/python/requirements.in` |
-| `bazel run //:entry_points.update` | Renders this list into README.md and CLAUDE.md |
-<!-- entry-points:end -->
+<!-- end generated: public targets -->
 
 `bazel test //...` runs every check at once.
 

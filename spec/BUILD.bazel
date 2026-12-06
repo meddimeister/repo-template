@@ -1,15 +1,19 @@
 load("//tools/plantuml:defs.bzl", "plantuml_diagram")
 load("//tools/sphinx:defs.bzl", "sphinx_docs")
 
-# Plumbing of the specification; the entry points are in the root BUILD.bazel
-# (//:spec, //:pdf, //:diagrams, //:needs).
+# Private targets of the specification; the public ones are in the root
+# BUILD.bazel (//:spec, //:spec.pdf).
 package(default_visibility = ["//:__pkg__"])
 
 # Everything the Sphinx build reads besides conf.py: the documents, and the
-# root BUILD.bazel for the table of entry points (.. entry-points::).
+# root BUILD.bazel and the workflows, which the Repository chapter renders
+# (.. public-targets::, .. ci-pipeline::).
 filegroup(
     name = "spec_srcs",
-    srcs = ["//:BUILD.bazel"] + glob(
+    srcs = [
+        "//:BUILD.bazel",
+        "//:github_workflows",
+    ] + glob(
         [
             "**/*.rst",
             "diagrams/**",
@@ -48,10 +52,7 @@ sphinx_docs(
     srcs = [":spec_srcs"],
     builder = "needs",
     conf = "conf.py",
-    visibility = [
-        "//:__pkg__",
-        "//tools/traceability:__pkg__",
-    ],
+    visibility = ["//tools/traceability:__pkg__"],
 )
 
 # Standalone diagrams, e.g. for slides or reviews.
@@ -63,11 +64,12 @@ plantuml_diagram(
         "repository/diagrams/*.puml",
     ]),
     includes = glob(["diagrams/*.iuml"]),
+    visibility = ["//visibility:private"],
 )
 
-# The Repository chapter, whose commands //:entry_points.test checks.
+# The Repository chapter, whose commands //:docs.check checks.
 filegroup(
     name = "repository_docs",
     srcs = glob(["repository/*.rst"]),
-    visibility = ["//tools/entrypoints:__pkg__"],
+    visibility = ["//tools/docs:__pkg__"],
 )
