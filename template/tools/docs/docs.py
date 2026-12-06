@@ -1,14 +1,13 @@
-"""Keeps the generated parts of the documentation current.
+"""Keeps the documentation and the CI definition consistent with the sources.
 
   check (bazel test //:docs.check)
-    * README.md (public targets, CI pipeline) and CLAUDE.md (public targets)
-      contain their generated blocks, and the blocks
-      match the root BUILD.bazel, project.bzl, .github/workflows/ci.yml and,
-      if the project has one, .github/workflows/project.yml;
+    * README.md and CLAUDE.md contain the generated block of public targets,
+      and it matches the root BUILD.bazel and project.bzl;
     * every `bazel build|test|run` command shown in README.md, CLAUDE.md, the
       Repository chapter of the spec, the agent skills and the workflows calls
-      a public target
-      (//:<name>) or a wildcard (//..., -//spec/...), never a private one.
+      a public target (//:<name>) or a wildcard (//...), never a private one;
+    * .github/workflows/ci.yml does nothing but check out, set up Bazel and run
+      `bazel test //:ci`: everything CI checks is a Bazel target.
 
   update (bazel run //:docs)
     Rewrites the generated blocks in README.md and CLAUDE.md.
@@ -20,15 +19,18 @@ import re
 import sys
 from pathlib import Path
 
-import ci_pipeline
+import yaml
+
 import public_targets
 
 BUILD_FILES = ("BUILD.bazel", "project.bzl")
 CI_WORKFLOW = ".github/workflows/ci.yml"
-PROJECT_WORKFLOW = ".github/workflows/project.yml"  # optional, project-owned
+CI_COMMAND = "bazel test //:ci"
+# Steps CI may contain besides CI_COMMAND: infrastructure only.
+CI_SETUP = ("actions/checkout@", "./.github/actions/setup-bazel")
 # Generated blocks each Markdown file must contain.
 BLOCKS = {
-    "README.md": ["public targets", "CI pipeline"],
+    "README.md": ["public targets"],
     "CLAUDE.md": ["public targets"],
 }
 COMMAND = re.compile(r"\bbazel\s+(build|test|run)\b((?:\s+(?:--|-?//[^\s`'\")]*))+)")
@@ -51,19 +53,26 @@ def read_public(root):
 
 
 def render(root):
-    public = read_public(root)
-    jobs, errors = ci_pipeline.parse((root / CI_WORKFLOW).read_text(encoding="utf-8"), public, CI_WORKFLOW)
-    pipeline = ci_pipeline.markdown(jobs)
-    if (root / PROJECT_WORKFLOW).exists():
-        project_jobs, project_errors = ci_pipeline.parse(
-            (root / PROJECT_WORKFLOW).read_text(encoding="utf-8"), public, PROJECT_WORKFLOW)
-        errors += project_errors
-        pipeline += f"\n\nProject workflow (`{PROJECT_WORKFLOW}`):\n\n" + ci_pipeline.markdown(project_jobs)
-    content = {
-        "public targets": public_targets.markdown(public),
-        "CI pipeline": pipeline,
-    }
-    return {b: f"{begin(b)}\n{c}\n{end(b)}" for b, c in content.items()}, errors
+    content = {"public targets": public_targets.markdown(read_public(root))}
+    return {b: f"{begin(b)}\n{c}\n{end(b)}" for b, c in content.items()}
+
+
+def ci_workflow_errors(path, text):
+    """ci.yml may only check out, set up Bazel and run `bazel test //:ci`."""
+    errors, ran = [], False
+    for job_id, job in (yaml.safe_load(text).get("jobs") or {}).items():
+        for step in job.get("steps") or []:
+            uses, run = step.get("uses", ""), (step.get("run") or "").strip()
+            if run == CI_COMMAND and not uses:
+                ran = True
+            elif uses.startswith(CI_SETUP) and not run:
+                continue
+            else:
+                errors.append(f"{path}: job {job_id}: step '{step.get('name', uses or run)}' is not allowed;"
+                              f" CI runs only `{CI_COMMAND}` (make the check a Bazel test instead)")
+    if not ran:
+        errors.append(f"{path}: no step runs `{CI_COMMAND}`")
+    return errors
 
 
 def _label_ok(label):
@@ -89,12 +98,10 @@ def main():
     parser.add_argument("--docs", nargs="*", default=[], help="further files whose commands are checked")
     args = parser.parse_args()
     root = Path(os.environ["BUILD_WORKSPACE_DIRECTORY"]) if args.mode == "update" else Path(".")
-    blocks, errors = render(root)
+    blocks = render(root)
+    errors = []
 
     if args.mode == "update":
-        if errors:
-            print("\n".join(errors))
-            return 1
         for name, wanted in BLOCKS.items():
             path = root / name
             text = path.read_text(encoding="utf-8")
@@ -123,12 +130,13 @@ def main():
         errors += command_errors(name, text)
     for name in args.docs:
         errors += command_errors(name, (root / name).read_text(encoding="utf-8"))
+    errors += ci_workflow_errors(CI_WORKFLOW, (root / CI_WORKFLOW).read_text(encoding="utf-8"))
     if errors:
         print("\n".join(errors))
         print("\nFix: declare called targets with public() (root BUILD.bazel or project.bzl), call them as"
               "\n//:<name>, and run `bazel run //:docs`.")
         return 1
-    print("Public targets, CI pipeline and documentation are consistent.")
+    print("Public targets, CI and documentation are consistent.")
     return 0
 
 

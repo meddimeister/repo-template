@@ -3,8 +3,8 @@ load("@rules_python//python:py_library.bzl", "py_library")
 load("@rules_python//python:py_test.bzl", "py_test")
 
 # Renders the repository's own sources into its documentation: the public
-# targets (root BUILD.bazel, project.bzl) and the CI pipeline
-# (.github/workflows/ci.yml, project.yml).
+# targets (root BUILD.bazel, project.bzl), and checks that CI runs only
+# `bazel test //:ci` (.github/workflows/ci.yml).
 # Public: //:docs (update README.md and CLAUDE.md), //:docs.check.
 
 exports_files(["defs.bzl"])
@@ -12,14 +12,13 @@ exports_files(["defs.bzl"])
 py_library(
     name = "renderers",
     srcs = [
-        "ci_pipeline.py",
         "public_targets.py",
     ],
     imports = ["."],
     deps = ["@pypi//pyyaml"],
 )
 
-# .. public-targets:: and .. ci-pipeline:: for the specification.
+# .. public-targets:: for the specification.
 py_library(
     name = "sphinx_extension",
     srcs = ["sphinx_extension.py"],

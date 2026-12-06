@@ -10,7 +10,7 @@ If the user passes an issue reference, fetch it with `gh issue view` (and the re
 
 Call the Skill tool with "tdd" where possible, at pre-agreed seams.
 
-Build and run the affected test targets regularly, and `bazel build //...` and `bazel test //...` once at the end. Keep `bazel test //:traceability` green: tests that verify a requirement get their `.. test::` need (see [CONVENTIONS.md](../CONVENTIONS.md)).
+Build and run the affected test targets regularly, and `bazel test //:ci` once at the end. Keep `bazel test //:traceability` green: tests that verify a requirement get their `.. test::` need (see [CONVENTIONS.md](../CONVENTIONS.md)).
 
 When a change touches a template-owned file, stop and follow ground rule 2 in `CLAUDE.md` (propose it for the template) instead of editing it here.
 

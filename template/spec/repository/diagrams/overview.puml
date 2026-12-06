@@ -7,19 +7,18 @@ rectangle "Dev container" as dc {
   component "Claude Code" as claude
 }
 rectangle "Bazel" as bazel #E8F0FE
-rectangle "Pinned tools\n(Python, JDK, PlantUML,\nTypst, act, actionlint)" as tools
+rectangle "Pinned tools\n(Python, JDK, PlantUML,\nTypst, actionlint)" as tools
 rectangle "Outputs\n(HTML, PDF, SVG)" as out
-rectangle "CI workflow\n.github/workflows/ci.yml" as ci
+rectangle "~//:ci\n(every public target builds,\nevery public test passes)" as ci
 node "GitHub Actions" as gh
-node "Local CI (act + Docker)" as local
 rectangle "Copier template" as tmpl
 
 dev --> dc
 bazelisk --> bazel
 bazel --> tools : fetches
 bazel --> out : builds
-ci --> gh : runs on
-ci --> local : runs on
-tmpl ..> ci : provides
+bazel --> ci : bazel test, locally
+gh --> ci : bazel test, on GitHub
 tmpl ..> dc : provides
+tmpl ..> bazel : provides build
 @enduml

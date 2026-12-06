@@ -4,8 +4,8 @@
 {% endif %}
 ## Quick start
 
-The only prerequisite is [Bazelisk](https://github.com/bazelbuild/bazelisk)
-(and Docker for the local CI). Bazel downloads and pins every other tool.
+The only prerequisite is [Bazelisk](https://github.com/bazelbuild/bazelisk).
+Bazel downloads and pins every other tool.
 
 All commands are public targets, declared in the root `BUILD.bazel` (the
 template's) and `project.bzl` (the project's):
@@ -16,33 +16,25 @@ template's) and `project.bzl` (the project's):
 | `bazel build //:spec` | HTML specification: `bazel-bin/spec/spec/index.html` |
 | `bazel build //:spec.pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
 | `bazel test //:traceability` | Checks the trace (fails on gaps) and lists open ends |
-| `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and CI pipeline, and call no private target |
+| `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci` |
 | `bazel test //:ci.lint` | The GitHub Actions workflows are valid (actionlint) |
-| `bazel run //:ci` | Runs the CI pipeline locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all` |
-| `bazel run //:docs` | Renders the public targets (README.md, CLAUDE.md) and the CI pipeline (README.md) |
+| `bazel test //:ci` | The whole CI, locally and on GitHub: every public target builds, every public test passes |
+| `bazel run //:docs` | Renders the public targets into README.md and CLAUDE.md |
 | `bazel run //:copier -- update` | Merges template changes into the repository |
 <!-- end generated: public targets -->
 
-`bazel test //...` runs every check at once.
+`bazel test //:ci` is the whole CI; run it before pushing.
 
 Or open the repository in the dev container (`.devcontainer/`, e.g.
 "Reopen in Container" in VS Code), which has all of this set up.
 
 ## CI
 
-CI runs locally (`bazel run //:ci`). GitHub runs only the jobs you elect:
-list them in the repository variable `CI_JOBS` (Settings → Secrets and
-variables → Actions → Variables, e.g. `build spec`, or `all`), or start the
-workflow by hand. The pipeline, generated from `.github/workflows/ci.yml`
-(the "Continuous integration" page of the spec has it as a diagram):
-
-<!-- begin generated: CI pipeline (bazel run //:docs; do not edit) -->
-| Job | Runs after | Steps | Public targets |
-| --- | --- | --- | --- |
-| **Detect changes** (`changes`) | - | Check out<br>Detect changes | none |
-| **Build and test** (`build`) | changes | Check out<br>Set up Bazel<br>Build: `bazel build -- //... -//spec/...`<br>Test: `bazel test -- //... -//spec/...` | `//:traceability`, `//:docs.check`, `//:ci.lint` |
-| **Specification (when affected)** (`spec`) | changes | Check out<br>Set up Bazel<br>Build the specification: `bazel build //spec/...`<br>Upload the specification | `//:spec`, `//:spec.pdf` |
-<!-- end generated: CI pipeline -->
+CI is one Bazel target: `bazel test //:ci` builds every public target and
+runs every public test. The same command runs on GitHub, but only when you
+elect it: set the repository variable `CI_JOBS` to `ci` (Settings → Secrets
+and variables → Actions → Variables, or `gh variable set CI_JOBS --body ci`),
+or start the workflow by hand.
 
 ## Documentation
 
@@ -57,6 +49,6 @@ workflow by hand. The pipeline, generated from `.github/workflows/ci.yml`
   template changes (see `.copier-answers.yml` for the template).
 - **Extending the build and CI:** only through project-owned files
   (`project.bzl`, `project.MODULE.bazel`, `project.bazelrc`,
-  `third_party/python_project/`, `.github/workflows/project.yml`), which
+  `third_party/python_project/`), which
   template updates never touch; see "Generic changes belong in the template"
   in `CLAUDE.md`.

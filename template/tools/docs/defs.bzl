@@ -29,6 +29,8 @@ def public(name, actual, command, doc, usage = ""):
 
     # The private targets are covered by //... themselves; "manual" keeps the
     # public names out of wildcards so nothing is built or tested twice.
+    # ci_suite() (//tools/ci:defs.bzl) finds them for //:ci by this macro's
+    # name. (Not by a tag: on a test_suite, tags filter the tests it runs.)
     if command == "test":
         # bazel test does not follow an alias to a test; a suite of one does.
         native.test_suite(

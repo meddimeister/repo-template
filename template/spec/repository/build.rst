@@ -28,7 +28,7 @@ Toolchains
      - rules_java remote JDK (``.bazelrc``)
    * - PlantUML
      - Maven Central jar, ``sha256``-pinned (``MODULE.bazel``)
-   * - act, actionlint
+   * - actionlint
      - GitHub release binaries per platform, ``sha256``-pinned (``MODULE.bazel``)
 
 Targets
@@ -50,7 +50,8 @@ that use them. This table is generated from both files;
 
 .. public-targets::
 
-``bazel test //...`` runs every check at once.
+``bazel test //:ci`` is the whole CI: every public target builds, every
+public test passes (see :doc:`ci`).
 
 Where things go
 ---------------
@@ -79,11 +80,12 @@ Where things go
        (``//...``)
 
 ``bazel test //:docs.check`` enforces this: it fails when ``README.md`` or
-``CLAUDE.md`` show other public targets or another CI pipeline than the
+``CLAUDE.md`` show other public targets than the
 sources, or when they, this chapter or a workflow show a
-``bazel build|test|run`` command that calls a private target. To add a public
-target, declare it with ``public()`` in ``project.bzl`` and run
-``bazel run //:docs``.
+``bazel build|test|run`` command that calls a private target, or when
+``ci.yml`` does more than ``bazel test //:ci``. To add a public target,
+declare it with ``public()`` in ``project.bzl`` and run ``bazel run //:docs``;
+it joins ``//:ci`` by itself (see :doc:`ci`).
 
 Bazel rules
 -----------
@@ -101,8 +103,7 @@ Bazel rules
 * Sphinx extensions in ``tools/sphinx/``: ``plantuml_images.py`` makes
   diagrams work in the PDF builder, ``reproducible_pdf.py`` pins the PDF
   timestamp, ``needs_compat.py`` makes sphinx-needs output reproducible and
-  printable; ``tools/docs/`` adds ``.. public-targets::`` and
-  ``.. ci-pipeline::``.
+  printable; ``tools/docs/`` adds ``.. public-targets::``.
 
 Hermeticity
 -----------

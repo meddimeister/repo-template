@@ -8,4 +8,4 @@
 #
 # Python packages for project code go into third_party/python_project/
 # (the @project_pypi hub), not here.
-bazel_dep(name = "bazel_skylib", version = "1.8.2")
+bazel_dep(name = "rules_license", version = "1.0.0")

@@ -3,13 +3,13 @@
 #
 #   1. render the template into a fresh repository;
 #   2. apply the fixture: a project package with a Python package from
-#      @project_pypi, public targets in project.bzl, a module dependency, a
-#      Bazel flag, a project workflow and a spec path; build and test it;
+#      @project_pypi, public targets in project.bzl (so //:ci covers them), a
+#      module dependency, a Bazel flag and a spec input; run //:ci;
 #   3. simulate a template update that changes the files holding the hooks
 #      (BUILD.bazel, MODULE.bazel, .bazelrc) and the template's copies of the
 #      project files, and update the example to it;
 #   4. check that the template changes arrived, the project files are
-#      unchanged, nothing conflicts, and the example still builds and passes.
+#      unchanged, nothing conflicts, and //:ci still passes.
 #
 # Usage: tests/extension_points/run.sh <work directory>
 # Runs from the template repository's root, at its committed HEAD. Needs
@@ -49,8 +49,7 @@ step "Apply the fixture: every extension point in use"
 cp -R "$fixture/." "$example/"
 bazel run //:docs
 git add -A && git_ci commit -qm "Use every extension point"
-bazel build //...
-bazel test //...
+bazel test //:ci
 bazel run //:hello
 
 step "Simulate a template update"
@@ -77,8 +76,7 @@ if grep -rl --exclude-dir=.git --exclude-dir='bazel-*' '^<<<<<<<' .; then
   fail "the update left conflict markers"
 fi
 bazel run //:docs
-bazel build //...
-bazel test //...
+bazel test //:ci
 
 echo
 echo "PASS: extension points survive a template update"

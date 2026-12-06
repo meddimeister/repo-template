@@ -2,19 +2,14 @@
 !include ../../diagrams/style.iuml
 
 node "Host" {
-  rectangle "Docker engine" as engine
-  database "Volumes\n(caches, Claude state,\ngh login, shell history,\nCI cache)" as volumes
+  database "Volumes\n(caches, Claude state,\ngh login, shell history)" as volumes
   node "Dev container" as dc {
     component "Bazelisk / Bazel" as bazel
     component "Claude Code" as claude
-    component "Docker CLI" as cli
     component "GitHub CLI" as gh
     folder "/workspaces/<repo>" as ws
   }
-  node "CI job containers" as jobs
 }
 
 dc --> volumes : mounts
-cli --> engine : host socket
-engine --> jobs : starts
 @enduml

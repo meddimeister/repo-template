@@ -3,6 +3,7 @@ module(
     version = "0.0.0",
 )
 
+bazel_dep(name = "bazel_skylib", version = "1.8.2")
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "rules_java", version = "9.9.0")
 bazel_dep(name = "rules_python", version = "2.5.2")
@@ -45,29 +46,11 @@ http_jar(
 )
 
 # --- CI tools ------------------------------------------------------------------
-# act runs .github/workflows locally in Docker (bazel run //:ci);
 # actionlint checks the workflows (bazel test //:ci.lint).
 # Prebuilt release binaries per platform, pinned to the published checksums.
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
-_ACT_VERSION = "0.2.99"
-
 _ACTIONLINT_VERSION = "1.7.12"
-
-[
-    http_archive(
-        name = "act_" + platform,
-        build_file_content = 'exports_files(["act"])',
-        sha256 = sha256,
-        urls = ["https://github.com/nektos/act/releases/download/v%s/act_%s.tar.gz" % (_ACT_VERSION, asset)],
-    )
-    for platform, asset, sha256 in [
-        ("linux_x86_64", "Linux_x86_64", "244abf6b011257ae959be907d618a8243863991020190c9107e151b545e32cdd"),
-        ("linux_arm64", "Linux_arm64", "e7544abd0d74a06fd63a158a45c0f935c54a3f8759bf4c615034b1eb66d3a950"),
-        ("macos_x86_64", "Darwin_x86_64", "67129cc527906cad2cbfe90fbae73d0fc9c077d481c8fea2da874c94e0500203"),
-        ("macos_arm64", "Darwin_arm64", "53e650238211e6af86458c252e896dac30497eb16fecf08dd7fef4d9ce6eec5b"),
-    ]
-]
 
 [
     http_archive(

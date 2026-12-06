@@ -42,11 +42,10 @@ fetches and pins itself. Concretely:
   packages).
 - **Reproducible outputs.** No timestamps, absolute paths or random values in
   outputs; pin them (see `tools/sphinx/reproducible_pdf.py`).
-- **Docker is orchestration, not a build input.** The local CI runner
-  (`bazel run //:ci`) starts containers on the host's Docker; the
-  builds inside them follow the same rules.
-- **Verify.** A change is done when `bazel build //...` and `bazel test //...`
-  pass. If a tool cannot be made hermetic, stop and discuss it instead of
+- **CI is one Bazel target.** `bazel test //:ci` is the whole CI, locally
+  and on GitHub; the workflow runs nothing else. A check that cannot be a
+  hermetic Bazel test does not belong in CI.
+- **Verify.** A change is done when `bazel test //:ci` passes. If a tool cannot be made hermetic, stop and discuss it instead of
   working around this rule.
 
 ## 2. Generic changes belong in the template
@@ -109,14 +108,14 @@ that calls a private target. After adding a public target, run
 | `bazel build //:spec` | HTML specification: `bazel-bin/spec/spec/index.html` |
 | `bazel build //:spec.pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
 | `bazel test //:traceability` | Checks the trace (fails on gaps) and lists open ends |
-| `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and CI pipeline, and call no private target |
+| `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci` |
 | `bazel test //:ci.lint` | The GitHub Actions workflows are valid (actionlint) |
-| `bazel run //:ci` | Runs the CI pipeline locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all` |
-| `bazel run //:docs` | Renders the public targets (README.md, CLAUDE.md) and the CI pipeline (README.md) |
+| `bazel test //:ci` | The whole CI, locally and on GitHub: every public target builds, every public test passes |
+| `bazel run //:docs` | Renders the public targets into README.md and CLAUDE.md |
 | `bazel run //:copier -- update` | Merges template changes into the repository |
 <!-- end generated: public targets -->
 
-`bazel test //...` runs every check at once.
+`bazel test //:ci` is the whole CI; run it before pushing.
 
 # Extending the build and CI
 
@@ -130,8 +129,7 @@ template updates never change:
 | Bazel module dependencies | `project.MODULE.bazel`                                        |
 | Bazel flags               | `project.bazelrc`                                             |
 | Python packages           | `third_party/python_project/` (hub `@project_pypi`)           |
-| CI jobs                   | `.github/workflows/project.yml` (optional)                    |
-| spec inputs for CI        | `.github/project-spec-paths` (optional, one regex per line)   |
+| CI checks                 | public tests in `project.bzl`; `//:ci` collects them          |
 
 Step by step, with examples: "Template lifecycle" → "How to extend" in the
 Repository chapter (`spec/repository/template.rst`).
@@ -165,11 +163,12 @@ of making them.
 
 # Continuous integration
 
-`.github/workflows/ci.yml` (the template's) and the optional `project.yml`
-(the project's) are the CI definition; the pipeline is in `README.md` and the
-spec. Run it locally with `bazel run //:ci` before pushing larger changes.
-GitHub runs only the jobs listed in the repository variable `CI_JOBS` (or
-ticked by hand). Every job carries that gate and a `name:`.
+`bazel test //:ci` is the whole CI: every public target builds, every public
+test passes (`ci_suite()` in `tools/ci/defs.bzl` collects them). A new public
+target joins CI by itself; a project's tests count once they are reachable
+from a public test. `.github/workflows/ci.yml` only checks out, sets up Bazel
+and runs that command (`//:docs.check` enforces it). GitHub runs it only when
+the repository variable `CI_JOBS` is `ci` or `all`, or by hand.
 
 # Agent skills
 

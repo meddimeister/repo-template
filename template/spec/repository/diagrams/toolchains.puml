@@ -10,7 +10,7 @@ rectangle "Python 3.13" as py
 rectangle "@pypi packages\n(Sphinx, Typst, ...)" as pypi
 rectangle "JDK 21" as jdk
 rectangle "PlantUML jar" as puml
-rectangle "act, actionlint" as citools
+rectangle "actionlint" as citools
 file "requirements_lock.txt" as lock
 
 module --> rp
