@@ -14,7 +14,8 @@ Contents
 * **Base image:** Ubuntu 24.04 (``mcr.microsoft.com/devcontainers/base``).
 * **Features**, pinned in ``devcontainer-lock.json``: Bazelisk and buildifier,
   fonts for PlantUML, Node (an exact version) and the Claude Code CLI, persistent shell history,
-  and the Docker CLI connected to the host's Docker engine.
+  the Docker CLI connected to the host's Docker engine, and the GitHub CLI
+  ``gh`` (an exact version; e.g. to elect CI jobs, see :doc:`ci`).
 * **Extensions:** Bazel, Live Preview (HTML spec), PDF viewer, Claude Code.
 
 Persistence
@@ -32,6 +33,9 @@ Rebuilding the container keeps everything that lives on Docker volumes:
      - Bazel's and Bazelisk's downloads and build cache
    * - ``~/.claude``
      - Claude Code login, settings and sessions
+   * - ``~/.gh``
+     - GitHub CLI login (``GH_CONFIG_DIR``), shared by the containers of all
+       repositories: ``gh auth login`` once
    * - shell history
      - bash/zsh/fish history
    * - CI cache

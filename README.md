@@ -16,8 +16,8 @@ generated repo has:
   runs when spec inputs changed. On GitHub, jobs run only when elected (the
   `CI_JOBS` repository variable, or by hand), so nothing is spent by default
 * dev container with Bazelisk, buildifier, Live Preview, a PDF viewer,
-  Claude Code (persistent sessions and shell history) and Docker for the
-  local CI
+  Claude Code (persistent sessions and shell history), the GitHub CLI and
+  Docker for the local CI
 
 The template lives in [`template/`](template/); [`copier.yml`](copier.yml)
 defines the questions. Everything else at the root is this repository's own

@@ -201,11 +201,14 @@ Container"). Base image: Ubuntu 24.04 (`mcr.microsoft.com/devcontainers/base`).
 
 - **Features** (pinned in `devcontainer-lock.json`): Bazelisk as `bazel` plus
   buildifier, fonts for PlantUML (`fontconfig`, `fonts-dejavu-core`), Node (an exact version) and
-  the Claude Code CLI, persistent shell history, and the Docker CLI using the
-  host's Docker engine (for the local CI).
+  the Claude Code CLI, persistent shell history, the Docker CLI using the
+  host's Docker engine (for the local CI), and the GitHub CLI `gh` (an exact
+  version).
 - **Volumes** survive rebuilds: `~/.cache` (Bazel and Bazelisk downloads and
   build cache) and Claude Code's state (`CLAUDE_CONFIG_DIR=/home/vscode/.claude`:
-  login, settings, sessions; resume with `claude --continue` or `--resume`).
+  login, settings, sessions; resume with `claude --continue` or `--resume`),
+  and the `gh` login (`GH_CONFIG_DIR=/home/vscode/.gh`, one volume shared by
+  all repositories: `gh auth login` once).
 - **Extensions:** Bazel, Live Preview (open `bazel-bin/spec/spec/index.html`
   with "Live Preview: Show Preview"), PDF viewer, Claude Code.
 - Volume roots are created by Docker as root; `onCreateCommand` hands them to
