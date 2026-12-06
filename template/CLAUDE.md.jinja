@@ -89,10 +89,12 @@ Bazelisk is the only prerequisite: it runs the Bazel version pinned in
 | `tools/plantuml/`      | `plantuml_diagram` rule and the hermetic `plantuml` binary     |
 | `tools/ci/`            | Local CI runner (act) and the workflow lint test (actionlint)  |
 | `tools/copier/`        | Pinned copier: `bazel run //tools/copier -- update` pulls in template changes |
+| `traceability/`        | `bazel test //traceability`: trace check over `//spec:needs` (later also code and tests) |
 
 - **`sphinx_docs(name, conf, srcs, builder, options, out)`** renders a Sphinx
   project. `builder = "html"` (default) produces a directory,
-  `builder = "typstpdf"` a single PDF. Sphinx warnings fail the build unless
+  `builder = "typstpdf"` a single PDF, `builder = "needs"` a single
+  `needs.json` (sphinx-needs). Sphinx warnings fail the build unless
   `warnings_as_errors = False`. `options` overrides `conf.py` values
   (`-D key=value`).
 - **`plantuml_diagram(name, srcs, includes, format)`** renders standalone
@@ -121,6 +123,8 @@ their own. Propose content changes instead of making them.
 | `bazel build //spec`    | HTML: `bazel-bin/spec/spec/index.html`        |
 | `bazel build //spec:pdf`| PDF: `bazel-bin/spec/{{ project_name }}-spec.pdf` |
 | `bazel build //spec:diagrams` | Standalone SVGs: `bazel-bin/spec/diagrams/` |
+| `bazel build //spec:needs` | All needs and links: `bazel-bin/spec/needs.json` |
+| `bazel test //traceability` | Checks the trace, reports coverage (open ends) |
 
 ```
 spec/
@@ -154,7 +158,8 @@ Conventions:
   | `.. test::`  | `TEST-<name>`      | `:verifies:` REQs                                  |
 
   The build fails on missing or malformed IDs, dead links, links to the wrong
-  type, and requirements that satisfy no use case. Reference a need with
+  type, and requirements that satisfy no use case; `bazel test //traceability`
+  checks this quickly and lists open ends. Reference a need with
   ``:need:`REQ-GEN-001` ``. IDs are never reused.
 - **Use cases** are light: actor, a name stating the goal, a short story.
 - **Requirements** state *shall/should/may*, with a rationale and a

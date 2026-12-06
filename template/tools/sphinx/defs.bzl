@@ -6,19 +6,21 @@ PlantUML on the Bazel-managed JDK with a pinned jar.
 
 load("//tools/plantuml:defs.bzl", "PLANTUML_FLAGS")
 
-# Builders that produce a single PDF rather than a directory.
-_PDF_BUILDERS = ["typstpdf"]
+# Builders that produce a single file rather than a directory: builder ->
+# extension of that file. "needs" (sphinx-needs) writes needs.json.
+_SINGLE_FILE_BUILDERS = {"typstpdf": "pdf", "needs": "json"}
 
 def _sphinx_docs_impl(ctx):
     conf = ctx.file.conf
-    if ctx.attr.builder in _PDF_BUILDERS:
-        # The builder writes <name>.pdf next to its .typ sources; build into
-        # a temp dir and keep just the PDF.
-        out = ctx.actions.declare_file(ctx.attr.out or ctx.label.name + ".pdf")
+    ext = _SINGLE_FILE_BUILDERS.get(ctx.attr.builder)
+    if ext:
+        # The builder writes its file next to intermediate files (the PDF
+        # next to its .typ sources); build into a temp dir and keep the file.
+        out = ctx.actions.declare_file(ctx.attr.out or ctx.label.name + "." + ext)
 
         # Keep the builder's chatter out of the build log unless it fails.
         build_dir = '"$work/out" > "$work/stdout" || { cat "$work/stdout"; exit 1; }'
-        collect = 'pdfs=("$work"/out/*.pdf); [ "${#pdfs[@]}" -eq 1 ] || { echo "expected one PDF, got: ${pdfs[*]}" >&2; exit 1; }; cp "${pdfs[0]}" "%s"' % out.path
+        collect = 'files=("$work"/out/*.{ext}); [ "${{#files[@]}}" -eq 1 ] || {{ echo "expected one .{ext} file, got: ${{files[*]}}" >&2; exit 1; }}; cp "${{files[0]}}" "{out}"'.format(ext = ext, out = out.path)
     else:
         out = ctx.actions.declare_directory(ctx.label.name)
         build_dir = '"%s"' % out.path
@@ -85,15 +87,15 @@ sphinx_docs = rule(
         ),
         "builder": attr.string(
             default = "html",
-            values = ["html", "dirhtml", "singlehtml", "text", "man", "latex", "linkcheck", "typstpdf"],
-            doc = "Sphinx builder to use. 'typstpdf' yields a single <name>.pdf.",
+            values = ["html", "dirhtml", "singlehtml", "text", "man", "latex", "linkcheck", "typstpdf", "needs"],
+            doc = "Sphinx builder to use. 'typstpdf' yields a single <name>.pdf, 'needs' (sphinx-needs) a single <name>.json.",
         ),
         "warnings_as_errors": attr.bool(
             default = True,
             doc = "Fail the build on any Sphinx warning (broken refs, bad rst, ...).",
         ),
         "out": attr.string(
-            doc = "Output file name for the PDF builders (default: <name>.pdf).",
+            doc = "Output file name for the single-file builders (default: <name>.pdf or <name>.json).",
         ),
         "options": attr.string_dict(
             doc = "Extra conf.py overrides, passed as `-D key=value`.",
