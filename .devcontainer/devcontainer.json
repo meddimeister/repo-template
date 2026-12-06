@@ -24,21 +24,29 @@
     "ghcr.io/stuartleeks/dev-container-features/shell-history:0": {},
     // Docker CLI using the host's Docker engine: local CI (act) starts its
     // job containers there. bazel run //tools/ci:local
-    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
+    // GitHub CLI: elect CI jobs (gh variable set CI_JOBS ...), start runs by
+    // hand (gh workflow run ci.yml), pull requests. Pinned like Node.
+    "ghcr.io/devcontainers/features/github-cli:1": {
+      "version": "2.106.1"
+    }
   },
   // Claude Code keeps login, settings and session history in CLAUDE_CONFIG_DIR.
   // It lives on a volume, so `claude --continue` / `--resume` work after rebuilds.
   "containerEnv": {
-    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+    // gh login on a volume shared by all repositories' containers: log in once.
+    "GH_CONFIG_DIR": "/home/vscode/.gh"
   },
   // Volumes survive container rebuilds: ~/.cache (Bazel + Bazelisk downloads
-  // and build cache) and Claude Code's state. Docker creates volume roots as
+  // and build cache), Claude Code's state and the gh login. Docker creates volume roots as
   // root, so hand them to the vscode user before anything else runs.
   "mounts": [
     "source=repo-template-cache,target=/home/vscode/.cache,type=volume",
-    "source=repo-template-claude-${devcontainerId},target=/home/vscode/.claude,type=volume"
+    "source=repo-template-claude-${devcontainerId},target=/home/vscode/.claude,type=volume",
+    "source=devcontainer-gh-config,target=/home/vscode/.gh,type=volume"
   ],
-  "onCreateCommand": "sudo chown vscode:vscode /home/vscode/.cache /home/vscode/.claude",
+  "onCreateCommand": "sudo chown vscode:vscode /home/vscode/.cache /home/vscode/.claude /home/vscode/.gh",
   "customizations": {
     "vscode": {
       "extensions": [
