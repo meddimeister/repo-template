@@ -1,7 +1,9 @@
-"""The public targets: read from the root BUILD.bazel, rendered as tables.
+"""The public targets: read from the root BUILD.bazel and project.bzl, rendered
+as tables.
 
-A public target is a `public(...)` call in the root BUILD.bazel. Its `actual`
-is the private target behind it.
+A public target is a `public(...)` call in the root BUILD.bazel (the
+template's) or in project.bzl (the project's, called from the root
+BUILD.bazel). Its `actual` is the private target behind it.
 """
 
 import ast
@@ -39,10 +41,18 @@ def canonical(label):
     return label + ":" + label.rstrip("/").rsplit("/", 1)[-1]
 
 
-def parse(build_file_text):
-    """The public(...) calls of a BUILD file, by command, then in file order."""
+def parse(*texts):
+    """The public(...) calls of the given files, by command, then in file order."""
     found = []
-    for node in ast.walk(ast.parse(build_file_text)):
+    for index, text in enumerate(texts):
+        found += [((index, line), t) for line, t in _calls(text)]
+    found.sort(key=lambda item: (COMMANDS.index(item[1].command), item[0]))
+    return [t for _, t in found]
+
+
+def _calls(text):
+    found = []
+    for node in ast.walk(ast.parse(text)):
         if not (isinstance(node, ast.Call) and getattr(node.func, "id", None) == "public"):
             continue
         kwargs = {}
@@ -51,8 +61,7 @@ def parse(build_file_text):
                 raise ValueError(f"line {node.lineno}: public() arguments must be string literals ({kw.arg})")
             kwargs[kw.arg] = kw.value.value
         found.append((node.lineno, PublicTarget(**kwargs)))
-    found.sort(key=lambda item: (COMMANDS.index(item[1].command), item[0]))
-    return [t for _, t in found]
+    return found
 
 
 def rst_inline(text):

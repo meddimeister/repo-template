@@ -1,16 +1,20 @@
 Continuous integration
 ======================
 
-CI is defined once, in GitHub Actions format, in ``.github/workflows/ci.yml``.
-The same file runs locally and, for the jobs the owner elects, on GitHub.
+CI is defined once, in GitHub Actions format, in ``.github/workflows/ci.yml``
+(the template's) and, for the project's own jobs, in the optional
+``.github/workflows/project.yml``. The same files run locally and, for the
+jobs the owner elects, on GitHub.
 
 Pipeline
 --------
 
 The diagram and the table are generated from ``.github/workflows/ci.yml`` and
-the root ``BUILD.bazel``: each job with its steps, and the public targets its
+the public targets: each job with its steps, and the public targets its
 Bazel commands run (a wildcard such as ``//...`` stands for every public
-target it covers). ``README.md`` and ``CLAUDE.md`` contain the same table.
+target it covers). ``README.md`` and ``CLAUDE.md`` contain the same table. If
+the project has a ``project.yml``, its jobs follow as a second diagram and
+table.
 
 .. ci-pipeline::
 
@@ -22,9 +26,10 @@ so every check is the same Bazel command a developer runs.
   pull request base, or last local CI success; locally including uncommitted
   and untracked files). The specification counts as affected when a changed
   file matches ``SPEC_PATHS`` in the workflow (``spec/``, ``tools/sphinx/``,
-  ``tools/plantuml/``, ``tools/docs/``, ``third_party/python/``, the root
-  ``BUILD.bazel``, Bazel configuration), or when there is no usable base
-  commit (first push, run by hand, ``--all``).
+  ``tools/plantuml/``, ``tools/docs/``, ``third_party/python/``, the
+  workflows, the root ``BUILD.bazel`` and ``project.bzl``, Bazel
+  configuration, plus the project's patterns in ``.github/project-spec-paths``),
+  or when there is no usable base commit (first push, run by hand, ``--all``).
 * **build** builds and tests everything except the specification documents.
   Bazel finds the tests itself, so a new test target joins the pipeline
   without a workflow change. The trace is checked here, on every change, not
@@ -32,6 +37,16 @@ so every check is the same Bazel command a developer runs.
 * **spec** builds HTML, PDF, standalone diagrams and ``needs.json`` without a
   single Sphinx or PlantUML warning, and on GitHub uploads HTML and PDF as the
   ``spec`` artifact.
+
+Project workflow
+----------------
+
+The project's own jobs (deployment, end-to-end tests, ...) go into
+``.github/workflows/project.yml``, never into ``ci.yml``, so template updates
+do not touch them. The template does not create the file. ``bazel run //:ci``
+runs it together with ``ci.yml``, the documentation renders it, and the same
+rules apply: every job carries the ``CI_JOBS`` gate and a ``name:``, and calls
+public targets or wildcards only.
 
 Template workflow
 -----------------

@@ -15,6 +15,10 @@ generated repo has:
   with act: `bazel run //:ci`, in the background; the spec job only
   runs when spec inputs changed. On GitHub, jobs run only when elected (the
   `CI_JOBS` repository variable, or by hand), so nothing is spent by default
+* projects extend the build and CI only through files of their own
+  (`project.bzl` for public targets, `project.MODULE.bazel`, `project.bazelrc`,
+  `third_party/python_project/`, `.github/workflows/project.yml`), which
+  template updates never touch
 * dev container with Bazelisk, buildifier, Live Preview, a PDF viewer,
   Claude Code (persistent sessions and shell history), the GitHub CLI and
   Docker for the local CI
@@ -52,7 +56,8 @@ Conflicts are left as inline markers, like a git merge.
 Open this repository in its dev container ("Reopen in Container" in VS Code)
 or use Bazelisk directly:
 
-All commands are public targets, declared in the root `BUILD.bazel`:
+All commands are public targets, declared in the root `BUILD.bazel` (the
+template's) and `project.bzl` (the project's):
 
 <!-- begin generated: public targets (bazel run //:docs; do not edit) -->
 | Command | What it does |

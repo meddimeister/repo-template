@@ -199,6 +199,19 @@ Updates
    The template repository shall be generated from its own template, and CI
    shall fail when it is out of sync.
 
+.. req:: Project extension points
+   :id: REQ-UPD-003
+   :satisfies: UC-5
+   :rationale: Template updates merge without conflicts, and template files
+      stay free of project content.
+   :verification: Test (a rendered example uses every extension point and
+      is updated)
+
+   A repository shall extend the build and CI with its own public targets,
+   module dependencies, Bazel flags, Python packages, CI jobs and
+   specification inputs without changing a template-owned file. A template
+   update shall not change these project-owned files.
+
 AI assistance
 -------------
 

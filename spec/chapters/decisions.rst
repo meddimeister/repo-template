@@ -111,3 +111,39 @@ Decisions
    Markdown cannot include files, so README.md and CLAUDE.md carry generated
    blocks. The Python lock check needs network and runs unsandboxed; it is
    private and no longer part of ``bazel test //...``.
+
+.. dec:: Project extension points in files the template never changes
+   :id: DEC-005
+   :status: accepted
+   :affects: REQ-UPD-003, REQ-BLD-003
+
+   **Context.** A project that needed its own public target, Bazel
+   dependency, Bazel flag, Python package or CI job had to edit a
+   template-owned file (the root ``BUILD.bazel``, ``MODULE.bazel``,
+   ``.bazelrc``, the template's Python lock file, ``ci.yml``). Copier then
+   merges each update three ways, which conflicts when the template changes
+   nearby; a regenerated lock file conflicts almost always. A separate
+   project workflow did not run locally and was not documented or checked.
+
+   **Decision.** Each need gets one project-owned file, hooked into the
+   template-owned files by a fixed mechanism: ``project.bzl`` (public
+   targets, called from the root ``BUILD.bazel``), ``project.MODULE.bazel``
+   (``include()``), ``project.bazelrc`` (``try-import``),
+   ``third_party/python_project/`` (its own pip hub ``@project_pypi``), the
+   optional ``.github/workflows/project.yml`` (run by ``//:ci`` with
+   ``ci.yml``, rendered and checked like it) and the optional
+   ``.github/project-spec-paths`` (added to ``SPEC_PATHS``). Copier creates
+   the first ones once and skips them on updates (``_skip_if_exists``).
+
+   **Alternatives.** Editing the template-owned files and relying on
+   copier's merge: works until it conflicts. Copier's ``_exclude`` for the
+   template files: the project would stop receiving template changes to
+   them. A ``project/`` folder holding everything: ``//:<name>`` targets must
+   be declared from the root package, and ``include()`` and ``try-import``
+   name files directly, so the hooks stay the same.
+
+   **Consequences.** Template files contain the hooks but no project
+   content. The template's copies of the project files are only starting
+   points: later changes to them do not reach existing repositories. Every
+   repository carries an empty ``@project_pypi`` hub until it adds packages.
+

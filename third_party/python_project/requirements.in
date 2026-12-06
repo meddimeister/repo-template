@@ -1,0 +1,3 @@
+# The project's Python packages, one per line (the @project_pypi hub).
+# After a change, re-pin with the private target
+# //third_party/python_project:requirements.update (it needs network access).

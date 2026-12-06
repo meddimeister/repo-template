@@ -25,6 +25,15 @@ pip.parse(
 )
 use_repo(pip, "pypi")
 
+# The project's own Python packages (third_party/python_project/, owned by
+# the project): deps = ["@project_pypi//<name>"].
+pip.parse(
+    hub_name = "project_pypi",
+    python_version = "3.13",
+    requirements_lock = "//third_party/python_project:requirements_lock.txt",
+)
+use_repo(pip, "project_pypi")
+
 # --- Java / PlantUML -----------------------------------------------------------
 # PlantUML runs on the hermetic remote JDK from rules_java (see .bazelrc).
 http_jar = use_repo_rule("@rules_java//java:http_jar.bzl", "http_jar")
@@ -74,3 +83,7 @@ _ACTIONLINT_VERSION = "1.7.12"
         ("macos_arm64", "darwin_arm64", "aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f"),
     ]
 ]
+
+# --- Project -------------------------------------------------------------------
+# The project's own module dependencies, in a file the template never changes.
+include("//:project.MODULE.bazel")

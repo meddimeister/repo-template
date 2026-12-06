@@ -12,6 +12,7 @@ filegroup(
     name = "spec_srcs",
     srcs = [
         "//:BUILD.bazel",
+        "//:project.bzl",
         "//:github_workflows",
     ] + glob(
         [

@@ -1,6 +1,7 @@
 """Run the GitHub Actions CI locally with act, by default in the background.
 
-The workflow in .github/workflows/ci.yml runs unchanged in Docker containers,
+The workflow in .github/workflows/ci.yml, and the project's own
+.github/workflows/project.yml if there is one, run unchanged in Docker containers,
 using the same image tag for every run (pinned by digest below). Each run is
 a `push` event whose `before` commit is the last commit that passed local CI
 (or the merge base with origin), so the change detection in the workflow
@@ -33,6 +34,8 @@ from pathlib import Path
 from python.runfiles import Runfiles
 
 WORKFLOW = ".github/workflows/ci.yml"
+# The project's own workflow (optional, owned by the project) runs with it.
+PROJECT_WORKFLOW = ".github/workflows/project.yml"
 # catthehacker/ubuntu:act-24.04, the usual act image for ubuntu-latest jobs.
 IMAGE = "catthehacker/ubuntu@sha256:ff299bad5405fdd19a8246375a7818db4d19d2487b6c91147ec629338aece732"
 ZERO_SHA = "0" * 40
@@ -146,11 +149,21 @@ def cmd_run(ws: Workspace, act: str, args: argparse.Namespace) -> int:
             indent=2,
         )
     )
+    workflows = WORKFLOW
+    if (ws.root / PROJECT_WORKFLOW).exists():
+        # act takes one file or directory: stage both workflows together, so
+        # other workflow files (e.g. the template's own) do not run.
+        staged = ws.state / "workflows"
+        shutil.rmtree(staged, ignore_errors=True)
+        staged.mkdir(parents=True)
+        for name in (WORKFLOW, PROJECT_WORKFLOW):
+            shutil.copy(ws.root / name, staged / Path(name).name)
+        workflows = str(staged.relative_to(ws.root))
     volume = re.sub(r"[^a-zA-Z0-9_.-]", "-", ws.root.name).strip("-.") or "repo"
     cmd = [
         act,
         "push",
-        "--workflows", WORKFLOW,
+        "--workflows", workflows,
         "--eventpath", str(ws.event_file),
         "--platform", f"ubuntu-latest={IMAGE}",
         "--pull=false",

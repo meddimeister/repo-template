@@ -2,9 +2,10 @@
 
   check (bazel test //:docs.check)
     * README.md and CLAUDE.md contain their generated blocks, and the blocks
-      match the root BUILD.bazel and .github/workflows/ci.yml;
+      match the root BUILD.bazel, project.bzl, .github/workflows/ci.yml and,
+      if the project has one, .github/workflows/project.yml;
     * every `bazel build|test|run` command shown in README.md, CLAUDE.md, the
-      Repository chapter of the spec and ci.yml calls a public target
+      Repository chapter of the spec and the workflows calls a public target
       (//:<name>) or a wildcard (//..., -//spec/...), never a private one.
 
   update (bazel run //:docs)
@@ -20,8 +21,9 @@ from pathlib import Path
 import ci_pipeline
 import public_targets
 
-BUILD_FILE = "BUILD.bazel"
+BUILD_FILES = ("BUILD.bazel", "project.bzl")
 CI_WORKFLOW = ".github/workflows/ci.yml"
+PROJECT_WORKFLOW = ".github/workflows/project.yml"  # optional, project-owned
 # Generated blocks each Markdown file must contain.
 BLOCKS = {
     "README.md": ["public targets", "CI pipeline"],
@@ -42,12 +44,22 @@ def block_re(block):
     return re.compile(re.escape(begin(block)) + r".*?" + re.escape(end(block)), re.S)
 
 
+def read_public(root):
+    return public_targets.parse(*((root / f).read_text(encoding="utf-8") for f in BUILD_FILES))
+
+
 def render(root):
-    public = public_targets.parse((root / BUILD_FILE).read_text(encoding="utf-8"))
+    public = read_public(root)
     jobs, errors = ci_pipeline.parse((root / CI_WORKFLOW).read_text(encoding="utf-8"), public, CI_WORKFLOW)
+    pipeline = ci_pipeline.markdown(jobs)
+    if (root / PROJECT_WORKFLOW).exists():
+        project_jobs, project_errors = ci_pipeline.parse(
+            (root / PROJECT_WORKFLOW).read_text(encoding="utf-8"), public, PROJECT_WORKFLOW)
+        errors += project_errors
+        pipeline += f"\n\nProject workflow (`{PROJECT_WORKFLOW}`):\n\n" + ci_pipeline.markdown(project_jobs)
     content = {
         "public targets": public_targets.markdown(public),
-        "CI pipeline": ci_pipeline.markdown(jobs),
+        "CI pipeline": pipeline,
     }
     return {b: f"{begin(b)}\n{c}\n{end(b)}" for b, c in content.items()}, errors
 
@@ -111,7 +123,7 @@ def main():
         errors += command_errors(name, (root / name).read_text(encoding="utf-8"))
     if errors:
         print("\n".join(errors))
-        print("\nFix: declare called targets with public() in the root BUILD.bazel, call them as"
+        print("\nFix: declare called targets with public() (root BUILD.bazel or project.bzl), call them as"
               "\n//:<name>, and run `bazel run //:docs`.")
         return 1
     print("Public targets, CI pipeline and documentation are consistent.")

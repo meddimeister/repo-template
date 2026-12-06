@@ -1,0 +1,10 @@
+# The project's own module dependencies.
+#
+# This file belongs to the project: the template creates it once and never
+# changes it again. MODULE.bazel (the template's) includes it. Pin every
+# dependency to an exact version, e.g.:
+#
+#   bazel_dep(name = "rules_go", version = "0.59.0")
+#
+# Python packages for project code go into third_party/python_project/
+# (the @project_pypi hub), not here.

@@ -21,6 +21,9 @@ Toolchains
      - rules_python's hermetic interpreter (``MODULE.bazel``)
    * - Sphinx, sphinx-needs, themes, Typst, copier
      - Python packages, hash-pinned in ``third_party/python/requirements_lock.txt``
+   * - The project's Python packages
+     - Hash-pinned in ``third_party/python_project/requirements_lock.txt``
+       (hub ``@project_pypi``)
    * - JDK 21
      - rules_java remote JDK (``.bazelrc``)
    * - PlantUML
@@ -38,10 +41,11 @@ Targets
 Public targets
 --------------
 
-Everything a person or CI calls is a *public target*, declared in the root
-``BUILD.bazel`` with ``public()`` and called as ``//:<name>``. All other
+Everything a person or CI calls is a *public target*, declared with
+``public()`` in the root ``BUILD.bazel`` (the template's) or in
+``project.bzl`` (the project's), and called as ``//:<name>``. All other
 targets are *private*: visible to the root package and to the private targets
-that use them. This table is generated from the root ``BUILD.bazel``;
+that use them. This table is generated from both files;
 ``README.md`` and ``CLAUDE.md`` contain the same list.
 
 .. public-targets::
@@ -58,7 +62,9 @@ Where things go
    * - Place
      - Holds
    * - ``BUILD.bazel`` (root)
-     - The public targets, and only those
+     - The template's public targets, and only those
+   * - ``project.bzl``
+     - The project's public targets
    * - ``tools/<tool>/``
      - Private: one package per tool, with its pinned binary or package
        wrapper, Bazel rules (``defs.bzl``), scripts and checks
@@ -66,16 +72,18 @@ Where things go
      - Private: pinned dependencies
    * - ``spec/``
      - Private: the specification and the targets that build it
+   * - ``<package>/``
+     - Private: the project's own code, libraries and tests
    * - ``.github/``
      - Workflow definitions; they call public targets or wildcards
        (``//...``)
 
 ``bazel test //:docs.check`` enforces this: it fails when ``README.md`` or
 ``CLAUDE.md`` show other public targets or another CI pipeline than the
-sources, or when they, this chapter or ``ci.yml`` show a
+sources, or when they, this chapter or a workflow show a
 ``bazel build|test|run`` command that calls a private target. To add a public
-target, declare it with ``public()`` (project-specific ones at the end of the
-root ``BUILD.bazel``) and run ``bazel run //:docs``.
+target, declare it with ``public()`` in ``project.bzl`` and run
+``bazel run //:docs``.
 
 Hermeticity
 -----------
