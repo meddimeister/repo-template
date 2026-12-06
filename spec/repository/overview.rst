@@ -29,6 +29,7 @@ Folder structure
 .. code-block:: text
 
    .
+   ├── .claude/skills/       agent skills, adapted from Matt Pocock's set
    ├── .copier-answers.yml   template version and answers (copier update)
    ├── .bazelrc              Bazel flags (hermetic environment, toolchains)
    ├── .bazelversion         Bazel version, picked up by Bazelisk

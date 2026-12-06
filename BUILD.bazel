@@ -64,7 +64,7 @@ public(
     name = "docs",
     actual = "//tools/docs:update",
     command = "run",
-    doc = "Renders the public targets and the CI pipeline into README.md and CLAUDE.md",
+    doc = "Renders the public targets (README.md, CLAUDE.md) and the CI pipeline (README.md)",
 )
 
 public(
@@ -93,6 +93,13 @@ exports_files(
         "//spec:__pkg__",
         "//tools/docs:__pkg__",
     ],
+)
+
+# The agent skills: their commands are checked by //:docs.check.
+filegroup(
+    name = "agent_skills",
+    srcs = glob([".claude/skills/**/*.md"]),
+    visibility = ["//tools/docs:__pkg__"],
 )
 
 # The GitHub Actions workflows: checked by //:ci.lint, run by //:ci, rendered

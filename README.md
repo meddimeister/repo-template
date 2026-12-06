@@ -19,6 +19,9 @@ generated repo has:
   (`project.bzl` for public targets, `project.MODULE.bazel`, `project.bazelrc`,
   `third_party/python_project/`, `.github/workflows/project.yml`), which
   template updates never touch
+* AI agents that report at manager level, with skills adapted from Matt
+  Pocock's set (`.claude/skills/`: grilling, tickets, TDD, review, ...),
+  matched to the spec, Bazel and GitHub
 * dev container with Bazelisk, buildifier, Live Preview, a PDF viewer,
   Claude Code (persistent sessions and shell history), the GitHub CLI and
   Docker for the local CI
@@ -68,7 +71,7 @@ template's) and `project.bzl` (the project's):
 | `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and CI pipeline, and call no private target |
 | `bazel test //:ci.lint` | The GitHub Actions workflows are valid (actionlint) |
 | `bazel run //:ci` | Runs the CI pipeline locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all` |
-| `bazel run //:docs` | Renders the public targets and the CI pipeline into README.md and CLAUDE.md |
+| `bazel run //:docs` | Renders the public targets (README.md, CLAUDE.md) and the CI pipeline (README.md) |
 | `bazel run //:copier -- update` | Merges template changes into the repository |
 <!-- end generated: public targets -->
 

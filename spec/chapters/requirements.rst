@@ -263,3 +263,29 @@ Overview
    :types: req
    :columns: id, title, satisfies, verification
    :style: table
+
+.. req:: Manager-level communication
+   :id: REQ-AI-004
+   :satisfies: UC-3
+   :rationale: The idea owner steers; details cost attention and tokens.
+   :verification: Inspection
+
+   AI agents shall report to the owner concisely and at a medium to high
+   level, ask only for decisions (each with a recommendation), and give
+   details only on request. ``CLAUDE.md`` shall hold ground rules and
+   pointers; the reference belongs in the specification.
+
+.. req:: Shared agent skills
+   :id: REQ-AI-005
+   :satisfies: UC-3, UC-6
+   :rationale: Every idea is shaped, planned, built and reviewed the same
+      way, with skills that know the repository's conventions.
+   :verification: Test (bazel test //:docs.check checks the skills'
+      commands) and Inspection
+
+   Every repository shall contain the same pinned set of agent skills for
+   shaping ideas, planning, test-driven implementation, diagnosis and
+   review, adapted to its conventions: the glossary and decisions in the
+   specification, tests as Bazel targets traced to requirements, GitHub as
+   issue tracker.
+

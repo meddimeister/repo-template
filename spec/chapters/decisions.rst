@@ -150,3 +150,30 @@ Decisions
    repositories would break. Every
    repository carries an empty ``@project_pypi`` hub until it adds packages.
 
+.. dec:: Agent skills copied into the template and adapted
+   :id: DEC-006
+   :status: accepted
+   :affects: REQ-AI-005
+
+   **Context.** Matt Pocock's skills give agents a proven workflow (grilling
+   an idea, tracer-bullet tickets, TDD, two-axis review). Out of the box
+   they assume a root ``GLOSSARY.md``, ADRs in ``docs/adr/`` and a
+   per-repository setup step, while these repositories keep the glossary and
+   decisions in a human-maintained specification and pin everything.
+
+   **Decision.** A subset (16 skills) is copied into the template's
+   ``.claude/skills/`` at a recorded upstream commit (MIT licence kept) and
+   adapted: ``CONVENTIONS.md`` maps glossary, decisions, tests, checks and
+   the issue tracker onto the repository; ``code-review`` is renamed
+   ``review``; parallel subagents are reduced. Skills reach every
+   repository through template updates.
+
+   **Alternatives.** The ``mattpocock-skills`` plugin: always all skills,
+   updates itself (not pinned), and keeps the upstream conventions.
+   Editable copies via ``npx skills`` per repository: pinned, but every
+   repository diverges. Writing our own skills: no proven base.
+
+   **Consequences.** Upstream improvements arrive only when the template is
+   updated by hand (diff upstream since the recorded commit). The skills are
+   template-owned; a project changes them through the template.
+

@@ -35,11 +35,13 @@ py_test(
         "check",
         "--docs",
         "$(rootpaths //spec:repository_docs)",
+        "$(rootpaths //:agent_skills)",
     ],
     data = [
         "//:BUILD.bazel",
         "//:CLAUDE.md",
         "//:README.md",
+        "//:agent_skills",
         "//:github_workflows",
         "//:project.bzl",
         "//spec:repository_docs",
