@@ -12,8 +12,13 @@
     "ghcr.io/devcontainers-extra/features/apt-packages:1": {
       "packages": "fontconfig,fonts-dejavu-core"
     },
-    // Claude Code CLI + VS Code extension (needs Node).
-    "ghcr.io/devcontainers/features/node:1": {},
+    // Claude Code CLI + VS Code extension (needs Node). Node is pinned: the
+    // default "lts" floats to each new release, and nvm falls back to
+    // compiling from source when it cannot use the prebuilt binary, which
+    // fails on this image (no python).
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24.23.0"
+    },
     "ghcr.io/anthropics/devcontainer-features/claude-code:1": {},
     // Shell history (bash/zsh/fish) on a volume, so it survives rebuilds.
     "ghcr.io/stuartleeks/dev-container-features/shell-history:0": {},
