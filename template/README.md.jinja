@@ -27,9 +27,21 @@ All commands are public targets, declared in the root `BUILD.bazel`:
 Or open the repository in the dev container (`.devcontainer/`, e.g.
 "Reopen in Container" in VS Code), which has all of this set up.
 
-CI runs locally. GitHub runs only the jobs you elect: list them in the
-repository variable `CI_JOBS` (Settings → Secrets and variables → Actions →
-Variables, e.g. `build spec`, or `all`), or start the workflow by hand.
+## CI
+
+CI runs locally (`bazel run //:ci`). GitHub runs only the jobs you elect:
+list them in the repository variable `CI_JOBS` (Settings → Secrets and
+variables → Actions → Variables, e.g. `build spec`, or `all`), or start the
+workflow by hand. The pipeline, generated from `.github/workflows/ci.yml`
+(the "Continuous integration" page of the spec has it as a diagram):
+
+<!-- begin generated: CI pipeline (bazel run //:docs; do not edit) -->
+| Job | Runs after | Steps | Public targets |
+| --- | --- | --- | --- |
+| **Detect changes** (`changes`) | - | Check out<br>Detect changes | none |
+| **Build and test** (`build`) | changes | Check out<br>Set up Bazel<br>Build: `bazel build -- //... -//spec/...`<br>Test: `bazel test -- //... -//spec/...` | `//:traceability`, `//:docs.check`, `//:ci.lint` |
+| **Specification (when affected)** (`spec`) | changes | Check out<br>Set up Bazel<br>Build the specification: `bazel build //spec/...`<br>Upload the specification | `//:spec`, `//:spec.pdf` |
+<!-- end generated: CI pipeline -->
 
 ## Documentation
 
