@@ -24,7 +24,7 @@ BUILD_FILE = "BUILD.bazel"
 CI_WORKFLOW = ".github/workflows/ci.yml"
 # Generated blocks each Markdown file must contain.
 BLOCKS = {
-    "README.md": ["public targets"],
+    "README.md": ["public targets", "CI pipeline"],
     "CLAUDE.md": ["public targets", "CI pipeline"],
 }
 COMMAND = re.compile(r"\bbazel\s+(build|test|run)\b((?:\s+(?:--|-?//[^\s`'\")]*))+)")

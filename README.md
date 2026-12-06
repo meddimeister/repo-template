@@ -91,6 +91,21 @@ To change the template:
    cd /tmp/try-it && bazel build //... && bazel test //...
    ```
 
-CI (`template.yml`) checks that the root is in sync with `template/` and that
-a freshly rendered example builds. On GitHub it runs only when the `CI_JOBS`
-repository variable lists `template` (or is `all`), or when started by hand.
+## CI
+
+CI runs locally (`bazel run //:ci`); GitHub runs only the jobs listed in the
+`CI_JOBS` repository variable, or started by hand. The pipeline, generated
+from `.github/workflows/ci.yml` (the "Continuous integration" page of the spec
+has it as a diagram):
+
+<!-- begin generated: CI pipeline (bazel run //:docs; do not edit) -->
+| Job | Runs after | Steps | Public targets |
+| --- | --- | --- | --- |
+| **Detect changes** (`changes`) | - | Check out<br>Detect changes | none |
+| **Build and test** (`build`) | changes | Check out<br>Set up Bazel<br>Build: `bazel build -- //... -//spec/...`<br>Test: `bazel test -- //... -//spec/...` | `//:traceability`, `//:docs.check`, `//:ci.lint` |
+| **Specification (when affected)** (`spec`) | changes | Check out<br>Set up Bazel<br>Build the specification: `bazel build //spec/...`<br>Upload the specification | `//:spec`, `//:spec.pdf` |
+<!-- end generated: CI pipeline -->
+
+In addition, `template.yml` checks that the root is in sync with `template/`
+and that a freshly rendered example builds. On GitHub it runs only when
+`CI_JOBS` lists `template` (or is `all`), or when started by hand.
