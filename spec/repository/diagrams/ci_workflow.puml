@@ -2,6 +2,10 @@
 !include ../../diagrams/style.iuml
 
 start
+if (job elected?\nlocal: always; GitHub: CI_JOBS or by hand) then (no)
+  :skipped;
+  stop
+endif
 :changes
 (files changed since base commit);
 fork

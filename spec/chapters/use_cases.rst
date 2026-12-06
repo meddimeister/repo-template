@@ -59,7 +59,8 @@ UC-4: Check changes with CI
    :id: UC-4
    :actor: Idea owner
 
-   CI runs on GitHub and, without cost, locally in the background.
+   CI runs locally in the background, at no cost. The idea owner elects
+   which jobs also run on GitHub.
 
 UC-5: Update a repository from the template
 -------------------------------------------

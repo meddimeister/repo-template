@@ -53,3 +53,27 @@ Decisions
    sphinx-needs is HTML-oriented; ``tools/sphinx/needs_compat.py`` makes its
    output reproducible and printable with typsphinx. Linking code and tests
    is still open (OQ-5).
+
+.. dec:: Local CI first, elected jobs on GitHub
+   :id: DEC-003
+   :status: accepted
+   :affects: REQ-CI-004
+
+   **Context.** CI ran on GitHub on every push and pull request. For private
+   repositories each job costs minutes, billed per started minute, while the
+   same workflow already runs locally at no cost.
+
+   **Decision.** Local CI is the default. On GitHub every job is gated: on
+   push and pull request it runs when the repository variable ``CI_JOBS``
+   lists it (or is ``all``); started by hand, the jobs ticked in the form
+   run. The local runner sets ``CI_JOBS=all``. In ``template.yml`` only the
+   initialization of a new repository runs unasked (its first run); the
+   template checks run when ``CI_JOBS`` lists ``template``.
+
+   **Alternatives.** Drop the automatic triggers and run GitHub CI only by
+   hand: simpler, but no way to opt a repository into checks on every push.
+   Editing the workflow per repository: diverges from the template.
+
+   **Consequences.** A new repository spends nothing on GitHub and shows no
+   status checks until jobs are elected. Every new job needs the same
+   condition.

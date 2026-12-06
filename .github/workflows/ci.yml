@@ -1,5 +1,13 @@
-# CI for this repository. Runs on GitHub and locally with act:
+# CI for this repository. Runs locally with act:
 #   bazel run //tools/ci:local
+#
+# On GitHub, jobs run only when elected, so nothing is spent by default:
+# * on push and pull request: the jobs listed in the repository variable
+#   CI_JOBS (space-separated job names, or "all"), e.g.
+#     gh variable set CI_JOBS --body "build spec"
+# * by hand ("Run workflow", or gh workflow run ci.yml -f spec=true): the jobs
+#   ticked in the form.
+# The local runner sets CI_JOBS=all.
 #
 # This file is generic and owned by the copier template; keep project-specific
 # jobs in a separate workflow file.
@@ -10,6 +18,15 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      build:
+        description: Build and test everything except the specification
+        type: boolean
+        default: true
+      spec:
+        description: Build the specification
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -17,7 +34,14 @@ permissions:
 jobs:
   # Decides what needs to run, based on the files changed since the base
   # commit (previous push, pull request base, or last local CI success).
+  # Runs when any job that needs it is elected.
   changes:
+    if: >-
+      github.event_name == 'workflow_dispatch' && (inputs.build || inputs.spec)
+      || github.event_name != 'workflow_dispatch'
+      && (vars.CI_JOBS == 'all'
+          || contains(format(' {0} ', vars.CI_JOBS), ' build ')
+          || contains(format(' {0} ', vars.CI_JOBS), ' spec '))
     runs-on: ubuntu-latest
     outputs:
       spec: ${{ steps.detect.outputs.spec }}
@@ -50,6 +74,10 @@ jobs:
   # Everything except the specification.
   build:
     needs: changes
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.build
+      || github.event_name != 'workflow_dispatch'
+      && (vars.CI_JOBS == 'all' || contains(format(' {0} ', vars.CI_JOBS), ' build '))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -62,7 +90,13 @@ jobs:
   # The specification (HTML, PDF, diagrams), only when spec inputs changed.
   spec:
     needs: changes
-    if: needs.changes.outputs.spec == 'true'
+    if: >-
+      needs.changes.outputs.spec == 'true'
+      && (
+        github.event_name == 'workflow_dispatch' && inputs.spec
+        || github.event_name != 'workflow_dispatch'
+        && (vars.CI_JOBS == 'all' || contains(format(' {0} ', vars.CI_JOBS), ' spec '))
+      )
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

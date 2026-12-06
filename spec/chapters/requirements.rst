@@ -153,6 +153,16 @@ Continuous integration
 
    Local CI shall run in the background and report its status on request.
 
+.. req:: Elected GitHub jobs
+   :id: REQ-CI-004
+   :satisfies: UC-4
+   :rationale: Local CI costs nothing; GitHub minutes are spent only where
+      the owner decides they are worth it.
+   :verification: Test
+
+   On GitHub, CI shall run only the jobs the repository owner elected, by
+   default none; locally it shall run all jobs.
+
 Updates
 -------
 

@@ -168,12 +168,19 @@ definition:
   commit; **build** builds and tests everything except the spec; **spec**
   builds the spec, only when spec inputs changed (the `SPEC_PATHS` pattern in
   the workflow). Extend `SPEC_PATHS` if the spec gains new inputs.
+- **GitHub runs only elected jobs**, so nothing is spent by default: on push
+  and pull request the jobs listed in the repository variable `CI_JOBS`
+  (space-separated, or `all`; set in the repository settings or with
+  `gh variable set CI_JOBS --body "build"`),
+  by hand ("Run workflow" or `gh workflow run ci.yml -f spec=true`) the jobs
+  ticked. Every job carries this gate; give new jobs the same `if:`.
 - Both build jobs use `.github/actions/setup-bazel` (pinned Bazelisk, shared
   download and action caches).
 - **Local CI:** `bazel run //tools/ci:local` runs the same workflow with act in
   Docker, in the background. `-- status`, `-- logs`, `-- stop`;
   `-- --foreground` to watch, `-- --all` to skip change detection. State and
-  logs in `.ci/` (git-ignored). Run it before pushing larger changes.
+  logs in `.ci/` (git-ignored). Locally every job runs (`CI_JOBS=all`). Run it
+  before pushing larger changes.
 - `bazel test //tools/ci:actionlint_test` lints the workflows.
 - Keep `ci.yml` generic; project-specific jobs go into a separate workflow.
 
