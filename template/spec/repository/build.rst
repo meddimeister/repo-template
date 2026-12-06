@@ -32,34 +32,50 @@ Targets
 -------
 
 .. uml:: diagrams/targets.puml
-   :caption: Main targets and what they are made of
+   :caption: Entry points and the plumbing behind them
    :align: center
+
+Entry points
+------------
+
+Everything a person or CI calls is an *entry point*, declared in the root
+``BUILD.bazel`` with ``entry_point()`` and called as ``//:<name>``. Nothing
+else is public: the targets behind the entry points are plumbing, visible to
+the root package and to the plumbing that uses them. This table is generated
+from the root ``BUILD.bazel``; ``README.md`` and ``CLAUDE.md`` contain the
+same list.
+
+.. entry-points::
+
+``bazel test //...`` runs every check at once.
+
+Where things go
+---------------
 
 .. list-table::
    :header-rows: 1
-   :widths: 40 60
+   :widths: 25 75
 
-   * - Command
-     - Result
-   * - ``bazel build //spec``
-     - HTML specification
-   * - ``bazel build //spec:pdf``
-     - PDF specification, typeset with Typst
-   * - ``bazel build //spec:diagrams``
-     - Standalone SVG diagrams
-   * - ``bazel build //spec:needs``
-     - All needs and their links as ``needs.json``
-   * - ``bazel test //traceability``
-     - Checks the trace and reports its coverage (see :doc:`specification`)
-   * - ``bazel test //...``
-     - Checks: traceability, Python lock file is current, workflows pass
-       actionlint
-   * - ``bazel run //tools/ci:local``
-     - Runs the CI workflow locally (see :doc:`ci`)
-   * - ``bazel run //third_party/python:requirements.update``
-     - Re-pins the Python dependencies
-   * - ``bazel run //tools/copier -- update``
-     - Merges template changes into the repository (see :doc:`template`)
+   * - Place
+     - Holds
+   * - ``BUILD.bazel`` (root)
+     - The entry points, and only those
+   * - ``tools/<tool>/``
+     - One package per tool: pinned binary or package wrapper, Bazel rules
+       (``defs.bzl``), scripts, checks
+   * - ``third_party/<lang>/``
+     - Pinned dependencies
+   * - ``spec/``
+     - The specification and the targets that build it
+   * - ``.github/``
+     - Workflow definitions; they call entry points or wildcards (``//...``)
+
+The contract is checked by ``bazel test //:entry_points.test``: it fails when
+``README.md`` or ``CLAUDE.md`` show a different list than the root
+``BUILD.bazel``, or when they or this chapter show a ``bazel build|test|run``
+command that calls plumbing. To add an entry point, declare it with
+``entry_point()`` (project-specific ones at the end of the root
+``BUILD.bazel``) and run ``bazel run //:entry_points.update``.
 
 Hermeticity
 -----------

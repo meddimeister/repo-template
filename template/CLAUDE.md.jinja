@@ -23,7 +23,7 @@ fetches and pins itself. Concretely:
   rules_java remote JDK, jars and archives via `http_*` rules with a `sha256`.
 - **Everything pinned.** New dependencies get an exact version and an
   integrity hash (Bazel module versions in `MODULE.bazel`, Python packages via
-  `bazel run //third_party/python:requirements.update`, downloads with
+  `bazel run //:requirements.update`, downloads with
   `sha256`). Never "latest".
 - **No network inside actions.** Downloads happen in repository rules or
   module extensions, never at build time (e.g. no tool fetching its own
@@ -31,7 +31,7 @@ fetches and pins itself. Concretely:
 - **Reproducible outputs.** No timestamps, absolute paths or random values in
   outputs; pin them (see `tools/sphinx/reproducible_pdf.py`).
 - **Docker is orchestration, not a build input.** The local CI runner
-  (`bazel run //tools/ci:local`) starts containers on the host's Docker; the
+  (`bazel run //:ci`) starts containers on the host's Docker; the
   builds inside them follow the same rules.
 - **Verify.** A change is done when `bazel build //...` and `bazel test //...`
   pass. If a tool cannot be made hermetic, stop and discuss it instead of
@@ -43,7 +43,7 @@ fetches and pins itself. Concretely:
 This repo is the template itself: its generic files are rendered with
 [copier](https://copier.readthedocs.io) from its own `template/` directory
 (`.copier-answers.yml` records the version). Change `template/` first, then
-sync the root with `bazel run //tools/copier -- update --defaults --vcs-ref HEAD`.
+sync the root with `bazel run //:copier -- update --defaults --vcs-ref HEAD`.
 {%- else -%}
 This repo was generated with [copier](https://copier.readthedocs.io) from
 {% if src.startswith('https://') %}[{{ template_name }}]({{ src }}){% else %}`{{ src or template_name }}`{% endif %}
@@ -68,11 +68,54 @@ shall be **detected and proposed as a generic solution** for the template:
 2. Propose the generic version: free of project names and content,
    parameterized through copier answers where needed.
 3. Ask before changing the template. Once the template has the change, bring
-   it back here with `bazel run //tools/copier -- update` rather than
+   it back here with `bazel run //:copier -- update` rather than
    diverging by hand.
 
 Project-specific content (the spec's text and diagrams, the project name,
 experiments) stays in this repo.
+
+## 3. Public entry points live in the root BUILD.bazel
+
+Everything a person or CI calls is declared in the root `BUILD.bazel` with
+`entry_point()` and called as `//:<name>`; nothing else is public. The rest is
+plumbing, and each kind has a fixed place:
+
+| Place                  | Holds                                                          |
+| ---------------------- | -------------------------------------------------------------- |
+| `BUILD.bazel` (root)   | the entry points, and only those                               |
+| `tools/<tool>/`        | one package per tool: pinned binary or package wrapper, Bazel rules (`defs.bzl`), scripts, checks |
+| `third_party/<lang>/`  | pinned dependencies                                            |
+| `spec/`                | the specification and the targets that build it               |
+| `.github/`             | workflow definitions; they call entry points or wildcards (`//...`) |
+
+Plumbing targets are visible to the root package and to the plumbing that
+uses them, never public. The entry points are rendered into `README.md`,
+`CLAUDE.md` and the spec; `bazel test //:entry_points.test` fails when the
+lists differ, or when a document shows a `bazel build|test|run` command that
+calls plumbing. To add one: declare it with `entry_point()` (project-specific
+ones at the end of the root `BUILD.bazel`), then run
+`bazel run //:entry_points.update`.
+
+# Entry points
+
+<!-- entry-points:begin (generated from BUILD.bazel by `bazel run //:entry_points.update`; do not edit) -->
+| Command | What it does |
+| --- | --- |
+| `bazel build //:spec` | HTML specification: `bazel-bin/spec/spec/index.html` |
+| `bazel build //:pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
+| `bazel build //:diagrams` | Standalone SVG diagrams: `bazel-bin/spec/diagrams/` |
+| `bazel build //:needs` | All needs and their links: `bazel-bin/spec/needs.json` |
+| `bazel test //:traceability` | Checks the trace (fails on gaps) and lists open ends |
+| `bazel test //:entry_points.test` | README.md, CLAUDE.md and the spec show exactly these entry points |
+| `bazel test //:actionlint` | The GitHub Actions workflows are valid |
+| `bazel test //:requirements.test` | The Python lock file matches `requirements.in` (needs network access to PyPI) |
+| `bazel run //:ci` | Runs the CI workflow locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all` |
+| `bazel run //:copier -- update` | Merges template changes into the repository |
+| `bazel run //:requirements.update` | Re-pins the Python dependencies after editing `third_party/python/requirements.in` |
+| `bazel run //:entry_points.update` | Renders this list into README.md and CLAUDE.md |
+<!-- entry-points:end -->
+
+`bazel test //...` runs every check at once.
 
 # Bazel setup
 
@@ -88,8 +131,9 @@ Bazelisk is the only prerequisite: it runs the Bazel version pinned in
 | `tools/sphinx/`        | `sphinx_docs` rule, hermetic `sphinx-build`, local Sphinx extensions |
 | `tools/plantuml/`      | `plantuml_diagram` rule and the hermetic `plantuml` binary     |
 | `tools/ci/`            | Local CI runner (act) and the workflow lint test (actionlint)  |
-| `tools/copier/`        | Pinned copier: `bazel run //tools/copier -- update` pulls in template changes |
-| `traceability/`        | `bazel test //traceability`: trace check over `//spec:needs` (later also code and tests) |
+| `tools/copier/`        | Pinned copier: `bazel run //:copier -- update` pulls in template changes |
+| `tools/traceability/`  | Trace check over `needs.json` (later also code and tests)      |
+| `tools/entrypoints/`   | `entry_point()` macro, rendering of the entry points into the docs and the spec, its check |
 
 - **`sphinx_docs(name, conf, srcs, builder, options, out)`** renders a Sphinx
   project. `builder = "html"` (default) produces a directory,
@@ -105,7 +149,7 @@ Bazelisk is the only prerequisite: it runs the Bazel version pinned in
   diagrams work in the PDF builder, `reproducible_pdf.py` pins the PDF
   timestamp.
 - **Python dependencies:** edit `third_party/python/requirements.in`, run
-  `bazel run //third_party/python:requirements.update`, add the package to the
+  `bazel run //:requirements.update`, add the package to the
   `deps` of the target that uses it (e.g. `@pypi//<name>`). `bazel test //...`
   checks that the lock file is current; this test needs network access to
   PyPI.
@@ -118,13 +162,8 @@ AI assistants correct language and markup, draw diagrams from the text and
 keep IDs, links and references consistent, but do not change its meaning on
 their own. Propose content changes instead of making them.
 
-| Target                  | Output                                        |
-| ----------------------- | --------------------------------------------- |
-| `bazel build //spec`    | HTML: `bazel-bin/spec/spec/index.html`        |
-| `bazel build //spec:pdf`| PDF: `bazel-bin/spec/{{ project_name }}-spec.pdf` |
-| `bazel build //spec:diagrams` | Standalone SVGs: `bazel-bin/spec/diagrams/` |
-| `bazel build //spec:needs` | All needs and links: `bazel-bin/spec/needs.json` |
-| `bazel test //traceability` | Checks the trace (fails on gaps), lists open ends |
+Build it with `//:spec` (HTML), `//:pdf`, `//:diagrams` and `//:needs`; check
+the trace with `//:traceability` (see "Entry points").
 
 ```
 spec/
@@ -158,7 +197,7 @@ Conventions:
   | `.. test::`  | `TEST-<name>`      | `:verifies:` REQs                                  |
 
   The build fails on missing or malformed IDs, dead links, links to the wrong
-  type, and requirements that satisfy no use case; `bazel test //traceability`
+  type, and requirements that satisfy no use case; `bazel test //:traceability`
   checks this quickly, also fails on use cases without requirements, and lists
   open ends (requirements without tests, proposed decisions). Reference a need with
   ``:need:`REQ-GEN-001` ``. IDs are never reused.
@@ -183,7 +222,7 @@ definition:
 - The pipeline (documented job by job in the "Continuous integration" page
   of the Repository chapter): **changes** decides what to run from the files
   changed since the base commit; **build** builds and tests everything except
-  the spec documents, so every test target, `//traceability` included, runs
+  the spec documents, so every test target, `//:traceability` included, runs
   on every change; **spec**
   builds the spec, only when spec inputs changed (the `SPEC_PATHS` pattern in
   the workflow). Extend `SPEC_PATHS` if the spec gains new inputs.
@@ -195,12 +234,12 @@ definition:
   ticked. Every job carries this gate; give new jobs the same `if:`.
 - Both build jobs use `.github/actions/setup-bazel` (pinned Bazelisk, shared
   download and action caches).
-- **Local CI:** `bazel run //tools/ci:local` runs the same workflow with act in
+- **Local CI:** `bazel run //:ci` runs the same workflow with act in
   Docker, in the background. `-- status`, `-- logs`, `-- stop`;
   `-- --foreground` to watch, `-- --all` to skip change detection. State and
   logs in `.ci/` (git-ignored). Locally every job runs (`CI_JOBS=all`). Run it
   before pushing larger changes.
-- `bazel test //tools/ci:actionlint_test` lints the workflows.
+- `bazel test //:actionlint` lints the workflows.
 - Keep `ci.yml` generic; project-specific jobs go into a separate workflow.
 
 # Dev container

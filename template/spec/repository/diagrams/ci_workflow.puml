@@ -20,11 +20,12 @@ fork
   partition "build" {
     :Set up Bazel (setup-bazel);
     :bazel build ~//... -~//spec/...
-    (includes ~//spec:needs: trace rules);
+    (includes needs.json: trace rules);
     :bazel test ~//... -~//spec/...
-    ~//traceability
-    Python lock file current
-    actionlint;
+    ~//:traceability
+    ~//:entry_points.test
+    ~//:requirements.test
+    ~//:actionlint;
   }
 fork again
   partition "spec" {

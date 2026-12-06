@@ -1,4 +1,4 @@
-"""Hermetic copier: `bazel run //tools/copier -- <copier args>`.
+"""Hermetic copier: `bazel run //:copier -- <copier args>`.
 
 Runs in the directory `bazel run` was started from, so relative paths and
 `copier update` behave as with an installed copier. Needs `git` on the host

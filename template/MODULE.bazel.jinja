@@ -16,7 +16,7 @@ python.toolchain(
 )
 
 # Sphinx and extensions, pinned with hashes in requirements_lock.txt.
-# Regenerate with: bazel run //third_party/python:requirements.update
+# Regenerate with: bazel run //:requirements.update
 pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
 pip.parse(
     hub_name = "pypi",
@@ -36,8 +36,8 @@ http_jar(
 )
 
 # --- CI tools ------------------------------------------------------------------
-# act runs .github/workflows locally in Docker (bazel run //tools/ci:local);
-# actionlint checks the workflows (bazel test //tools/ci:actionlint_test).
+# act runs .github/workflows locally in Docker (bazel run //:ci);
+# actionlint checks the workflows (bazel test //:actionlint).
 # Prebuilt release binaries per platform, pinned to the published checksums.
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 

@@ -102,10 +102,10 @@ jobs:
       - uses: ./.github/actions/setup-bazel
       - name: Check that the root is in sync with template/
         run: |
-          bazel run //tools/copier -- update --defaults --vcs-ref HEAD
+          bazel run //:copier -- update --defaults --vcs-ref HEAD
           if [ -n "$(git status --porcelain -- . ':!.copier-answers.yml')" ]; then
             echo "The root is out of sync with template/. Run:"
-            echo "  bazel run //tools/copier -- update --defaults --vcs-ref HEAD"
+            echo "  bazel run //:copier -- update --defaults --vcs-ref HEAD"
             git status --short
             git diff
             exit 1
@@ -113,7 +113,7 @@ jobs:
       - name: Render example project
         run: |
           git checkout -- .copier-answers.yml
-          bazel run //tools/copier -- copy \
+          bazel run //:copier -- copy \
             --defaults --vcs-ref HEAD \
             --data project_name=example-idea \
             --data "description=An example rendered by CI." \

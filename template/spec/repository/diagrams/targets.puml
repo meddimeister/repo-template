@@ -1,28 +1,34 @@
 @startuml targets
 !include ../../diagrams/style.iuml
 
-folder "spec/" as src
-rectangle "//spec\n(sphinx_docs, html)" as html #E8F0FE
-rectangle "//spec:pdf\n(sphinx_docs, typstpdf)" as pdf #E8F0FE
-rectangle "//spec:diagrams\n(plantuml_diagram)" as dia #E8F0FE
-rectangle "//spec:needs\n(sphinx_docs, needs)" as needs #E8F0FE
-rectangle "//traceability\n(py_test)" as trace #E8F0FE
-component "//tools/sphinx:sphinx_build" as sphinx
-component "//tools/plantuml" as plantuml
-component "//tools/ci:local" as local
-component "//tools/ci:actionlint_test" as lint
-folder ".github/workflows/" as wf
+package "Entry points (root BUILD.bazel)" {
+  rectangle "~//:spec   ~//:pdf\n~//:diagrams   ~//:needs" as ep_spec #E8F0FE
+  rectangle "~//:traceability" as ep_trace #E8F0FE
+  rectangle "~//:entry_points.test\n~//:entry_points.update" as ep_docs #E8F0FE
+  rectangle "~//:ci   ~//:actionlint" as ep_ci #E8F0FE
+  rectangle "~//:copier" as ep_copier #E8F0FE
+  rectangle "~//:requirements.test\n~//:requirements.update" as ep_req #E8F0FE
+}
 
-src --> html
-src --> pdf
-src --> dia
-src --> needs
-trace --> needs
-needs --> sphinx
-html --> sphinx
-pdf --> sphinx
+package "Plumbing" {
+  folder "spec/" as spec
+  component "tools/traceability" as trace
+  component "tools/entrypoints" as entry
+  component "tools/sphinx" as sphinx
+  component "tools/plantuml" as plantuml
+  component "tools/ci" as ci
+  component "tools/copier" as copier
+  folder "third_party/python" as py
+}
+
+ep_spec --> spec
+ep_trace --> trace
+ep_docs --> entry
+ep_ci --> ci
+ep_copier --> copier
+ep_req --> py
+trace --> spec : needs.json
+spec --> sphinx
 sphinx --> plantuml
-dia --> plantuml
-wf --> local
-wf --> lint
+sphinx --> entry : entry point table
 @enduml

@@ -2,7 +2,7 @@
 !include ../../diagrams/style.iuml
 
 actor Developer as dev
-participant "bazel run\n//tools/ci:local" as runner
+participant "bazel run\n~//:ci" as runner
 participant "act" as act
 participant "Docker" as docker
 database ".ci/" as state

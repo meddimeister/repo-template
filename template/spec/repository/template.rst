@@ -12,7 +12,7 @@ parts and keeps them in sync.
   its ``Template`` workflow then renders the template with the new
   repository's name and description and commits the result.
 * **Create locally:** ``copier copy <template> <directory>``.
-* **Update:** ``bazel run //tools/copier -- update`` merges template changes
+* **Update:** ``bazel run //:copier -- update`` merges template changes
   made since the version in ``.copier-answers.yml``. Local edits are kept;
   conflicts are marked like in a git merge. Copier is a pinned Python package,
   so nothing needs to be installed.

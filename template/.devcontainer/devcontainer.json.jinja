@@ -23,7 +23,7 @@
     // Shell history (bash/zsh/fish) on a volume, so it survives rebuilds.
     "ghcr.io/stuartleeks/dev-container-features/shell-history:0": {},
     // Docker CLI using the host's Docker engine: local CI (act) starts its
-    // job containers there. bazel run //tools/ci:local
+    // job containers there. bazel run //:ci
     "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
     // GitHub CLI: elect CI jobs (gh variable set CI_JOBS ...), start runs by
     // hand (gh workflow run ci.yml), pull requests. Pinned like Node.

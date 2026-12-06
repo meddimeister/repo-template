@@ -7,12 +7,26 @@
 The only prerequisite is [Bazelisk](https://github.com/bazelbuild/bazelisk)
 (and Docker for the local CI). Bazel downloads and pins every other tool.
 
-```sh
-bazel build //spec           # HTML spec: bazel-bin/spec/spec/index.html
-bazel build //spec:pdf       # PDF spec:  bazel-bin/spec/{{ project_name }}-spec.pdf
-bazel test //...             # all checks
-bazel run //tools/ci:local   # run the CI workflow locally, in the background
-```
+All commands are entry points declared in the root `BUILD.bazel`:
+
+<!-- entry-points:begin (generated from BUILD.bazel by `bazel run //:entry_points.update`; do not edit) -->
+| Command | What it does |
+| --- | --- |
+| `bazel build //:spec` | HTML specification: `bazel-bin/spec/spec/index.html` |
+| `bazel build //:pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
+| `bazel build //:diagrams` | Standalone SVG diagrams: `bazel-bin/spec/diagrams/` |
+| `bazel build //:needs` | All needs and their links: `bazel-bin/spec/needs.json` |
+| `bazel test //:traceability` | Checks the trace (fails on gaps) and lists open ends |
+| `bazel test //:entry_points.test` | README.md, CLAUDE.md and the spec show exactly these entry points |
+| `bazel test //:actionlint` | The GitHub Actions workflows are valid |
+| `bazel test //:requirements.test` | The Python lock file matches `requirements.in` (needs network access to PyPI) |
+| `bazel run //:ci` | Runs the CI workflow locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all` |
+| `bazel run //:copier -- update` | Merges template changes into the repository |
+| `bazel run //:requirements.update` | Re-pins the Python dependencies after editing `third_party/python/requirements.in` |
+| `bazel run //:entry_points.update` | Renders this list into README.md and CLAUDE.md |
+<!-- entry-points:end -->
+
+`bazel test //...` runs every check at once.
 
 Or open the repository in the dev container (`.devcontainer/`, e.g.
 "Reopen in Container" in VS Code), which has all of this set up.
@@ -27,5 +41,5 @@ Variables, e.g. `build spec`, or `all`), or start the workflow by hand.
 - **The repository** (folder structure, Bazel, dev container, CI, template):
   the "Repository" chapter of the same specification, in `spec/repository/`.
 - **Ground rules** for working in this repository: [`CLAUDE.md`](CLAUDE.md).
-- **Template updates:** `bazel run //tools/copier -- update` merges the latest
+- **Template updates:** `bazel run //:copier -- update` merges the latest
   template changes (see `.copier-answers.yml` for the template).

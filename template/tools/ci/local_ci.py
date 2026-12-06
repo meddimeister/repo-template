@@ -11,7 +11,7 @@ jobs listed in the repository variable CI_JOBS run.
 State lives in .ci/ (git-ignored): the log of each run, the result of the
 last one and the last commit that passed.
 
-Usage (via `bazel run //tools/ci:local -- <command>`):
+Usage (via `bazel run //:ci -- <command>`):
   run [--foreground] [--all] [--job JOB] [-- ACT_ARGS...]   (default)
   status
   logs
@@ -119,7 +119,7 @@ def check_docker() -> str | None:
 
 def cmd_run(ws: Workspace, act: str, args: argparse.Namespace) -> int:
     if pid := ws.running_pid():
-        print(f"Local CI is already running (pid {pid}). See: bazel run //tools/ci:local -- status")
+        print(f"Local CI is already running (pid {pid}). See: bazel run //:ci -- status")
         return 1
     if not (ws.root / WORKFLOW).exists():
         print(f"No {WORKFLOW} in this repository.")
@@ -180,8 +180,8 @@ def cmd_run(ws: Workspace, act: str, args: argparse.Namespace) -> int:
     pid = os.fork()
     if pid:
         print("Running in the background. Check on it with:\n"
-              "  bazel run //tools/ci:local -- status\n"
-              "  bazel run //tools/ci:local -- logs")
+              "  bazel run //:ci -- status\n"
+              "  bazel run //:ci -- logs")
         return 0
     # Child: detach from the terminal and from `bazel run`.
     os.setsid()
@@ -240,7 +240,7 @@ def cmd_status(ws: Workspace) -> int:
         return 0
     result = ws.result()
     if not result:
-        print("Local CI has not run yet. Start it with: bazel run //tools/ci:local")
+        print("Local CI has not run yet. Start it with: bazel run //:ci")
         return 0
     print(f"Last local CI run: {result['status'].upper()} for commit {short(result['commit'])}, finished {result['finished']}.")
     lines = job_lines(ws.root / result["log"])
@@ -279,7 +279,7 @@ def cmd_stop(ws: Workspace) -> int:
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
-        prog="bazel run //tools/ci:local --",
+        prog="bazel run //:ci --",
         description=__doc__.split("\n\n")[0],
         epilog="Arguments after a further `--` are passed to act.",
     )
@@ -297,7 +297,7 @@ def main(argv: list[str]) -> int:
 
     root = os.environ.get("BUILD_WORKSPACE_DIRECTORY")
     if not root:
-        print("Run this with `bazel run //tools/ci:local`.")
+        print("Run this with `bazel run //:ci`.")
         return 1
     ws = Workspace(Path(root))
     if args.command == "status":

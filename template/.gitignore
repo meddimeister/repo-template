@@ -7,5 +7,5 @@ __pycache__/
 user.bazelrc
 
 
-# Local CI runs (bazel run //tools/ci:local)
+# Local CI runs (bazel run //:ci)
 /.ci/

@@ -1,10 +1,15 @@
 load("//tools/plantuml:defs.bzl", "plantuml_diagram")
 load("//tools/sphinx:defs.bzl", "sphinx_docs")
 
-# Everything the Sphinx build reads besides conf.py.
+# Plumbing of the specification; the entry points are in the root BUILD.bazel
+# (//:spec, //:pdf, //:diagrams, //:needs).
+package(default_visibility = ["//:__pkg__"])
+
+# Everything the Sphinx build reads besides conf.py: the documents, and the
+# root BUILD.bazel for the table of entry points (.. entry-points::).
 filegroup(
     name = "spec_srcs",
-    srcs = glob(
+    srcs = ["//:BUILD.bazel"] + glob(
         [
             "**/*.rst",
             "diagrams/**",
@@ -17,7 +22,7 @@ filegroup(
     ),
 )
 
-# bazel build //spec  ->  bazel-bin/spec/spec/index.html
+# HTML: bazel-bin/spec/spec/index.html
 sphinx_docs(
     name = "spec",
     srcs = [":spec_srcs"],
@@ -26,7 +31,7 @@ sphinx_docs(
 
 # Printable PDF, typeset by Typst (pure Python package, no LaTeX needed).
 # Layout: _typst/base.typ.
-#   bazel build //spec:pdf  ->  bazel-bin/spec/{{ project_name }}-spec.pdf
+#   -> bazel-bin/spec/{{ project_name }}-spec.pdf
 sphinx_docs(
     name = "pdf",
     srcs = [":spec_srcs"],
@@ -36,18 +41,21 @@ sphinx_docs(
 )
 
 # All needs (use cases, requirements, decisions, tests) and their links, for
-# tools. Building it checks the trace; see //traceability.
-#   bazel build //spec:needs  ->  bazel-bin/spec/needs.json
+# tools. Building it checks the trace; see //tools/traceability.
+#   -> bazel-bin/spec/needs.json
 sphinx_docs(
     name = "needs",
     srcs = [":spec_srcs"],
     builder = "needs",
     conf = "conf.py",
-    visibility = ["//visibility:public"],
+    visibility = [
+        "//:__pkg__",
+        "//tools/traceability:__pkg__",
+    ],
 )
 
 # Standalone diagrams, e.g. for slides or reviews.
-#   bazel build //spec:diagrams  ->  bazel-bin/spec/diagrams/*.svg
+#   -> bazel-bin/spec/diagrams/*.svg
 plantuml_diagram(
     name = "diagrams",
     srcs = glob([
@@ -57,3 +65,9 @@ plantuml_diagram(
     includes = glob(["diagrams/*.iuml"]),
 )
 
+# The Repository chapter, whose commands //:entry_points.test checks.
+filegroup(
+    name = "repository_docs",
+    srcs = glob(["repository/*.rst"]),
+    visibility = ["//tools/entrypoints:__pkg__"],
+)
