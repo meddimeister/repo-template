@@ -11,9 +11,10 @@ generated repo has:
   proposed back to this template
 * the spec's "Repository" chapter documents the generated repository itself
   (folder structure, Bazel, dev container, CI, template lifecycle)
-* CI in GitHub Actions format (`.github/workflows/ci.yml`) that also runs
-  locally with act: `bazel run //tools/ci:local`, in the background; the spec
-  job only runs when spec inputs changed
+* CI in GitHub Actions format (`.github/workflows/ci.yml`) that runs locally
+  with act: `bazel run //tools/ci:local`, in the background; the spec job only
+  runs when spec inputs changed. On GitHub, jobs run only when elected (the
+  `CI_JOBS` repository variable, or by hand), so nothing is spent by default
 * dev container with Bazelisk, buildifier, Live Preview, a PDF viewer,
   Claude Code (persistent sessions and shell history) and Docker for the
   local CI
@@ -80,5 +81,6 @@ To change the template:
    cd /tmp/try-it && bazel build //... && bazel test //...
    ```
 
-CI (`template.yml`) checks on every push that the root is in sync with
-`template/` and that a freshly rendered example builds.
+CI (`template.yml`) checks that the root is in sync with `template/` and that
+a freshly rendered example builds. On GitHub it runs only when the `CI_JOBS`
+repository variable lists `template` (or is `all`), or when started by hand.

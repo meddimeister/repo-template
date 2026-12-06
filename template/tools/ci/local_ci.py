@@ -5,7 +5,8 @@ using the same image tag for every run (pinned by digest below). Each run is
 a `push` event whose `before` commit is the last commit that passed local CI
 (or the merge base with origin), so the change detection in the workflow
 behaves as on GitHub. Uncommitted changes are included: act copies the
-working tree.
+working tree. Locally every job is elected (CI_JOBS=all); on GitHub only the
+jobs listed in the repository variable CI_JOBS run.
 
 State lives in .ci/ (git-ignored): the log of each run, the result of the
 last one and the last commit that passed.
@@ -154,6 +155,8 @@ def cmd_run(ws: Workspace, act: str, args: argparse.Namespace) -> int:
         "--platform", f"ubuntu-latest={IMAGE}",
         "--pull=false",
         "--rm",
+        # Elect every job; on GitHub the repository variable decides.
+        "--var", "CI_JOBS=all",
         # Shared Bazel caches (see .github/actions/setup-bazel) survive
         # between runs in a Docker volume.
         "--container-options", " ".join([f"--volume {volume}-ci-cache:/root/.cache/ci", *args.container_option]),

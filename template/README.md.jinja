@@ -17,6 +17,10 @@ bazel run //tools/ci:local   # run the CI workflow locally, in the background
 Or open the repository in the dev container (`.devcontainer/`, e.g.
 "Reopen in Container" in VS Code), which has all of this set up.
 
+CI runs locally. GitHub runs only the jobs you elect: list them in the
+repository variable `CI_JOBS` (Settings → Secrets and variables → Actions →
+Variables, e.g. `build spec`, or `all`), or start the workflow by hand.
+
 ## Documentation
 
 - **The project:** `spec/chapters/`, built into the specification above.

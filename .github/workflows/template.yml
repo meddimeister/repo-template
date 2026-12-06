@@ -11,6 +11,11 @@
 # After initialization this file stays behind but does nothing (GitHub does not
 # let workflows delete workflow files). Delete it whenever you like.
 #
+# To spend nothing on GitHub by default, jobs run only when needed or elected:
+# * initialization runs on the repository's first push (run number 1);
+# * the template checks run when the repository variable CI_JOBS lists
+#   "template" (or is "all"), or when started by hand ("Run workflow").
+#
 # The rest of .github/ (ci.yml, actions/) is rendered from template/.github/
 # like every generic file, so a repository created with "Use this template"
 # already has the final workflow files and initialization never has to change
@@ -27,6 +32,11 @@ permissions:
 
 jobs:
   detect:
+    if: >-
+      github.run_number == 1
+      || github.event_name == 'workflow_dispatch'
+      || vars.CI_JOBS == 'all'
+      || contains(format(' {0} ', vars.CI_JOBS), ' template ')
     runs-on: ubuntu-latest
     outputs:
       role: ${{ steps.role.outputs.role }}
