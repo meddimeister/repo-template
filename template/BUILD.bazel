@@ -1,83 +1,69 @@
-load("//tools/entrypoints:defs.bzl", "entry_point")
+load("//tools/docs:defs.bzl", "public")
 
-# Root package: the public entry points, and only those.
+# Root package: the public targets, and only those.
 #
-# Everything a person or CI calls is declared here with entry_point() and
-# called as //:<name>; the targets behind them are plumbing (tools/,
-# third_party/, spec/) and visible to this package only. The list is rendered
-# into README.md, CLAUDE.md (bazel run //:entry_points.update) and the
-# specification; bazel test //:entry_points.test keeps them consistent.
+# Everything a person or CI calls is declared here with public() and called
+# as //:<name>; all other targets are private (tools/, third_party/, spec/)
+# and visible to this package only. The list is rendered into README.md,
+# CLAUDE.md (bazel run //:docs) and the specification; bazel test
+# //:docs.check keeps them consistent.
 
 # --- Specification -------------------------------------------------------------
 
-entry_point(
+public(
     name = "spec",
     actual = "//spec",
     command = "build",
     doc = "HTML specification: `bazel-bin/spec/spec/index.html`",
 )
 
-entry_point(
-    name = "pdf",
+public(
+    name = "spec.pdf",
     actual = "//spec:pdf",
     command = "build",
     doc = "PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`",
 )
 
-entry_point(
-    name = "diagrams",
-    actual = "//spec:diagrams",
-    command = "build",
-    doc = "Standalone SVG diagrams: `bazel-bin/spec/diagrams/`",
-)
-
-entry_point(
-    name = "needs",
-    actual = "//spec:needs",
-    command = "build",
-    doc = "All needs and their links: `bazel-bin/spec/needs.json`",
-)
-
 # --- Checks (all run by bazel test //...) ---------------------------------------
 
-entry_point(
+public(
     name = "traceability",
     actual = "//tools/traceability",
     command = "test",
     doc = "Checks the trace (fails on gaps) and lists open ends",
 )
 
-entry_point(
-    name = "entry_points.test",
-    actual = "//tools/entrypoints:test",
+public(
+    name = "docs.check",
+    actual = "//tools/docs:check",
     command = "test",
-    doc = "README.md, CLAUDE.md and the spec show exactly these entry points",
+    doc = "README.md, CLAUDE.md and the spec show the current public targets and CI pipeline, and call no private target",
 )
 
-entry_point(
-    name = "actionlint",
+public(
+    name = "ci.lint",
     actual = "//tools/ci:actionlint_test",
     command = "test",
-    doc = "The GitHub Actions workflows are valid",
-)
-
-entry_point(
-    name = "requirements.test",
-    actual = "//third_party/python:requirements.test",
-    command = "test",
-    doc = "The Python lock file matches `requirements.in` (needs network access to PyPI)",
+    doc = "The GitHub Actions workflows are valid (actionlint)",
 )
 
 # --- Tasks ------------------------------------------------------------------------
 
-entry_point(
+public(
     name = "ci",
     actual = "//tools/ci:local",
     command = "run",
-    doc = "Runs the CI workflow locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all`",
+    doc = "Runs the CI pipeline locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all`",
 )
 
-entry_point(
+public(
+    name = "docs",
+    actual = "//tools/docs:update",
+    command = "run",
+    doc = "Renders the public targets and the CI pipeline into README.md and CLAUDE.md",
+)
+
+public(
     name = "copier",
     actual = "//tools/copier",
     command = "run",
@@ -85,23 +71,9 @@ entry_point(
     usage = "-- update",
 )
 
-entry_point(
-    name = "requirements.update",
-    actual = "//third_party/python:requirements.update",
-    command = "run",
-    doc = "Re-pins the Python dependencies after editing `third_party/python/requirements.in`",
-)
+# --- Inputs of private targets ------------------------------------------------------
 
-entry_point(
-    name = "entry_points.update",
-    actual = "//tools/entrypoints:update",
-    command = "run",
-    doc = "Renders this list into README.md and CLAUDE.md",
-)
-
-# --- Inputs of the plumbing -------------------------------------------------------
-
-# Read by the entry point check and the specification.
+# Read by the documentation check and the specification.
 exports_files(
     [
         "BUILD.bazel",
@@ -110,14 +82,18 @@ exports_files(
     ],
     visibility = [
         "//spec:__pkg__",
-        "//tools/entrypoints:__pkg__",
+        "//tools/docs:__pkg__",
     ],
 )
 
-# The GitHub Actions workflows and local actions, checked by //:actionlint
-# and run by //:ci.
+# The GitHub Actions workflows: checked by //:ci.lint, run by //:ci, rendered
+# into the documentation.
 filegroup(
     name = "github_workflows",
     srcs = glob([".github/workflows/*.yml"]),
-    visibility = ["//tools/ci:__pkg__"],
+    visibility = [
+        "//spec:__pkg__",
+        "//tools/ci:__pkg__",
+        "//tools/docs:__pkg__",
+    ],
 )

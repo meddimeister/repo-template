@@ -1,10 +1,12 @@
 load("@rules_python//python:pip.bzl", "compile_pip_requirements")
 
-# Entry points: bazel run //:requirements.update   - re-pin dependencies
-#               bazel test //:requirements.test    - check lock is current
+# Private, for changing the Python tool dependencies (template maintenance):
+#   requirements.update   re-pins requirements_lock.txt from requirements.in
+#   requirements.test     checks the lock is current; needs network and runs
+#                         unsandboxed, so it is "manual": not part of //...
 compile_pip_requirements(
     name = "requirements",
     src = "requirements.in",
     requirements_txt = "requirements_lock.txt",
-    visibility = ["//:__pkg__"],
+    tags = ["manual"],
 )

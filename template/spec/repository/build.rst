@@ -32,20 +32,19 @@ Targets
 -------
 
 .. uml:: diagrams/targets.puml
-   :caption: Entry points and the plumbing behind them
+   :caption: Public targets and the private targets behind them
    :align: center
 
-Entry points
-------------
+Public targets
+--------------
 
-Everything a person or CI calls is an *entry point*, declared in the root
-``BUILD.bazel`` with ``entry_point()`` and called as ``//:<name>``. Nothing
-else is public: the targets behind the entry points are plumbing, visible to
-the root package and to the plumbing that uses them. This table is generated
-from the root ``BUILD.bazel``; ``README.md`` and ``CLAUDE.md`` contain the
-same list.
+Everything a person or CI calls is a *public target*, declared in the root
+``BUILD.bazel`` with ``public()`` and called as ``//:<name>``. All other
+targets are *private*: visible to the root package and to the private targets
+that use them. This table is generated from the root ``BUILD.bazel``;
+``README.md`` and ``CLAUDE.md`` contain the same list.
 
-.. entry-points::
+.. public-targets::
 
 ``bazel test //...`` runs every check at once.
 
@@ -59,23 +58,24 @@ Where things go
    * - Place
      - Holds
    * - ``BUILD.bazel`` (root)
-     - The entry points, and only those
+     - The public targets, and only those
    * - ``tools/<tool>/``
-     - One package per tool: pinned binary or package wrapper, Bazel rules
-       (``defs.bzl``), scripts, checks
+     - Private: one package per tool, with its pinned binary or package
+       wrapper, Bazel rules (``defs.bzl``), scripts and checks
    * - ``third_party/<lang>/``
-     - Pinned dependencies
+     - Private: pinned dependencies
    * - ``spec/``
-     - The specification and the targets that build it
+     - Private: the specification and the targets that build it
    * - ``.github/``
-     - Workflow definitions; they call entry points or wildcards (``//...``)
+     - Workflow definitions; they call public targets or wildcards
+       (``//...``)
 
-The contract is checked by ``bazel test //:entry_points.test``: it fails when
-``README.md`` or ``CLAUDE.md`` show a different list than the root
-``BUILD.bazel``, or when they or this chapter show a ``bazel build|test|run``
-command that calls plumbing. To add an entry point, declare it with
-``entry_point()`` (project-specific ones at the end of the root
-``BUILD.bazel``) and run ``bazel run //:entry_points.update``.
+``bazel test //:docs.check`` enforces this: it fails when ``README.md`` or
+``CLAUDE.md`` show other public targets or another CI pipeline than the
+sources, or when they, this chapter or ``ci.yml`` show a
+``bazel build|test|run`` command that calls a private target. To add a public
+target, declare it with ``public()`` (project-specific ones at the end of the
+root ``BUILD.bazel``) and run ``bazel run //:docs``.
 
 Hermeticity
 -----------

@@ -36,6 +36,7 @@ jobs:
   # commit (previous push, pull request base, or last local CI success).
   # Runs when any job that needs it is elected.
   changes:
+    name: Detect changes
     if: >-
       github.event_name == 'workflow_dispatch' && (inputs.build || inputs.spec)
       || github.event_name != 'workflow_dispatch'
@@ -46,7 +47,8 @@ jobs:
     outputs:
       spec: ${{ steps.detect.outputs.spec }}
     steps:
-      - uses: actions/checkout@v5
+      - name: Check out
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Detect changes
@@ -54,7 +56,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           # Files that affect the specification build.
-          SPEC_PATHS: '^(spec/|tools/(sphinx|plantuml|entrypoints)/|third_party/python/|BUILD\.bazel$|MODULE\.bazel|\.bazelrc$|\.bazelversion$)'
+          SPEC_PATHS: '^(spec/|tools/(sphinx|plantuml|docs)/|third_party/python/|BUILD\.bazel$|MODULE\.bazel|\.bazelrc$|\.bazelversion$)'
         run: |
           set -euo pipefail
           if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
@@ -73,6 +75,7 @@ jobs:
 
   # Everything except the specification.
   build:
+    name: Build and test
     needs: changes
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.build
@@ -80,8 +83,10 @@ jobs:
       && (vars.CI_JOBS == 'all' || contains(format(' {0} ', vars.CI_JOBS), ' build '))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: ./.github/actions/setup-bazel
+      - name: Check out
+        uses: actions/checkout@v5
+      - name: Set up Bazel
+        uses: ./.github/actions/setup-bazel
       - name: Build
         run: bazel build -- //... -//spec/...
       - name: Test
@@ -89,6 +94,7 @@ jobs:
 
   # The specification (HTML, PDF, diagrams), only when spec inputs changed.
   spec:
+    name: Specification (when affected)
     needs: changes
     if: >-
       needs.changes.outputs.spec == 'true'
@@ -99,8 +105,10 @@ jobs:
       )
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: ./.github/actions/setup-bazel
+      - name: Check out
+        uses: actions/checkout@v5
+      - name: Set up Bazel
+        uses: ./.github/actions/setup-bazel
       - name: Build the specification
         run: |
           bazel build //spec/...

@@ -23,7 +23,7 @@ fetches and pins itself. Concretely:
   rules_java remote JDK, jars and archives via `http_*` rules with a `sha256`.
 - **Everything pinned.** New dependencies get an exact version and an
   integrity hash (Bazel module versions in `MODULE.bazel`, Python packages via
-  `bazel run //:requirements.update`, downloads with
+  the lock file in `third_party/python/`, downloads with
   `sha256`). Never "latest".
 - **No network inside actions.** Downloads happen in repository rules or
   module extensions, never at build time (e.g. no tool fetching its own
@@ -74,46 +74,42 @@ shall be **detected and proposed as a generic solution** for the template:
 Project-specific content (the spec's text and diagrams, the project name,
 experiments) stays in this repo.
 
-## 3. Public entry points live in the root BUILD.bazel
+## 3. Public targets live in the root BUILD.bazel
 
-Everything a person or CI calls is declared in the root `BUILD.bazel` with
-`entry_point()` and called as `//:<name>`; nothing else is public. The rest is
-plumbing, and each kind has a fixed place:
+Everything a person or CI calls is a **public target**: declared in the root
+`BUILD.bazel` with `public()` and called as `//:<name>`. All other targets are
+**private**, and each kind has a fixed place:
 
 | Place                  | Holds                                                          |
 | ---------------------- | -------------------------------------------------------------- |
-| `BUILD.bazel` (root)   | the entry points, and only those                               |
-| `tools/<tool>/`        | one package per tool: pinned binary or package wrapper, Bazel rules (`defs.bzl`), scripts, checks |
-| `third_party/<lang>/`  | pinned dependencies                                            |
-| `spec/`                | the specification and the targets that build it               |
-| `.github/`             | workflow definitions; they call entry points or wildcards (`//...`) |
+| `BUILD.bazel` (root)   | the public targets, and only those                             |
+| `tools/<tool>/`        | private: one package per tool, with its pinned binary or package wrapper, Bazel rules (`defs.bzl`), scripts, checks |
+| `third_party/<lang>/`  | private: pinned dependencies                                   |
+| `spec/`                | private: the specification and the targets that build it      |
+| `.github/`             | workflow definitions; they call public targets or wildcards (`//...`) |
 
-Plumbing targets are visible to the root package and to the plumbing that
-uses them, never public. The entry points are rendered into `README.md`,
-`CLAUDE.md` and the spec; `bazel test //:entry_points.test` fails when the
-lists differ, or when a document shows a `bazel build|test|run` command that
-calls plumbing. To add one: declare it with `entry_point()` (project-specific
-ones at the end of the root `BUILD.bazel`), then run
-`bazel run //:entry_points.update`.
+Private targets are visible to the root package and to the private targets
+that use them, never public. The public targets and the CI pipeline are
+rendered into `README.md`, `CLAUDE.md` and the spec; `bazel test //:docs.check`
+fails when they differ from the sources, or when a document or `ci.yml` shows
+a `bazel build|test|run` command that calls a private target. To add a public
+target: declare it with `public()` (project-specific ones at the end of the
+root `BUILD.bazel`), then run `bazel run //:docs`.
 
-# Entry points
+# Public targets
 
-<!-- entry-points:begin (generated from BUILD.bazel by `bazel run //:entry_points.update`; do not edit) -->
+<!-- begin generated: public targets (bazel run //:docs; do not edit) -->
 | Command | What it does |
 | --- | --- |
 | `bazel build //:spec` | HTML specification: `bazel-bin/spec/spec/index.html` |
-| `bazel build //:pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
-| `bazel build //:diagrams` | Standalone SVG diagrams: `bazel-bin/spec/diagrams/` |
-| `bazel build //:needs` | All needs and their links: `bazel-bin/spec/needs.json` |
+| `bazel build //:spec.pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
 | `bazel test //:traceability` | Checks the trace (fails on gaps) and lists open ends |
-| `bazel test //:entry_points.test` | README.md, CLAUDE.md and the spec show exactly these entry points |
-| `bazel test //:actionlint` | The GitHub Actions workflows are valid |
-| `bazel test //:requirements.test` | The Python lock file matches `requirements.in` (needs network access to PyPI) |
-| `bazel run //:ci` | Runs the CI workflow locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all` |
+| `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and CI pipeline, and call no private target |
+| `bazel test //:ci.lint` | The GitHub Actions workflows are valid (actionlint) |
+| `bazel run //:ci` | Runs the CI pipeline locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all` |
+| `bazel run //:docs` | Renders the public targets and the CI pipeline into README.md and CLAUDE.md |
 | `bazel run //:copier -- update` | Merges template changes into the repository |
-| `bazel run //:requirements.update` | Re-pins the Python dependencies after editing `third_party/python/requirements.in` |
-| `bazel run //:entry_points.update` | Renders this list into README.md and CLAUDE.md |
-<!-- entry-points:end -->
+<!-- end generated: public targets -->
 
 `bazel test //...` runs every check at once.
 
@@ -133,7 +129,7 @@ Bazelisk is the only prerequisite: it runs the Bazel version pinned in
 | `tools/ci/`            | Local CI runner (act) and the workflow lint test (actionlint)  |
 | `tools/copier/`        | Pinned copier: `bazel run //:copier -- update` pulls in template changes |
 | `tools/traceability/`  | Trace check over `needs.json` (later also code and tests)      |
-| `tools/entrypoints/`   | `entry_point()` macro, rendering of the entry points into the docs and the spec, its check |
+| `tools/docs/`          | `public()` macro; renders the public targets and the CI pipeline into README, CLAUDE.md and the spec, and checks them |
 
 - **`sphinx_docs(name, conf, srcs, builder, options, out)`** renders a Sphinx
   project. `builder = "html"` (default) produces a directory,
@@ -148,11 +144,11 @@ Bazelisk is the only prerequisite: it runs the Bazel version pinned in
 - **Sphinx extensions** in `tools/sphinx/`: `plantuml_images.py` makes
   diagrams work in the PDF builder, `reproducible_pdf.py` pins the PDF
   timestamp.
-- **Python dependencies:** edit `third_party/python/requirements.in`, run
-  `bazel run //:requirements.update`, add the package to the
-  `deps` of the target that uses it (e.g. `@pypi//<name>`). `bazel test //...`
-  checks that the lock file is current; this test needs network access to
-  PyPI.
+- **Python dependencies** (template maintenance): edit
+  `third_party/python/requirements.in`, re-pin with the private target
+  `requirements.update` in `third_party/python/` (it needs network access),
+  and add the package to the `deps` of the target that uses it (e.g.
+  `@pypi//<name>`).
 
 # Specification
 
@@ -162,8 +158,8 @@ AI assistants correct language and markup, draw diagrams from the text and
 keep IDs, links and references consistent, but do not change its meaning on
 their own. Propose content changes instead of making them.
 
-Build it with `//:spec` (HTML), `//:pdf`, `//:diagrams` and `//:needs`; check
-the trace with `//:traceability` (see "Entry points").
+Build it with `//:spec` (HTML) and `//:spec.pdf`; check the trace with
+`//:traceability` (see "Public targets").
 
 ```
 spec/
@@ -219,19 +215,28 @@ Conventions:
 `.github/workflows/ci.yml` (GitHub Actions format) is the single CI
 definition:
 
-- The pipeline (documented job by job in the "Continuous integration" page
-  of the Repository chapter): **changes** decides what to run from the files
-  changed since the base commit; **build** builds and tests everything except
-  the spec documents, so every test target, `//:traceability` included, runs
-  on every change; **spec**
-  builds the spec, only when spec inputs changed (the `SPEC_PATHS` pattern in
-  the workflow). Extend `SPEC_PATHS` if the spec gains new inputs.
+- The pipeline, generated from `ci.yml` and the root `BUILD.bazel` (also in
+  the "Continuous integration" page of the spec, with a diagram):
+
+<!-- begin generated: CI pipeline (bazel run //:docs; do not edit) -->
+| Job | Runs after | Steps | Public targets |
+| --- | --- | --- | --- |
+| **Detect changes** (`changes`) | - | Check out<br>Detect changes | none |
+| **Build and test** (`build`) | changes | Check out<br>Set up Bazel<br>Build: `bazel build -- //... -//spec/...`<br>Test: `bazel test -- //... -//spec/...` | `//:traceability`, `//:docs.check`, `//:ci.lint` |
+| **Specification (when affected)** (`spec`) | changes | Check out<br>Set up Bazel<br>Build the specification: `bazel build //spec/...`<br>Upload the specification | `//:spec`, `//:spec.pdf` |
+<!-- end generated: CI pipeline -->
+
+- **changes** decides from the files changed since the base commit whether the
+  spec is affected (the `SPEC_PATHS` pattern in the workflow; extend it if the
+  spec gains new inputs). **build** runs on every change, so every test,
+  `//:traceability` included, runs each time; **spec** only when affected.
 - **GitHub runs only elected jobs**, so nothing is spent by default: on push
   and pull request the jobs listed in the repository variable `CI_JOBS`
   (space-separated, or `all`; set in the repository settings or with
   `gh variable set CI_JOBS --body "build"`),
   by hand ("Run workflow" or `gh workflow run ci.yml -f spec=true`) the jobs
   ticked. Every job carries this gate; give new jobs the same `if:`.
+- Jobs call public targets or wildcards only; give every job a `name:`.
 - Both build jobs use `.github/actions/setup-bazel` (pinned Bazelisk, shared
   download and action caches).
 - **Local CI:** `bazel run //:ci` runs the same workflow with act in
@@ -239,7 +244,7 @@ definition:
   `-- --foreground` to watch, `-- --all` to skip change detection. State and
   logs in `.ci/` (git-ignored). Locally every job runs (`CI_JOBS=all`). Run it
   before pushing larger changes.
-- `bazel test //:actionlint` lints the workflows.
+- `bazel test //:ci.lint` lints the workflows.
 - Keep `ci.yml` generic; project-specific jobs go into a separate workflow.
 
 # Dev container

@@ -32,7 +32,7 @@ Folder structure
    ├── .copier-answers.yml   template version and answers (copier update)
    ├── .bazelrc              Bazel flags (hermetic environment, toolchains)
    ├── .bazelversion         Bazel version, picked up by Bazelisk
-   ├── BUILD.bazel           the public entry points (bazel <command> //:<name>)
+   ├── BUILD.bazel           the public targets (bazel <command> //:<name>)
    ├── MODULE.bazel(.lock)   external dependencies and their resolved versions
    ├── .devcontainer/        dev container definition and feature lock file
    ├── .github/              CI workflow and the shared setup-bazel action
@@ -43,10 +43,10 @@ Folder structure
    │   ├── diagrams/         project diagrams, shared diagram style
    │   └── _typst/           PDF layout
    ├── third_party/python/   Python dependencies (requirements.in + lock file)
-   └── tools/                plumbing, one package per tool
+   └── tools/                private targets, one package per tool
        ├── ci/               local CI runner (act) and workflow lint (actionlint)
        ├── copier/           pinned copier, for template updates
-       ├── entrypoints/      entry_point() macro, docs rendering and check
+       ├── docs/             public() macro; renders public targets and CI into the docs
        ├── plantuml/         PlantUML rule and binary
        ├── sphinx/           Sphinx rule, sphinx-build and extensions
        └── traceability/     trace check over needs.json
