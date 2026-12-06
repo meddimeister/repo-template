@@ -42,4 +42,42 @@ Ownership
        ``spec/repository/``
      - ``spec/chapters/``, project diagrams in ``spec/diagrams/``,
        ``README.md`` content, the "Project-specific notes" in ``CLAUDE.md``,
-       project-specific code and workflows
+       the project's own packages and the extension points below
+
+Project extension points
+------------------------
+
+The project extends the build and CI only through files of its own. The
+template creates the first four once and never changes them again
+(``_skip_if_exists`` in ``copier.yml``); the optional ones it does not create
+at all. A template update therefore never touches project content, and the
+template-owned files stay free of it.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 40 35
+
+   * - Need
+     - Project-owned file
+     - Hooked in by
+   * - Code, libraries, tests
+     - The project's own packages, e.g. ``compiler/BUILD.bazel``
+     - ``//...``: ``bazel build``/``test`` and CI find them
+   * - Public targets
+     - ``project.bzl``: ``public()`` calls in ``project_public_targets()``
+     - The root ``BUILD.bazel`` calls it; the docs list them
+   * - Bazel module dependencies
+     - ``project.MODULE.bazel``
+     - ``include()`` in ``MODULE.bazel``
+   * - Bazel flags
+     - ``project.bazelrc``
+     - ``try-import`` in ``.bazelrc``
+   * - Python packages
+     - ``third_party/python_project/requirements.in`` and its lock file
+     - The ``@project_pypi`` hub in ``MODULE.bazel``
+   * - CI jobs (optional)
+     - ``.github/workflows/project.yml``
+     - ``bazel run //:ci`` runs it with ``ci.yml``; the docs render it
+   * - Further spec inputs (optional)
+     - ``.github/project-spec-paths``: one extended regex per line
+     - Added to ``SPEC_PATHS`` in the ``changes`` job

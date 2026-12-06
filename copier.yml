@@ -6,6 +6,14 @@ _subdirectory: template
 _templates_suffix: .jinja
 _answers_file: .copier-answers.yml
 
+# Project-owned files: created once, never overwritten by an update.
+_skip_if_exists:
+  - project.bzl
+  - project.MODULE.bazel
+  - project.bazelrc
+  - third_party/python_project/requirements.in
+  - third_party/python_project/requirements_lock.txt
+
 project_name:
   type: str
   help: Project name (usually the repo name)

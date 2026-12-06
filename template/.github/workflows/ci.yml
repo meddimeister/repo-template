@@ -55,10 +55,16 @@ jobs:
         id: detect
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          # Files that affect the specification build.
-          SPEC_PATHS: '^(spec/|tools/(sphinx|plantuml|docs)/|third_party/python/|BUILD\.bazel$|MODULE\.bazel|\.bazelrc$|\.bazelversion$)'
+          # Files that affect the specification build. The project adds its
+          # own patterns (one extended regex per line) in the optional
+          # .github/project-spec-paths.
+          SPEC_PATHS: '^(spec/|tools/(sphinx|plantuml|docs)/|third_party/python/|\.github/workflows/(ci|project)\.yml$|BUILD\.bazel$|project\.(bzl|MODULE\.bazel|bazelrc)$|MODULE\.bazel|\.bazelrc$|\.bazelversion$)'
         run: |
           set -euo pipefail
+          if [ -f .github/project-spec-paths ]; then
+            extra="$(grep -vE '^[[:space:]]*(#|$)' .github/project-spec-paths | paste -sd '|' || true)"
+            if [ -n "$extra" ]; then SPEC_PATHS="$SPEC_PATHS|$extra"; fi
+          fi
           if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
             echo "No usable base commit: running everything."
             spec=true

@@ -3,7 +3,8 @@ load("@rules_python//python:py_library.bzl", "py_library")
 load("@rules_python//python:py_test.bzl", "py_test")
 
 # Renders the repository's own sources into its documentation: the public
-# targets (root BUILD.bazel) and the CI pipeline (.github/workflows/ci.yml).
+# targets (root BUILD.bazel, project.bzl) and the CI pipeline
+# (.github/workflows/ci.yml, project.yml).
 # Public: //:docs (update README.md and CLAUDE.md), //:docs.check.
 
 exports_files(["defs.bzl"])
@@ -40,6 +41,7 @@ py_test(
         "//:CLAUDE.md",
         "//:README.md",
         "//:github_workflows",
+        "//:project.bzl",
         "//spec:repository_docs",
     ],
     main = "docs.py",

@@ -7,7 +7,8 @@
 The only prerequisite is [Bazelisk](https://github.com/bazelbuild/bazelisk)
 (and Docker for the local CI). Bazel downloads and pins every other tool.
 
-All commands are public targets, declared in the root `BUILD.bazel`:
+All commands are public targets, declared in the root `BUILD.bazel` (the
+template's) and `project.bzl` (the project's):
 
 <!-- begin generated: public targets (bazel run //:docs; do not edit) -->
 | Command | What it does |
@@ -51,3 +52,8 @@ workflow by hand. The pipeline, generated from `.github/workflows/ci.yml`
 - **Ground rules** for working in this repository: [`CLAUDE.md`](CLAUDE.md).
 - **Template updates:** `bazel run //:copier -- update` merges the latest
   template changes (see `.copier-answers.yml` for the template).
+- **Extending the build and CI:** only through project-owned files
+  (`project.bzl`, `project.MODULE.bazel`, `project.bazelrc`,
+  `third_party/python_project/`, `.github/workflows/project.yml`), which
+  template updates never touch; see "Generic changes belong in the template"
+  in `CLAUDE.md`.

@@ -34,6 +34,9 @@ Folder structure
    ├── .bazelversion         Bazel version, picked up by Bazelisk
    ├── BUILD.bazel           the public targets (bazel <command> //:<name>)
    ├── MODULE.bazel(.lock)   external dependencies and their resolved versions
+   ├── project.bzl           the project's public targets          (project-owned)
+   ├── project.MODULE.bazel  the project's module dependencies     (project-owned)
+   ├── project.bazelrc       the project's Bazel flags             (project-owned)
    ├── .devcontainer/        dev container definition and feature lock file
    ├── .github/              CI workflow and the shared setup-bazel action
    ├── CLAUDE.md             ground rules for humans and AI assistants
@@ -42,7 +45,8 @@ Folder structure
    │   ├── repository/       this part: repository architecture (template-owned)
    │   ├── diagrams/         project diagrams, shared diagram style
    │   └── _typst/           PDF layout
-   ├── third_party/python/   Python dependencies (requirements.in + lock file)
+   ├── third_party/python/   the template's Python packages (requirements.in + lock file)
+   ├── third_party/python_project/  the project's Python packages  (project-owned)
    └── tools/                private targets, one package per tool
        ├── ci/               local CI runner (act) and workflow lint (actionlint)
        ├── copier/           pinned copier, for template updates

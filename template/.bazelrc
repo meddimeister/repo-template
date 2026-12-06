@@ -17,5 +17,8 @@ common --tool_java_language_version=21
 
 build --verbose_failures
 
+# The project's own flags (a file the template never changes).
+try-import %workspace%/project.bazelrc
+
 # Optional per-user overrides.
 try-import %workspace%/user.bazelrc

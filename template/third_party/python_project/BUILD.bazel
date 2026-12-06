@@ -1,0 +1,17 @@
+load("@rules_python//python:pip.bzl", "compile_pip_requirements")
+
+# The project's Python packages: the @project_pypi hub (deps = ["@project_pypi//<name>"]).
+# requirements.in and requirements_lock.txt belong to the project; the
+# template's own tool dependencies are in third_party/python/.
+#
+# Private:
+#   requirements.update   re-pins requirements_lock.txt from requirements.in
+#                         (needs network access)
+#   requirements.test     checks the lock is current; needs network and runs
+#                         unsandboxed, so it is "manual": not part of //...
+compile_pip_requirements(
+    name = "requirements",
+    src = "requirements.in",
+    requirements_txt = "requirements_lock.txt",
+    tags = ["manual"],
+)

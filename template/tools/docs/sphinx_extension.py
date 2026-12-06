@@ -1,11 +1,14 @@
 """Sphinx directives rendering the repository's own sources into the spec.
 
-``.. public-targets::``  the public targets of the root BUILD.bazel
-``.. ci-pipeline::``     the CI jobs of .github/workflows/ci.yml as a diagram
-                         and a table, with the public targets each job runs
+``.. public-targets::``  the public targets of the root BUILD.bazel and
+                         project.bzl
+``.. ci-pipeline::``     the CI jobs of .github/workflows/ci.yml (and of the
+                         optional project.yml) as a diagram and a table, with
+                         the public targets each job runs
 
-Both files must be inputs of the Sphinx build; their paths, relative to the
-source directory, are ``docs_build_file`` and ``docs_ci_workflow`` in conf.py.
+The files must be inputs of the Sphinx build; their paths, relative to the
+source directory, are ``docs_build_files``, ``docs_ci_workflow`` and
+``docs_project_workflow`` in conf.py.
 """
 
 import os
@@ -18,8 +21,8 @@ import ci_pipeline
 import public_targets
 
 
-def _read(env, option):
-    path = os.path.join(env.srcdir, getattr(env.config, option))
+def _read(env, relpath):
+    path = os.path.join(env.srcdir, relpath)
     env.note_dependency(path)
     with open(path, encoding="utf-8") as f:
         return path, f.read()
@@ -35,35 +38,45 @@ class _Generated(Directive):
 
     def public(self):
         env = self.state.document.settings.env
-        _, text = _read(env, "docs_build_file")
-        return public_targets.parse(text)
+        return public_targets.parse(*(_read(env, f)[1] for f in env.config.docs_build_files))
 
 
 class PublicTargets(_Generated):
     def run(self):
         env = self.state.document.settings.env
-        return self.emit(public_targets.rst(self.public()), env.config.docs_build_file)
+        return self.emit(public_targets.rst(self.public()), env.config.docs_build_files[0])
 
 
 class CiPipeline(_Generated):
     def run(self):
         env = self.state.document.settings.env
-        path, text = _read(env, "docs_ci_workflow")
-        jobs, errors = ci_pipeline.parse(text, self.public(), env.config.docs_ci_workflow)
-        if errors:
-            raise self.error("\n".join(errors))
+        public = self.public()
         docdir = os.path.dirname(env.doc2path(env.docname))
         style = os.path.relpath(os.path.join(env.srcdir, "diagrams", "style.iuml"), docdir)
+        rst = self.workflow(env, env.config.docs_ci_workflow, public, style, "The CI pipeline")
+        project = env.config.docs_project_workflow
+        if os.path.exists(os.path.join(env.srcdir, project)):
+            rst += ["", ".. rubric:: Project workflow", "",
+                    "The project's own jobs, in ``.github/workflows/project.yml``:", ""]
+            rst += self.workflow(env, project, public, style, "The project workflow")
+        return self.emit("\n".join(rst), env.config.docs_ci_workflow)
+
+    def workflow(self, env, relpath, public, style, title):
+        path, text = _read(env, relpath)
+        jobs, errors = ci_pipeline.parse(text, public, relpath)
+        if errors:
+            raise self.error("\n".join(errors))
+        name = os.path.normpath(relpath).lstrip("./")
         diagram = ci_pipeline.plantuml(jobs, style).splitlines()
-        rst = [".. uml::", "   :caption: The CI pipeline, generated from .github/workflows/ci.yml",
+        rst = [".. uml::", f"   :caption: {title}, generated from {name}",
                "   :align: center", ""] + ["   " + line for line in diagram]
-        rst += ["", ci_pipeline.rst(jobs)]
-        return self.emit("\n".join(rst), path)
+        return rst + ["", ci_pipeline.rst(jobs)]
 
 
 def setup(app):
-    app.add_config_value("docs_build_file", "../BUILD.bazel", "env")
+    app.add_config_value("docs_build_files", ["../BUILD.bazel", "../project.bzl"], "env")
     app.add_config_value("docs_ci_workflow", "../.github/workflows/ci.yml", "env")
+    app.add_config_value("docs_project_workflow", "../.github/workflows/project.yml", "env")
     app.add_directive("public-targets", PublicTargets)
     app.add_directive("ci-pipeline", CiPipeline)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

@@ -1,0 +1,5 @@
+# The project's own Bazel flags.
+#
+# This file belongs to the project: the template creates it once and never
+# changes it again. .bazelrc (the template's) imports it before user.bazelrc.
+# Flags must keep the build hermetic (no --action_env passthrough).

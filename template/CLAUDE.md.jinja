@@ -72,29 +72,44 @@ shall be **detected and proposed as a generic solution** for the template:
    diverging by hand.
 
 Project-specific content (the spec's text and diagrams, the project name,
-experiments) stays in this repo.
+experiments) stays in this repo. The project extends the build and CI only
+through files the template creates once and never changes again (or does not
+create at all), so template updates never touch them:
+
+| Need                         | Project-owned file                                         |
+| ---------------------------- | ---------------------------------------------------------- |
+| code, libraries, tests       | the project's own packages (e.g. `compiler/BUILD.bazel`); `//...` and CI pick them up |
+| public targets               | `project.bzl`: `public()` calls in `project_public_targets()` |
+| Bazel module dependencies    | `project.MODULE.bazel` (included by `MODULE.bazel`)        |
+| Bazel flags                  | `project.bazelrc` (imported by `.bazelrc`)                 |
+| Python packages              | `third_party/python_project/requirements.in` and its lock (hub `@project_pypi`) |
+| CI jobs                      | `.github/workflows/project.yml` (optional): runs with `bazel run //:ci`, rendered into the docs |
+| further spec inputs          | `.github/project-spec-paths` (optional): one regex per line, added to `SPEC_PATHS` |
 
 ## 3. Public targets live in the root BUILD.bazel
 
-Everything a person or CI calls is a **public target**: declared in the root
-`BUILD.bazel` with `public()` and called as `//:<name>`. All other targets are
+Everything a person or CI calls is a **public target**: declared with
+`public()` in the root `BUILD.bazel` or in `project.bzl`, and called as
+`//:<name>`. All other targets are
 **private**, and each kind has a fixed place:
 
 | Place                  | Holds                                                          |
 | ---------------------- | -------------------------------------------------------------- |
-| `BUILD.bazel` (root)   | the public targets, and only those                             |
+| `BUILD.bazel` (root)   | the template's public targets, and only those                  |
+| `project.bzl`          | the project's public targets (called from the root `BUILD.bazel`) |
 | `tools/<tool>/`        | private: one package per tool, with its pinned binary or package wrapper, Bazel rules (`defs.bzl`), scripts, checks |
 | `third_party/<lang>/`  | private: pinned dependencies                                   |
 | `spec/`                | private: the specification and the targets that build it      |
+| `<package>/`           | private: the project's own code, libraries and tests           |
 | `.github/`             | workflow definitions; they call public targets or wildcards (`//...`) |
 
 Private targets are visible to the root package and to the private targets
 that use them, never public. The public targets and the CI pipeline are
 rendered into `README.md`, `CLAUDE.md` and the spec; `bazel test //:docs.check`
-fails when they differ from the sources, or when a document or `ci.yml` shows
+fails when they differ from the sources, or when a document or workflow shows
 a `bazel build|test|run` command that calls a private target. To add a public
-target: declare it with `public()` (project-specific ones at the end of the
-root `BUILD.bazel`), then run `bazel run //:docs`.
+target: declare it with `public()` in `project.bzl` (the root `BUILD.bazel`
+is the template's), then run `bazel run //:docs`.
 
 # Public targets
 
@@ -120,10 +135,11 @@ Bazelisk is the only prerequisite: it runs the Bazel version pinned in
 
 | File / directory       | Purpose                                                        |
 | ---------------------- | -------------------------------------------------------------- |
-| `MODULE.bazel`         | Dependencies: rules_python (hermetic Python 3.13, pip hub `@pypi`), rules_java, the PlantUML jar (`http_jar` + `sha256`) |
+| `MODULE.bazel`         | Dependencies: rules_python (hermetic Python 3.13, pip hubs `@pypi` and `@project_pypi`), rules_java, the PlantUML jar (`http_jar` + `sha256`); includes `project.MODULE.bazel` |
 | `MODULE.bazel.lock`    | Resolved module graph; Bazel updates it, commit the changes    |
 | `.bazelrc`             | Strict action environment, remote JDK 21 for build and tools, script bootstrap for `py_binary` tools |
-| `third_party/python/`  | `requirements.in` (direct deps) and the hash-pinned `requirements_lock.txt` |
+| `third_party/python/`  | The template's tool packages: `requirements.in` (direct deps) and the hash-pinned `requirements_lock.txt` |
+| `third_party/python_project/` | The project's packages (`@project_pypi`), same layout; owned by the project |
 | `tools/sphinx/`        | `sphinx_docs` rule, hermetic `sphinx-build`, local Sphinx extensions |
 | `tools/plantuml/`      | `plantuml_diagram` rule and the hermetic `plantuml` binary     |
 | `tools/ci/`            | Local CI runner (act) and the workflow lint test (actionlint)  |
@@ -144,11 +160,12 @@ Bazelisk is the only prerequisite: it runs the Bazel version pinned in
 - **Sphinx extensions** in `tools/sphinx/`: `plantuml_images.py` makes
   diagrams work in the PDF builder, `reproducible_pdf.py` pins the PDF
   timestamp.
-- **Python dependencies** (template maintenance): edit
-  `third_party/python/requirements.in`, re-pin with the private target
-  `requirements.update` in `third_party/python/` (it needs network access),
-  and add the package to the `deps` of the target that uses it (e.g.
-  `@pypi//<name>`).
+- **Python dependencies:** the project's go into
+  `third_party/python_project/requirements.in`; re-pin with the private target
+  `requirements.update` in that package (it needs network access) and add the
+  package to the `deps` of the target that uses it (`@project_pypi//<name>`).
+  `third_party/python/` holds the template's tool packages (`@pypi`) and is
+  changed in the template only.
 
 # Specification
 
@@ -227,8 +244,8 @@ definition:
 <!-- end generated: CI pipeline -->
 
 - **changes** decides from the files changed since the base commit whether the
-  spec is affected (the `SPEC_PATHS` pattern in the workflow; extend it if the
-  spec gains new inputs). **build** runs on every change, so every test,
+  spec is affected (the `SPEC_PATHS` pattern in the workflow; the project adds
+  patterns for further spec inputs in `.github/project-spec-paths`). **build** runs on every change, so every test,
   `//:traceability` included, runs each time; **spec** only when affected.
 - **GitHub runs only elected jobs**, so nothing is spent by default: on push
   and pull request the jobs listed in the repository variable `CI_JOBS`
@@ -245,7 +262,10 @@ definition:
   logs in `.ci/` (git-ignored). Locally every job runs (`CI_JOBS=all`). Run it
   before pushing larger changes.
 - `bazel test //:ci.lint` lints the workflows.
-- Keep `ci.yml` generic; project-specific jobs go into a separate workflow.
+- **Project jobs** go into `.github/workflows/project.yml`, never into
+  `ci.yml` (the template's). `bazel run //:ci` runs both, the docs render
+  both, and the same rules apply: the `CI_JOBS` gate on every job, a `name:`,
+  public targets or wildcards only.
 
 # Dev container
 

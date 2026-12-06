@@ -1,12 +1,16 @@
+load("//:project.bzl", "project_public_targets")
 load("//tools/docs:defs.bzl", "public")
 
 # Root package: the public targets, and only those.
 #
-# Everything a person or CI calls is declared here with public() and called
-# as //:<name>; all other targets are private (tools/, third_party/, spec/)
-# and visible to this package only. The list is rendered into README.md,
-# CLAUDE.md (bazel run //:docs) and the specification; bazel test
-# //:docs.check keeps them consistent.
+# Everything a person or CI calls is declared with public() and called as
+# //:<name>; all other targets are private (tools/, third_party/, spec/, the
+# project's own packages) and visible to this package only. The list is
+# rendered into README.md, CLAUDE.md (bazel run //:docs) and the
+# specification; bazel test //:docs.check keeps them consistent.
+#
+# This file belongs to the template. The project's public targets are
+# declared in project.bzl, which belongs to the project.
 
 # --- Specification -------------------------------------------------------------
 
@@ -71,6 +75,10 @@ public(
     usage = "-- update",
 )
 
+# --- The project's public targets (project.bzl) ----------------------------------------
+
+project_public_targets()
+
 # --- Inputs of private targets ------------------------------------------------------
 
 # Read by the documentation check and the specification.
@@ -79,6 +87,7 @@ exports_files(
         "BUILD.bazel",
         "CLAUDE.md",
         "README.md",
+        "project.bzl",
     ],
     visibility = [
         "//spec:__pkg__",
