@@ -1,2 +1,4 @@
 # The copier sources are not Bazel packages; the root is the rendered project.
 template
+# Fixtures of the template tests: copied into rendered examples, not built here.
+tests

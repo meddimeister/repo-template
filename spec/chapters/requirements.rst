@@ -212,6 +212,18 @@ Updates
    specification inputs without changing a template-owned file. A template
    update shall not change these project-owned files.
 
+.. test:: Extension points survive a template update
+   :id: TEST-EXTENSION-POINTS
+   :verifies: REQ-UPD-003
+
+   ``tests/extension_points/run.sh``, run by the ``test`` job of
+   ``template.yml``: renders an example, uses every extension point
+   (fixture in ``tests/extension_points/fixture/``), builds and tests it,
+   then updates it to a template change that touches the hooks and the
+   template's copies of the project files. It fails if the template change
+   does not arrive, a project file changes, a conflict remains, or the
+   example no longer builds and passes its tests.
+
 AI assistance
 -------------
 

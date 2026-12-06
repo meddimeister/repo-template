@@ -1,0 +1,22 @@
+name: Project
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  hello:
+    name: Say hello
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || vars.CI_JOBS == 'all'
+      || contains(format(' {0} ', vars.CI_JOBS), ' hello ')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+      - name: Set up Bazel
+        uses: ./.github/actions/setup-bazel
+      - name: Say hello
+        run: bazel run //:hello

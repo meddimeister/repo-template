@@ -1,0 +1,20 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+# Shown in the specification (PROJECT_SPEC_SRCS in project.bzl).
+exports_files(["hello.py"], visibility = ["//spec:__pkg__"])
+
+py_binary(
+    name = "hello",
+    srcs = ["hello.py"],
+    visibility = ["//:__pkg__"],
+    deps = ["@project_pypi//six"],
+)
+
+py_test(
+    name = "hello_test",
+    srcs = ["hello.py"],
+    main = "hello.py",
+    visibility = ["//:__pkg__"],
+    deps = ["@project_pypi//six"],
+)

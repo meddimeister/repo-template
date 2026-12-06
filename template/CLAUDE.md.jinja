@@ -84,7 +84,11 @@ create at all), so template updates never touch them:
 | Bazel flags                  | `project.bazelrc` (imported by `.bazelrc`)                 |
 | Python packages              | `third_party/python_project/requirements.in` and its lock (hub `@project_pypi`) |
 | CI jobs                      | `.github/workflows/project.yml` (optional): runs with `bazel run //:ci`, rendered into the docs |
-| further spec inputs          | `.github/project-spec-paths` (optional): one regex per line, added to `SPEC_PATHS` |
+| further spec inputs          | `PROJECT_SPEC_SRCS` in `project.bzl` (labels for the Sphinx build) and `.github/project-spec-paths` (optional: one regex per line, added to `SPEC_PATHS`) |
+
+Step by step, with examples (a public target, a Python package, a
+`project.yml` job): "Template lifecycle" → "How to extend" in the
+Repository chapter of the spec (`spec/repository/template.rst`).
 
 ## 3. Public targets live in the root BUILD.bazel
 
