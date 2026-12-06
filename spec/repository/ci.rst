@@ -30,7 +30,8 @@ caches), so every check is the same Bazel command a developer runs.
    * - Result
      - Whether the specification is affected: a changed file matches
        ``SPEC_PATHS`` in the workflow (``spec/``, ``tools/sphinx/``,
-       ``tools/plantuml/``, ``third_party/python/``, Bazel configuration).
+       ``tools/plantuml/``, ``tools/entrypoints/``, ``third_party/python/``,
+       the root ``BUILD.bazel``, Bazel configuration).
        Without a usable base commit (first push, run by hand, ``--all``)
        everything counts as affected.
 
@@ -48,12 +49,15 @@ caches), so every check is the same Bazel command a developer runs.
      - Every target builds; every test passes. Tests are found by Bazel, so a
        new test target joins the pipeline without a workflow change. Today:
 
-       * ``//traceability``: builds ``//spec:needs`` (fails on broken links,
+       * ``//:traceability``: builds ``//:needs`` (fails on broken links,
          malformed IDs, requirements without a use case), fails on use cases
          without requirements, lists open ends (see :doc:`specification`)
-       * ``//third_party/python:requirements.test``: the Python lock file
+       * ``//:requirements.test``: the Python lock file
          matches ``requirements.in`` (needs network access to PyPI)
-       * ``//tools/ci:actionlint_test``: the workflows are valid
+       * ``//:actionlint``: the workflows are valid
+       * ``//:entry_points.test``: ``README.md``, ``CLAUDE.md`` and this
+         chapter show the entry points of the root ``BUILD.bazel`` (see
+         :doc:`build`)
 
        The trace is checked here, on every change, not only when the
        specification changed: code and tests will be traced too.
@@ -112,7 +116,7 @@ it is elected.
 Local CI
 --------
 
-``bazel run //tools/ci:local`` runs the workflow on the developer's machine
+``bazel run //:ci`` runs the workflow on the developer's machine
 with `act <https://github.com/nektos/act>`_, at no cost and in the
 background, while work continues.
 
@@ -146,6 +150,6 @@ background, while work continues.
      - GitHub UI, spec artifact
      - ``status`` and ``logs`` commands, log files in ``.ci/``
 
-Commands: ``bazel run //tools/ci:local -- status``, ``-- logs``, ``-- stop``;
+Commands: ``bazel run //:ci -- status``, ``-- logs``, ``-- stop``;
 ``-- --foreground`` runs in the terminal, ``-- --all`` ignores change
 detection.

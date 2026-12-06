@@ -40,20 +40,19 @@ alias(
 
 # --- Local CI ------------------------------------------------------------------
 # Runs .github/workflows/ci.yml with act in Docker, in the background.
-#   bazel run //tools/ci:local                 start a run
-#   bazel run //tools/ci:local -- status       show progress / last result
-#   bazel run //tools/ci:local -- logs         follow the log
-#   bazel run //tools/ci:local -- stop         cancel the run
+# Entry point: bazel run //:ci [-- status|logs|stop]
 py_binary(
     name = "local",
     srcs = ["local_ci.py"],
     args = ["--act=$(rlocationpath :act)"],
     data = [":act"],
     main = "local_ci.py",
+    visibility = ["//:__pkg__"],
     deps = ["@rules_python//python/runfiles"],
 )
 
 # --- Workflow lint ----------------------------------------------------------------
+# Entry point: bazel test //:actionlint
 py_test(
     name = "actionlint_test",
     srcs = ["actionlint_test.py"],
@@ -66,5 +65,6 @@ py_test(
         "//:github_workflows",
     ],
     main = "actionlint_test.py",
+    visibility = ["//:__pkg__"],
     deps = ["@rules_python//python/runfiles"],
 )

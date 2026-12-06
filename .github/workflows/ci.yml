@@ -1,5 +1,5 @@
 # CI for this repository. Runs locally with act:
-#   bazel run //tools/ci:local
+#   bazel run //:ci
 #
 # On GitHub, jobs run only when elected, so nothing is spent by default:
 # * on push and pull request: the jobs listed in the repository variable
@@ -54,7 +54,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           # Files that affect the specification build.
-          SPEC_PATHS: '^(spec/|tools/(sphinx|plantuml)/|third_party/python/|MODULE\.bazel|\.bazelrc$|\.bazelversion$)'
+          SPEC_PATHS: '^(spec/|tools/(sphinx|plantuml|entrypoints)/|third_party/python/|BUILD\.bazel$|MODULE\.bazel|\.bazelrc$|\.bazelversion$)'
         run: |
           set -euo pipefail
           if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then

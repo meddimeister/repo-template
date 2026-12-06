@@ -1,0 +1,58 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+# Plumbing for the public entry points declared in the root BUILD.bazel.
+
+exports_files(["defs.bzl"])
+
+py_library(
+    name = "entry_points",
+    srcs = ["entry_points.py"],
+    imports = ["."],
+)
+
+# ``.. entry-points::`` for the specification.
+py_library(
+    name = "sphinx_extension",
+    srcs = ["entry_points_sphinx.py"],
+    imports = ["."],
+    visibility = ["//tools/sphinx:__pkg__"],
+    deps = [":entry_points"],
+)
+
+_DOCS = [
+    "//:BUILD.bazel",
+    "//:CLAUDE.md",
+    "//:README.md",
+    "//spec:repository_docs",
+]
+
+# bazel test //:entry_points.test
+py_test(
+    name = "test",
+    srcs = ["docs.py"],
+    args = [
+        "check",
+        "--build-file=BUILD.bazel",
+        "--docs",
+        "$(rootpaths //spec:repository_docs)",
+    ],
+    data = _DOCS,
+    main = "docs.py",
+    visibility = ["//:__pkg__"],
+    deps = [":entry_points"],
+)
+
+# bazel run //:entry_points.update
+py_binary(
+    name = "update",
+    srcs = ["docs.py"],
+    args = [
+        "update",
+        "--build-file=BUILD.bazel",
+    ],
+    main = "docs.py",
+    visibility = ["//:__pkg__"],
+    deps = [":entry_points"],
+)

@@ -77,3 +77,31 @@ Decisions
    **Consequences.** A new repository spends nothing on GitHub and shows no
    status checks until jobs are elected. Every new job needs the same
    condition.
+
+.. dec:: Entry points in the root BUILD.bazel, rendered into the docs
+   :id: DEC-004
+   :status: accepted
+   :affects: REQ-BLD-003
+
+   **Context.** Commands were spread over packages (``//tools/ci:local``,
+   ``//third_party/python:requirements.update``, ``//traceability``) and
+   repeated by hand in README, CLAUDE.md and the specification, where they
+   drifted. A label of the form ``//x`` needs a folder ``x/`` of its own,
+   which would add folders that only hold aliases.
+
+   **Decision.** Every public entry point is declared with ``entry_point()``
+   in the root ``BUILD.bazel`` and called as ``//:<name>``. Plumbing lives
+   in ``tools/<tool>/``, ``third_party/<lang>/`` and ``spec/`` and is visible
+   to the root package only. The list is rendered into README.md and
+   CLAUDE.md (``bazel run //:entry_points.update``) and into the
+   specification at build time; ``bazel test //:entry_points.test`` fails
+   when they differ or a document calls plumbing.
+
+   **Alternatives.** Top-level folders per entry point (``//ci``,
+   ``//traceability``): shorter labels, but many folders. Documentation by
+   hand: no tool keeps it consistent.
+
+   **Consequences.** Labels are one character longer (``//:ci``). Test entry
+   points are one-test suites, as ``bazel test`` does not follow an alias to
+   a test. Markdown cannot include files, so README.md and CLAUDE.md carry a
+   generated block.

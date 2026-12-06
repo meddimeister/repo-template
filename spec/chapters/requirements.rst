@@ -59,6 +59,19 @@ Build
    Building shall require only Bazelisk; running CI locally shall
    additionally require only Docker.
 
+.. req:: Public entry points in one place
+   :id: REQ-BLD-003
+   :satisfies: UC-3, UC-4
+   :rationale: One place shows everything a person or CI can call; the
+      documentation cannot drift from what actually exists.
+   :verification: Test (bazel test //:entry_points.test)
+
+   Every target a person or CI calls shall be declared in the root
+   ``BUILD.bazel`` and called as ``//:<name>``; all other targets shall be
+   plumbing in a fixed place and not public. ``README.md``, ``CLAUDE.md`` and
+   the specification shall show the same list, generated from the root
+   ``BUILD.bazel``.
+
 Specification
 -------------
 
@@ -97,7 +110,7 @@ Specification
    :satisfies: UC-3
    :rationale: Links between use cases, requirements, decisions and tests are
       kept by a tool instead of by hand, so they stay correct.
-   :verification: Test (bazel test //traceability)
+   :verification: Test (bazel test //:traceability)
 
    Use cases, requirements, decisions and tests shall be linked by ID, and
    the build shall fail on a dead link, a malformed ID or a requirement that
