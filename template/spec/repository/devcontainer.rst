@@ -32,7 +32,8 @@ Rebuilding the container keeps everything that lives on Docker volumes:
    * - ``~/.cache``
      - Bazel's and Bazelisk's downloads and build cache
    * - ``~/.claude``
-     - Claude Code login, settings and sessions
+     - Claude Code login, settings and sessions (``CLAUDE_CONFIG_DIR``);
+       resume a session with ``claude --continue`` or ``--resume``
    * - ``~/.gh``
      - GitHub CLI login (``GH_CONFIG_DIR``), shared by the containers of all
        repositories: ``gh auth login`` once
@@ -40,6 +41,10 @@ Rebuilding the container keeps everything that lives on Docker volumes:
      - bash/zsh/fish history
    * - CI cache
      - Bazel caches of the local CI runs (see :doc:`ci`)
+
+Docker creates the volume roots as root; the container's ``onCreateCommand``
+hands them to the ``vscode`` user. If a tool reports ``permission denied``
+under ``~/.cache``, run ``sudo chown vscode:vscode ~/.cache``.
 
 Docker
 ------

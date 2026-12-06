@@ -85,6 +85,25 @@ sources, or when they, this chapter or a workflow show a
 target, declare it with ``public()`` in ``project.bzl`` and run
 ``bazel run //:docs``.
 
+Bazel rules
+-----------
+
+* ``sphinx_docs(name, conf, srcs, builder, options, out)``
+  (``tools/sphinx/defs.bzl``) renders a Sphinx project: ``builder = "html"``
+  (default) a directory, ``"typstpdf"`` a single PDF, ``"needs"`` a single
+  ``needs.json``. Sphinx warnings fail the build unless
+  ``warnings_as_errors = False``; ``options`` overrides ``conf.py`` values
+  (``-D key=value``).
+* ``plantuml_diagram(name, srcs, includes, format)``
+  (``tools/plantuml/defs.bzl``) renders standalone ``.puml`` files to SVG or
+  PNG, one diagram per file. PlantUML runs on the Bazel-managed JDK with its
+  built-in Smetana layout engine, so Graphviz is not needed.
+* Sphinx extensions in ``tools/sphinx/``: ``plantuml_images.py`` makes
+  diagrams work in the PDF builder, ``reproducible_pdf.py`` pins the PDF
+  timestamp, ``needs_compat.py`` makes sphinx-needs output reproducible and
+  printable; ``tools/docs/`` adds ``.. public-targets::`` and
+  ``.. ci-pipeline::``.
+
 Hermeticity
 -----------
 

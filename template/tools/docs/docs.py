@@ -1,11 +1,13 @@
 """Keeps the generated parts of the documentation current.
 
   check (bazel test //:docs.check)
-    * README.md and CLAUDE.md contain their generated blocks, and the blocks
+    * README.md (public targets, CI pipeline) and CLAUDE.md (public targets)
+      contain their generated blocks, and the blocks
       match the root BUILD.bazel, project.bzl, .github/workflows/ci.yml and,
       if the project has one, .github/workflows/project.yml;
     * every `bazel build|test|run` command shown in README.md, CLAUDE.md, the
-      Repository chapter of the spec and the workflows calls a public target
+      Repository chapter of the spec, the agent skills and the workflows calls
+      a public target
       (//:<name>) or a wildcard (//..., -//spec/...), never a private one.
 
   update (bazel run //:docs)
@@ -27,7 +29,7 @@ PROJECT_WORKFLOW = ".github/workflows/project.yml"  # optional, project-owned
 # Generated blocks each Markdown file must contain.
 BLOCKS = {
     "README.md": ["public targets", "CI pipeline"],
-    "CLAUDE.md": ["public targets", "CI pipeline"],
+    "CLAUDE.md": ["public targets"],
 }
 COMMAND = re.compile(r"\bbazel\s+(build|test|run)\b((?:\s+(?:--|-?//[^\s`'\")]*))+)")
 

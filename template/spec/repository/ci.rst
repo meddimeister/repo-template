@@ -12,7 +12,7 @@ Pipeline
 The diagram and the table are generated from ``.github/workflows/ci.yml`` and
 the public targets: each job with its steps, and the public targets its
 Bazel commands run (a wildcard such as ``//...`` stands for every public
-target it covers). ``README.md`` and ``CLAUDE.md`` contain the same table. If
+target it covers). ``README.md`` contains the same table. If
 the project has a ``project.yml``, its jobs follow as a second diagram and
 table.
 

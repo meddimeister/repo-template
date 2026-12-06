@@ -15,4 +15,5 @@ Repository
    build
    devcontainer
    ci
+   agents
    template
