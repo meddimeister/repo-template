@@ -44,5 +44,6 @@ Folder structure
    ├── third_party/python/   Python dependencies (requirements.in + lock file)
    └── tools/
        ├── ci/               local CI runner (act) and workflow lint (actionlint)
+       ├── copier/           pinned copier, for template updates
        ├── plantuml/         PlantUML rule and binary
        └── sphinx/           Sphinx rule, sphinx-build and extensions

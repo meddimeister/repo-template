@@ -39,9 +39,16 @@ fetches and pins itself. Concretely:
 
 ## 2. Generic changes belong in the template
 
+{% if src in ['.', './'] -%}
+This repo is the template itself: its generic files are rendered with
+[copier](https://copier.readthedocs.io) from its own `template/` directory
+(`.copier-answers.yml` records the version). Change `template/` first, then
+sync the root with `bazel run //tools/copier -- update --defaults --vcs-ref HEAD`.
+{%- else -%}
 This repo was generated with [copier](https://copier.readthedocs.io) from
 {% if src.startswith('https://') %}[{{ template_name }}]({{ src }}){% else %}`{{ src or template_name }}`{% endif %}
-(`.copier-answers.yml` records the template version). Anything that is not
+(`.copier-answers.yml` records the template version).
+{%- endif %} Anything that is not
 specific to this project, for example:
 
 - build setup: `.bazelrc`, `.bazelversion`, `MODULE.bazel` toolchains
@@ -61,7 +68,8 @@ shall be **detected and proposed as a generic solution** for the template:
 2. Propose the generic version: free of project names and content,
    parameterized through copier answers where needed.
 3. Ask before changing the template. Once the template has the change, bring
-   it back here with `copier update` rather than diverging by hand.
+   it back here with `bazel run //tools/copier -- update` rather than
+   diverging by hand.
 
 Project-specific content (the spec's text and diagrams, the project name,
 experiments) stays in this repo.
@@ -80,6 +88,7 @@ Bazelisk is the only prerequisite: it runs the Bazel version pinned in
 | `tools/sphinx/`        | `sphinx_docs` rule, hermetic `sphinx-build`, local Sphinx extensions |
 | `tools/plantuml/`      | `plantuml_diagram` rule and the hermetic `plantuml` binary     |
 | `tools/ci/`            | Local CI runner (act) and the workflow lint test (actionlint)  |
+| `tools/copier/`        | Pinned copier: `bazel run //tools/copier -- update` pulls in template changes |
 
 - **`sphinx_docs(name, conf, srcs, builder, options, out)`** renders a Sphinx
   project. `builder = "html"` (default) produces a directory,
@@ -170,3 +179,9 @@ Container"). Base image: Ubuntu 24.04 (`mcr.microsoft.com/devcontainers/base`).
 - Volume roots are created by Docker as root; `onCreateCommand` hands them to
   the `vscode` user. If a tool reports `permission denied` under `~/.cache`,
   run `sudo chown vscode:vscode ~/.cache`.
+
+# Project-specific notes
+
+<!-- Add instructions specific to this repository below this line.
+     Everything above comes from the template; `copier update` keeps what you
+     add here. -->

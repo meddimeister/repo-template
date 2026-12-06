@@ -19,7 +19,7 @@ Toolchains
      - Source and pinning
    * - Python 3.13
      - rules_python's hermetic interpreter (``MODULE.bazel``)
-   * - Sphinx, themes, Typst
+   * - Sphinx, themes, Typst, copier
      - Python packages, hash-pinned in ``third_party/python/requirements_lock.txt``
    * - JDK 21
      - rules_java remote JDK (``.bazelrc``)
@@ -53,6 +53,8 @@ Targets
      - Runs the CI workflow locally (see :doc:`ci`)
    * - ``bazel run //third_party/python:requirements.update``
      - Re-pins the Python dependencies
+   * - ``bazel run //tools/copier -- update``
+     - Merges template changes into the repository (see :doc:`template`)
 
 Hermeticity
 -----------
