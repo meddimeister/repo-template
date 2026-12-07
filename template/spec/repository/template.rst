@@ -126,7 +126,8 @@ strategy (``bazel test //:hermeticity`` checks it).
 **A CI check.** Make it a Bazel test and declare it public in
 ``project.bzl``; CI runs nothing but ``bazel test //:ci``. A check that
 cannot be a hermetic Bazel test does not belong in CI. Name a linter
-``lint.<linter>`` and ``bazel test //:lint`` runs it too.
+``lint.<type>`` and ``bazel test //:lint`` runs it too; name its formatter
+``format.<type>`` and ``bazel run //:format`` runs it too.
 
 **A further spec input**, e.g. code shown in the spec with
 ``literalinclude``: add its label to ``PROJECT_SPEC_SRCS`` in ``project.bzl``

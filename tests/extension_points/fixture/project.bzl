@@ -23,7 +23,7 @@ load("//tools/docs:defs.bzl", "public")  # buildifier: disable=load
 # literalinclude; spec/BUILD.bazel adds them to the Sphinx build.
 PROJECT_SPEC_SRCS = ["//hello:hello.py"]
 
-def project_public_targets():
+def project_public_targets():  # buildifier: disable=unnamed-macro
     """Declares the project's public targets (called from the root BUILD.bazel)."""
     public(
         name = "hello",

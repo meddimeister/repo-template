@@ -2,7 +2,10 @@ load("@rules_python//python:py_binary.bzl", "py_binary")
 load("@rules_python//python:py_test.bzl", "py_test")
 
 # Shown in the specification (PROJECT_SPEC_SRCS in project.bzl).
-exports_files(["hello.py"], visibility = ["//spec:__pkg__"])
+exports_files(
+    ["hello.py"],
+    visibility = ["//spec:__pkg__"],
+)
 
 py_binary(
     name = "hello",

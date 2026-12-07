@@ -39,14 +39,38 @@ exclude_patterns = ["_build"]
 #                       ^
 #   dec ---affects------+  (or a use case)
 needs_types = [
-    {"directive": "uc", "title": "Use case", "prefix": "UC-",
-     "color": "#E8F0FE", "style": "usecase", "id_regex": r"^UC-\d+$"},
-    {"directive": "req", "title": "Requirement", "prefix": "REQ-",
-     "color": "#FFF4D6", "style": "rectangle", "id_regex": r"^REQ-[A-Z]+-\d{3}$"},
-    {"directive": "dec", "title": "Decision", "prefix": "DEC-",
-     "color": "#E6F4EA", "style": "card", "id_regex": r"^DEC-\d{3}$"},
-    {"directive": "test", "title": "Test", "prefix": "TEST-",
-     "color": "#F1F3F4", "style": "file", "id_regex": r"^TEST-[A-Z0-9-]+$"},
+    {
+        "directive": "uc",
+        "title": "Use case",
+        "prefix": "UC-",
+        "color": "#E8F0FE",
+        "style": "usecase",
+        "id_regex": r"^UC-\d+$",
+    },
+    {
+        "directive": "req",
+        "title": "Requirement",
+        "prefix": "REQ-",
+        "color": "#FFF4D6",
+        "style": "rectangle",
+        "id_regex": r"^REQ-[A-Z]+-\d{3}$",
+    },
+    {
+        "directive": "dec",
+        "title": "Decision",
+        "prefix": "DEC-",
+        "color": "#E6F4EA",
+        "style": "card",
+        "id_regex": r"^DEC-\d{3}$",
+    },
+    {
+        "directive": "test",
+        "title": "Test",
+        "prefix": "TEST-",
+        "color": "#F1F3F4",
+        "style": "file",
+        "id_regex": r"^TEST-[A-Z0-9-]+$",
+    },
 ]
 needs_id_required = True
 needs_id_regex = r"^[A-Z]+(-[A-Z0-9]+)+$"
@@ -58,12 +82,9 @@ needs_fields = {
 }
 
 needs_links = {
-    "satisfies": {"incoming": "satisfied by", "outgoing": "satisfies",
-                  "target_types": ["uc"]},
-    "affects": {"incoming": "affected by", "outgoing": "affects",
-                "target_types": ["uc", "req"]},
-    "verifies": {"incoming": "verified by", "outgoing": "verifies",
-                 "target_types": ["req"]},
+    "satisfies": {"incoming": "satisfied by", "outgoing": "satisfies", "target_types": ["uc"]},
+    "affects": {"incoming": "affected by", "outgoing": "affects", "target_types": ["uc", "req"]},
+    "verifies": {"incoming": "verified by", "outgoing": "verifies", "target_types": ["req"]},
 }
 
 # Gaps in the trace. Each failing need is reported by name.
@@ -113,6 +134,7 @@ def _apply_theme_options(app, config):
 
 def setup(app):
     app.connect("config-inited", _apply_theme_options)
+
 
 # --- PDF (Typst) -----------------------------------------------------------------
 # Layout lives in _typst/base.typ (picked up automatically). _typst/deps.typ

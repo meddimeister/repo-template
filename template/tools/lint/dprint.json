@@ -1,0 +1,11 @@
+// dprint: //:lint.<json|yaml|markdown|toml> and //:format.<...>
+// (tools/lint/BUILD.bazel). The plugins are pinned in MODULE.bazel.
+{
+  "lineWidth": 120,
+  "indentWidth": 2,
+  "markdown": {
+    "textWrap": "maintain",
+    "emphasisKind": "asterisks",
+    "strongKind": "asterisks"
+  }
+}

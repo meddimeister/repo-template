@@ -1,4 +1,4 @@
-# Direct Python dependencies of the tools (spec toolchain, copier).
+# Direct Python dependencies of the tools (spec toolchain, copier, linters).
 # After editing, re-pin with the private target
 # //third_party/python:requirements.update (bazel run).
 sphinx
@@ -7,3 +7,5 @@ typsphinx>=0.10
 sphinx-needs
 pyyaml
 copier
+yamllint
+sphinx-lint

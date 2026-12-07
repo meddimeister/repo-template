@@ -1,0 +1,11 @@
+# yamllint: part of //:lint.yaml (tools/lint/BUILD.bazel). dprint formats the
+# files; yamllint finds what formatting does not (duplicate keys, truthy
+# values, ...). Line length is left to dprint: expressions cannot be broken.
+extends: default
+rules:
+  comments:
+    min-spaces-from-content: 1 # as dprint formats them
+  document-start: disable
+  line-length: disable
+  truthy:
+    check-keys: false # GitHub Actions' "on:"

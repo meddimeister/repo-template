@@ -35,8 +35,7 @@ def differences(name, original, rebuilt):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--report", required=True)
-    parser.add_argument("--pair", nargs=3, action="append", default=[],
-                        metavar=("NAME", "ORIGINAL", "REBUILT"))
+    parser.add_argument("--pair", nargs=3, action="append", default=[], metavar=("NAME", "ORIGINAL", "REBUILT"))
     args = parser.parse_args()
     found = []
     for name, original, rebuilt in args.pair:

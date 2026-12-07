@@ -1,11 +1,20 @@
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 
-# public() and the suites over the public targets (//:ci, //:lint), used by
+# public() and the suites over the public targets (//:ci, //:lint, //:format), used by
 # the root BUILD.bazel and project.bzl.
 
 bzl_library(
     name = "defs",
     srcs = ["defs.bzl"],
     visibility = ["//tools/docs:__pkg__"],
-    deps = ["@bazel_skylib//rules:build_test"],
+    deps = [
+        "@bazel_skylib//rules:build_test",
+        "@rules_python//python:py_binary_bzl",
+    ],
+)
+
+# Runs the formatters one after the other: the suite behind //:format.
+exports_files(
+    ["run_all.py"],
+    visibility = ["//:__pkg__"],
 )

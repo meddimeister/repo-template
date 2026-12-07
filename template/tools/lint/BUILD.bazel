@@ -1,100 +1,158 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 load("@rules_python//python:py_binary.bzl", "py_binary")
-load("@rules_python//python:py_test.bzl", "py_test")
+load("@rules_python//python:py_library.bzl", "py_library")
+load(":defs.bzl", "linter", "platform_tools")
 
-# The linters: one test per linter, //tools/lint:<linter>, each public as
-# //:lint.<linter>; //:lint runs them all. Every linter is a pinned binary
-# run on declared inputs, so a lint result is cached like any test.
+# The linters and formatters: one per file type, all declared with linter()
+# (defs.bzl) and run by lint.py. //tools/lint:<type> is public as
+# //:lint.<type>, //tools/lint:<type>.format as //:format.<type>; //:lint
+# runs every lint, //:format every formatter. Each tool is pinned (MODULE.bazel,
+# third_party/python) and runs on the files of @workspace_sources
+# (//tools/sources), so a lint result is cached like any test.
 
-# --- actionlint: the GitHub Actions workflows -----------------------------------
-# Prebuilt binaries per platform, pinned in MODULE.bazel.
+bzl_library(
+    name = "defs",
+    srcs = ["defs.bzl"],
+    deps = ["@bazel_skylib//rules:write_file"],
+)
+
+# The driver behind every lint test and formatter.
+py_library(
+    name = "lint",
+    srcs = ["lint.py"],
+    deps = [
+        "//tools/sources:tree",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+# --- Tools ------------------------------------------------------------------------
+
+# Prebuilt binaries, one repository per platform (MODULE.bazel).
+platform_tools(names = {
+    "actionlint": "@actionlint_%s//:actionlint",
+    "dprint": "@dprint_%s//:dprint",
+    "ruff": "@ruff_%s//:ruff",
+    "shellcheck": "@shellcheck_%s//:shellcheck",
+    "shfmt": "@shfmt_%s//file",
+})
+
+# Python packages (third_party/python).
+py_binary(
+    name = "yamllint",
+    main_module = "yamllint",
+    deps = ["@tools_pypi//yamllint"],
+)
+
+py_binary(
+    name = "sphinx_lint",
+    main_module = "sphinxlint",
+    deps = ["@tools_pypi//sphinx_lint"],
+)
+
+# --- Starlark: BUILD, .bzl and MODULE files -----------------------------------------
+
+linter(
+    name = "starlark",
+    srcs = "@workspace_sources//:starlark",
+    check = ["{buildifier} -mode=check -lint=warn {files}"],
+    fix = ["{buildifier} -mode=fix -lint=fix {files}"],
+    tools = {"buildifier": "@buildifier_prebuilt//:buildifier"},
+)
+
+# --- Python -------------------------------------------------------------------------
+
+linter(
+    name = "python",
+    srcs = "@workspace_sources//:python",
+    check = [
+        "{ruff} format --check --no-cache --config {config} {files}",
+        "{ruff} check --no-cache --config {config} {files}",
+    ],
+    fix = [
+        "{ruff} check --fix --no-cache --config {config} {files}",
+        "{ruff} format --no-cache --config {config} {files}",
+    ],
+    tools = {
+        "config": "ruff.toml",
+        "ruff": ":ruff",
+    },
+)
+
+# --- Shell scripts --------------------------------------------------------------------
+
+_SHFMT = "{shfmt} --indent 2 --binary-next-line --case-indent"
+
+linter(
+    name = "shell",
+    srcs = "@workspace_sources//:shell",
+    check = [
+        _SHFMT + " --diff {files}",
+        "{shellcheck} {files}",
+    ],
+    fix = [_SHFMT + " --write {files}"],
+    tools = {
+        "shellcheck": ":shellcheck",
+        "shfmt": ":shfmt",
+    },
+)
+
+# --- JSON, YAML, Markdown and TOML: dprint, one plugin per file type ----------------------
+
+_DPRINT = "{dprint} %s --config {config} --plugins {plugin} -- {files}"
 
 [
-    config_setting(
-        name = os + "_" + cpu,
-        constraint_values = [
-            "@platforms//os:" + os,
-            "@platforms//cpu:" + cpu,
-        ],
+    linter(
+        name = name,
+        srcs = "@workspace_sources//:" + name,
+        check = [_DPRINT % "check"],
+        fix = [_DPRINT % "fmt"],
+        tools = {
+            "config": "dprint.json",
+            "dprint": ":dprint",
+            "plugin": "@dprint_plugin_%s//file" % name,
+        },
     )
-    for os in [
-        "linux",
-        "macos",
-    ]
-    for cpu in [
-        "x86_64",
-        "arm64",
+    for name in [
+        "json",
+        "markdown",
+        "toml",
     ]
 ]
 
-alias(
-    name = "actionlint_binary",
-    actual = select({
-        ":" + p: "@actionlint_%s//:actionlint" % p
-        for p in [
-            "linux_x86_64",
-            "linux_arm64",
-            "macos_x86_64",
-            "macos_arm64",
-        ]
-    }),
+linter(
+    name = "yaml",
+    srcs = "@workspace_sources//:yaml",
+    check = [
+        _DPRINT % "check",
+        "{yamllint} --strict --config-file {yamllint_config} {files}",
+    ],
+    fix = [_DPRINT % "fmt"],
+    tools = {
+        "config": "dprint.json",
+        "dprint": ":dprint",
+        "plugin": "@dprint_plugin_yaml//file",
+        "yamllint": ":yamllint",
+        "yamllint_config": "yamllint.yaml",
+    },
 )
 
-# Public as //:lint.actionlint
-py_test(
-    name = "actionlint",
-    size = "small",
-    srcs = ["actionlint.py"],
-    args = [
-        "--actionlint=$(rlocationpath :actionlint_binary)",
-        "$(rlocationpaths //:github_workflows)",
-    ],
-    data = [
-        ":actionlint_binary",
-        "//:github_workflows",
-    ],
-    main = "actionlint.py",
-    visibility = ["//:__pkg__"],
-    deps = ["@rules_python//python/runfiles"],
+# --- reStructuredText: lint only (the spec's text is written by people) -----------------
+
+linter(
+    name = "rst",
+    srcs = "@workspace_sources//:rst",
+    check = ["{sphinx_lint} {files}"],
+    tools = {"sphinx_lint": ":sphinx_lint"},
 )
 
-# --- buildifier: format and lint of every BUILD, .bzl and MODULE file -----------
-# The files come from @workspace_sources (//tools/sources).
+# --- GitHub Actions workflows: lint only ----------------------------------------------
+# shellcheck and pyflakes integration is off: actionlint would take them from
+# the host.
 
-_BUILDIFIER_ARGS = [
-    "--buildifier=$(rlocationpath @buildifier_prebuilt//:buildifier)",
-    "$(rlocationpaths @workspace_sources//:starlark)",
-]
-
-_BUILDIFIER_DATA = [
-    "@buildifier_prebuilt//:buildifier",
-    "@workspace_sources//:starlark",
-]
-
-# Public as //:lint.buildifier
-py_test(
-    name = "buildifier",
-    size = "small",
-    srcs = ["buildifier.py"],
-    args = ["check"] + _BUILDIFIER_ARGS,
-    data = _BUILDIFIER_DATA,
-    main = "buildifier.py",
-    visibility = ["//:__pkg__"],
-    deps = [
-        "//tools/sources:tree",
-        "@rules_python//python/runfiles",
-    ],
-)
-
-# Public as //:format: fixes what //:lint.buildifier reports, in place.
-py_binary(
-    name = "format",
-    srcs = ["buildifier.py"],
-    args = ["fix"] + _BUILDIFIER_ARGS,
-    data = _BUILDIFIER_DATA,
-    main = "buildifier.py",
-    visibility = ["//:__pkg__"],
-    deps = [
-        "//tools/sources:tree",
-        "@rules_python//python/runfiles",
-    ],
+linter(
+    name = "github_actions",
+    srcs = "@workspace_sources//:github_actions",
+    check = ["{actionlint} -no-color -shellcheck= -pyflakes= {files}"],
+    tools = {"actionlint": ":actionlint"},
 )
