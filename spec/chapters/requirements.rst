@@ -45,7 +45,7 @@ Build
    :id: REQ-BLD-001
    :satisfies: UC-3
    :rationale: Identical results on every machine and in CI.
-   :verification: Inspection, Test
+   :verification: Inspection, Test (bazel test //:hermeticity)
 
    All builds shall be hermetic: every tool is fetched and pinned by Bazel;
    nothing is taken from the host.
@@ -71,6 +71,38 @@ Build
    targets shall be private, in a fixed place. ``README.md``, ``CLAUDE.md``
    and the specification shall show the public targets as generated from
    these files.
+
+.. req:: No network in actions
+   :id: REQ-BLD-004
+   :satisfies: UC-3
+   :rationale: A build that downloads while it runs depends on what the
+      network serves at that moment; pinned downloads are fetched once and
+      cached.
+   :verification: Test (bazel test //:hermeticity)
+
+   Build actions and tests shall have no network access; downloads shall
+   happen only when Bazel fetches external repositories.
+
+.. req:: Reproducible outputs
+   :id: REQ-BLD-005
+   :satisfies: UC-3, UC-4
+   :rationale: Identical results everywhere, and Bazel's cache can reuse an
+      output and everything built from it only when the same inputs give the
+      same bytes.
+   :verification: Test (bazel test //:hermeticity)
+
+   Building the same inputs twice shall produce byte-identical outputs.
+
+.. test:: The build is hermetic
+   :id: TEST-HERMETICITY
+   :verifies: REQ-BLD-001, REQ-BLD-004, REQ-BLD-005
+
+   ``bazel test //:hermeticity``, part of ``//:ci``: checks the ``.bazelrc``,
+   BUILD, ``.bzl``, ``MODULE`` and lock files against the hermeticity rules,
+   checks that no action of ``//:ci`` runs the host shell or leaves the
+   sandbox, that a test in the sandbox has no network, and that every public
+   build output, built a second time in its own output directory, is
+   byte-identical.
 
 Specification
 -------------
@@ -182,6 +214,16 @@ Continuous integration
 
    A git pre-push hook shall run ``bazel test //:ci`` and stop the push when
    it fails. The dev container shall activate it.
+
+.. req:: One command for all lints
+   :id: REQ-CI-006
+   :satisfies: UC-4
+   :rationale: One command answers "is the code clean?", and a project's own
+      linter joins it without a template change.
+   :verification: Test (bazel test //:lint)
+
+   ``bazel test //:lint`` shall run every lint; each linter shall be a public
+   test named ``lint.<linter>``.
 
 Updates
 -------

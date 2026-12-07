@@ -190,8 +190,8 @@ Decisions
    the repository.
 
    **Decision.** CI is the test suite ``//:ci``: every public target builds,
-   every public test passes. ``ci_suite()`` collects the targets that
-   ``public()`` generated, so new public targets join by themselves. The
+   every public test passes. ``public_suites()`` collects the public targets
+   of the root package, so new public targets join by themselves. The
    workflow has one job: check out, set up Bazel (with a persistent cache),
    ``bazel test //:ci``; ``//:docs.check`` rejects anything else. Locally CI
    is the same command, in the foreground. This replaces the rendering of

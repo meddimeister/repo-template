@@ -19,6 +19,15 @@ runs:
         sudo=""; [ "$(id -u)" -eq 0 ] || sudo=sudo
         $sudo install -m 0755 "$tmp" /usr/local/bin/bazel
         rm -f "$tmp"
+    - name: Allow the Bazel sandbox
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Ubuntu 24.04 restricts unprivileged user namespaces, which Bazel's
+        # linux-sandbox needs to isolate the network (bazel test //:hermeticity).
+        if [ "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ]; then
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+        fi
     - name: Restore the Bazel caches
       uses: actions/cache@v4
       with:
