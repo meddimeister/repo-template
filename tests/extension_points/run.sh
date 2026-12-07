@@ -50,6 +50,8 @@ cp -R "$fixture/." "$example/"
 bazel run //:docs
 git add -A && git_ci commit -qm "Use every extension point"
 bazel test //:ci
+bazel query 'tests(//:ci.all)' | grep -qx '//hello:hello_test' \
+  || fail "//:ci does not run the project's public test"
 bazel run //:hello
 
 step "Simulate a template update"

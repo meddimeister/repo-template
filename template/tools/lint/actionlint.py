@@ -1,4 +1,4 @@
-"""Lints the GitHub Actions workflows with the pinned actionlint.
+"""actionlint over the GitHub Actions workflows (bazel test //:lint.actionlint).
 
 shellcheck and pyflakes integration is disabled so the result does not depend
 on tools installed on the host.

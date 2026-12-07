@@ -17,7 +17,7 @@ Example:
     )
 """
 
-load("//tools/docs:defs.bzl", "public")  # buildifier: disable=load
+load("//tools/public:defs.bzl", "public")  # buildifier: disable=load
 
 # Further inputs of the specification (labels), e.g. code shown with
 # literalinclude; spec/BUILD.bazel adds them to the Sphinx build.

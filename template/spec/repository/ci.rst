@@ -13,16 +13,18 @@ The same command runs locally and on GitHub; there is nothing else in CI.
 What ``//:ci`` contains
 -----------------------
 
-``ci_suite()`` (``tools/ci/defs.bzl``) is called in the root ``BUILD.bazel``
-after all public targets, the template's and the project's
-(``project.bzl``). It collects them through their ``public`` tag:
+``public_suites()`` (``tools/public/defs.bzl``) is called in the root
+``BUILD.bazel`` after all public targets, the template's and the project's
+(``project.bzl``). The root package holds public targets only, so it collects
+every alias and test suite there:
 
 * every public **test** (``public(command = "test")``) runs: today
-  ``//:traceability``, ``//:docs.check``, ``//:ci.lint`` and the project's
-  public tests;
+  ``//:traceability``, ``//:docs.check``, ``//:hermeticity``, the lints and
+  the project's public tests;
 * every public **build** and **run** target must build: the specification
-  (HTML and PDF), the documentation renderer, copier, and the project's
-  public targets; the standalone diagrams are added explicitly.
+  (HTML and PDF), the documentation renderer, buildifier, copier, and the
+  project's public targets; the standalone diagrams and ``needs.json`` are
+  added explicitly.
 
 A new public target therefore joins CI without any further change. A test
 counts for CI when it is reachable from a public test: a project declares
@@ -34,11 +36,38 @@ its tests public in ``project.bzl``, e.g. one public test suite per package.
 
    @startuml
    rectangle "~//:ci" as ci #E8F0FE
-   rectangle "public tests\n(traceability, docs.check,\nci.lint, project tests)" as tests
-   rectangle "public build and run targets\n(spec, spec.pdf, docs, copier,\nproject targets) + diagrams" as builds
+   rectangle "public tests\n(traceability, docs.check, hermeticity,\nlint.*, project tests)" as tests
+   rectangle "public build and run targets\n(spec, spec.pdf, docs, format, copier,\nproject targets) + diagrams, needs.json" as builds
    ci --> tests : run
    ci --> builds : must build
    @enduml
+
+Lints
+-----
+
+Every linter is a private test ``//tools/lint:<linter>``, public as
+``//:lint.<linter>``. ``bazel test //:lint`` runs every public test whose
+name starts with ``lint.``, so a project's own linter joins it when declared
+as ``public(name = "lint.<linter>", command = "test", ...)`` in
+``project.bzl``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Lint
+     - Checks
+   * - ``//:lint.actionlint``
+     - The GitHub Actions workflows (actionlint)
+   * - ``//:lint.buildifier``
+     - Every BUILD, ``.bzl`` and ``MODULE`` file is formatted and has no lint
+       warnings (buildifier). ``bazel run //:format`` fixes the formatting
+       and most warnings.
+
+A package sees only its own files, so the linters and the hermeticity
+checks read the repository's Bazel sources from ``@workspace_sources``
+(``tools/sources/``): a repository rule that copies them and runs again when
+one of them changes. The checks stay cached, sandboxed tests.
 
 Why one target
 --------------

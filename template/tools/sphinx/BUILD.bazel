@@ -1,9 +1,14 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 load("@rules_python//python:py_binary.bzl", "py_binary")
 load("@rules_python//python:py_library.bzl", "py_library")
 
-exports_files(["defs.bzl"])
+bzl_library(
+    name = "defs",
+    srcs = ["defs.bzl"],
+    deps = ["//tools/plantuml:defs"],
+)
 
-# Local Sphinx extensions, importable from conf.py by module name.
+# Local Sphinx extensions, loaded by conf.py as tools.sphinx.<module>.
 py_library(
     name = "extensions",
     srcs = [
@@ -11,27 +16,26 @@ py_library(
         "plantuml_images.py",
         "reproducible_pdf.py",
     ],
-    imports = ["."],
     deps = [
-        "@pypi//sphinx_needs",
-        "@pypi//sphinxcontrib_plantuml",
+        "@sphinxcontrib_plantuml",
+        "@tools_pypi//sphinx_needs",
     ],
 )
 
-# Hermetic sphinx-build: pinned Python + pinned Sphinx and extensions.
-#   bazel run //tools/sphinx:sphinx_build -- --version
+# Hermetic sphinx-build: pinned Python + pinned Sphinx and extensions. Run by
+# sphinx_docs (defs.bzl).
 py_binary(
     name = "sphinx_build",
     srcs = ["sphinx_build.py"],
-    visibility = ["//visibility:public"],
+    main = "sphinx_build.py",
     deps = [
         ":extensions",
         "//tools/docs:sphinx_extension",
-        "@pypi//pydata_sphinx_theme",
-        "@pypi//sphinx",
-        "@pypi//sphinx_book_theme",
-        "@pypi//sphinx_needs",
-        "@pypi//sphinxcontrib_plantuml",
-        "@pypi//typsphinx",
+        "@sphinxcontrib_plantuml",
+        "@tools_pypi//pydata_sphinx_theme",
+        "@tools_pypi//sphinx",
+        "@tools_pypi//sphinx_book_theme",
+        "@tools_pypi//sphinx_needs",
+        "@tools_pypi//typsphinx",
     ],
 )

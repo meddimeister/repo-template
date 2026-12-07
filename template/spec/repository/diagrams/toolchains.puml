@@ -7,10 +7,10 @@ component "rules_python" as rp
 component "rules_java" as rj
 component "http_jar / http_archive" as http
 rectangle "Python 3.13" as py
-rectangle "@pypi packages\n(Sphinx, Typst, ...)" as pypi
+rectangle "@tools_pypi wheels\n(Sphinx, Typst, ...)" as pypi
 rectangle "JDK 21" as jdk
 rectangle "PlantUML jar" as puml
-rectangle "actionlint" as citools
+rectangle "actionlint, buildifier" as citools
 file "requirements_lock.txt" as lock
 
 module --> rp

@@ -21,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-import public_targets
+from tools.docs import public_targets
 
 BUILD_FILES = ("BUILD.bazel", "project.bzl")
 CI_WORKFLOW = ".github/workflows/ci.yml"
