@@ -193,6 +193,26 @@ Development environment
    Caches, Claude Code sessions and shell history shall survive rebuilding
    the dev container.
 
+.. req:: x86_64 and aarch64 parity
+   :id: REQ-DEV-ARCH-PARITY
+   :satisfies: UC-WORK-ON-CONCEPT, UC-CHECK-CHANGES
+   :rationale: Developers work on Intel/AMD and ARM machines alike (e.g.
+      Apple silicon); an idea must not depend on which one its author owns.
+   :verification: Test (template CI on both architectures)
+
+   Every repository shall work the same on development hosts with x86_64
+   and aarch64 processors: the dev container, the build, CI and every tool
+   shall work on both. Every platform-specific download shall be pinned for
+   both architectures.
+
+.. test:: The template works on both architectures
+   :id: TEST-ARCH-PARITY
+   :verifies: REQ-DEV-ARCH-PARITY
+
+   The ``test`` job of ``template.yml`` runs on an x86_64 and an aarch64
+   GitHub runner: on each it renders an example repository and runs
+   ``bazel test //:ci`` in it.
+
 .. req:: One way for secrets
    :id: REQ-DEV-SECRETS
    :satisfies: UC-WORK-ON-CONCEPT, UC-CHECK-CHANGES

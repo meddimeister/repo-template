@@ -96,10 +96,19 @@ jobs:
           git push
 
   test:
-    name: Test the template
+    name: Test the template (${{ matrix.arch }})
     needs: detect
     if: needs.detect.outputs.role == 'template'
-    runs-on: ubuntu-latest
+    # x86_64 and aarch64 parity (REQ-DEV-ARCH-PARITY).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
         with:
