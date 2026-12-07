@@ -49,7 +49,7 @@ Folder structure
    ├── spec/                 the specification
    │   ├── chapters/         the project's concept            (project-owned)
    │   ├── repository/       this part: repository architecture (template-owned)
-   │   ├── diagrams/         project diagrams, shared diagram style
+   │   ├── diagrams/         project diagrams (project-owned), shared diagram style
    │   └── _typst/           PDF layout
    ├── third_party/python/   the template's Python packages (requirements.in + lock file)
    ├── third_party/python_project/  the project's Python packages  (project-owned)

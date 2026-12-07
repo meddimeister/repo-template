@@ -1,6 +1,6 @@
 """The hermetic sphinx-build behind the sphinx_docs rule (defs.bzl).
 
-sphinx_build.py --plantuml <launcher> [--plantuml-flag F]... --out <path>
+sphinx_build.py --plantuml <launcher> [--plantuml-flag F]... --plantuml-font <file.ttf> --out <path>
                 (--dir | --single <ext>) [--needs-json <path>]
                 -- <sphinx-build arguments> <source dir>
 
@@ -23,6 +23,8 @@ from pathlib import Path
 
 from sphinx.cmd.build import main as sphinx_main
 
+from tools.plantuml.fonts import fontconfig_env
+
 # Set by the Python launcher; the Java launcher behind --plantuml must find
 # its own runfiles.
 LAUNCHER_VARIABLES = ("RUNFILES_DIR", "RUNFILES_MANIFEST_FILE", "JAVA_RUNFILES")
@@ -32,6 +34,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--plantuml", required=True)
     parser.add_argument("--plantuml-flag", action="append", default=[])
+    parser.add_argument("--plantuml-font", required=True)
     parser.add_argument("--out", required=True)
     kind = parser.add_mutually_exclusive_group(required=True)
     kind.add_argument("--dir", action="store_true")
@@ -46,6 +49,7 @@ def main():
         (work / "home").mkdir()
         for name in LAUNCHER_VARIABLES:
             os.environ.pop(name, None)
+        os.environ.update(fontconfig_env(args.plantuml_font, work))
         # sphinxcontrib-plantuml runs this command (absolute: it changes the
         # working directory).
         plantuml = " ".join([os.path.abspath(args.plantuml), *args.plantuml_flag])

@@ -7,11 +7,12 @@
     "ghcr.io/devcontainers-community/features/bazel:1": {
       "bazelisk_version": "v1.31.0"
     },
-    // Fonts for PlantUML: the Bazel-managed JDK measures diagram text with
-    // the system's fontconfig, which the slim base image does not ship.
+    // The Bazel-managed JDK measures PlantUML text with the system's
+    // fontconfig library, which the slim base image does not ship; the fonts
+    // themselves are pinned in MODULE.bazel.
     // age-keygen creates the personal fnox key (.devcontainer/secrets-setup.sh).
     "ghcr.io/devcontainers-extra/features/apt-packages:1": {
-      "packages": "fontconfig,fonts-dejavu-core,age"
+      "packages": "libfontconfig1,age"
     },
     // fnox: secrets for the dev container, CI and AI agents (fnox.toml). There
     // is no fnox feature; gh-release installs the pinned release binary. Keep

@@ -14,6 +14,10 @@ _skip_if_exists:
   - third_party/python_project/requirements.in
   - third_party/python_project/requirements_lock.txt
   - fnox.toml
+  # The project's concept: written once, then the project's own text.
+  - spec/index.rst
+  - spec/chapters/**
+  - spec/diagrams/*.puml
 
 project_name:
   type: str

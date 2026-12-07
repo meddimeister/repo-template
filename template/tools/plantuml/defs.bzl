@@ -15,6 +15,7 @@ def _plantuml_diagram_impl(ctx):
         outs.append(out)
         args = ctx.actions.args()
         args.add("--plantuml", ctx.executable._plantuml)
+        args.add("--font", ctx.files._fonts[0])
         args.add("--src", src)
         args.add("--out", out)
         args.add("--")
@@ -23,7 +24,7 @@ def _plantuml_diagram_impl(ctx):
         ctx.actions.run(
             executable = ctx.executable._render,
             arguments = [args],
-            inputs = depset([src], transitive = [depset(ctx.files.includes)]),
+            inputs = depset([src], transitive = [depset(ctx.files.includes), depset(ctx.files._fonts)]),
             outputs = [out],
             tools = [ctx.attr._plantuml[DefaultInfo].files_to_run],
             mnemonic = "PlantUML",
@@ -41,6 +42,7 @@ plantuml_diagram = rule(
             doc = "Files pulled in via !include (shared styles etc.).",
         ),
         "format": attr.string(default = "svg", values = ["svg", "png"]),
+        "_fonts": attr.label(default = "@dejavu_fonts//:sans", allow_files = True),
         "_plantuml": attr.label(
             default = "//tools/plantuml",
             executable = True,

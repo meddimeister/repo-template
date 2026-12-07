@@ -13,7 +13,7 @@ Contents
 
 * **Base image:** Ubuntu 24.04 (``mcr.microsoft.com/devcontainers/base``).
 * **Features**, pinned in ``devcontainer-lock.json``: Bazelisk and buildifier,
-  fonts for PlantUML, Node (an exact version) and the Claude Code CLI,
+  the font library for PlantUML (the fonts are pinned in Bazel), Node (an exact version) and the Claude Code CLI,
   persistent shell history, and the GitHub CLI ``gh`` (an exact version;
   e.g. to elect CI on GitHub, see :doc:`ci`).
 * **Extensions:** Bazel, Live Preview (HTML spec), PDF viewer, Claude Code.

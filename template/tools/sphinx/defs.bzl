@@ -15,6 +15,7 @@ def _sphinx_docs_impl(ctx):
     conf = ctx.file.conf
     args = ctx.actions.args()
     args.add("--plantuml", ctx.executable._plantuml)
+    args.add("--plantuml-font", ctx.files._fonts[0])
     args.add_all(PLANTUML_FLAGS, format_each = "--plantuml-flag=%s")
 
     ext = _SINGLE_FILE_BUILDERS.get(ctx.attr.builder)
@@ -50,7 +51,7 @@ def _sphinx_docs_impl(ctx):
     ctx.actions.run(
         executable = ctx.executable._sphinx_build,
         arguments = [args],
-        inputs = ctx.files.srcs + [conf],
+        inputs = ctx.files.srcs + [conf] + ctx.files._fonts,
         outputs = outputs,
         tools = [ctx.attr._plantuml[DefaultInfo].files_to_run],
         mnemonic = "SphinxBuild",
@@ -94,6 +95,7 @@ sphinx_docs = rule(
             executable = True,
             cfg = "exec",
         ),
+        "_fonts": attr.label(default = "@dejavu_fonts//:sans", allow_files = True),
         "_plantuml": attr.label(
             default = "//tools/plantuml",
             executable = True,

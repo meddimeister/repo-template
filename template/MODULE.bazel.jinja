@@ -72,6 +72,22 @@ py_library(
 # PlantUML runs on the hermetic remote JDK from rules_java (see .bazelrc).
 http_jar = use_repo_rule("@rules_java//java:http_jar.bzl", "http_jar")
 
+# Fonts for PlantUML's text measurement (tools/plantuml/fonts.py): pinned, so
+# diagrams do not depend on the host's fonts.
+http_archive(
+    name = "dejavu_fonts",
+    build_file_content = """
+filegroup(
+    name = "sans",
+    srcs = glob(["ttf/DejaVuSans*.ttf"], exclude = ["ttf/DejaVuSansMono*", "ttf/DejaVuSansCondensed*"]),
+    visibility = ["//visibility:public"],
+)
+""",
+    sha256 = "fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7",
+    strip_prefix = "dejavu-fonts-ttf-2.37",
+    urls = ["https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.tar.bz2"],
+)
+
 http_jar(
     name = "plantuml",
     sha256 = "71972b58fe9208a78bbed614c806042b8404ca5f24022581d986bd9a1cc9463e",

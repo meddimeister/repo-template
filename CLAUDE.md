@@ -257,8 +257,9 @@ when they fit: `tdd`, `diagnosing-bugs`, `review`, `prototype`, `research`,
   `style.iuml`) specify the template's behavior; `README.md` documents how to
   use the template; this section.
 - **Project files are written once.** Copier never updates `project.bzl`,
-  `project.MODULE.bazel`, `project.bazelrc`, `fnox.toml` or the project's Python lock in
-  existing repos. Never make a template file depend on something new in
+  `project.MODULE.bazel`, `project.bazelrc`, `fnox.toml`, the project's Python lock,
+  `spec/index.rst`, `spec/chapters/` or the project diagrams in existing
+  repos. Never make a template file depend on something new in
   them (e.g. a new symbol loaded from `project.bzl`); existing repos would
   break. `tests/extension_points/run.sh` checks the update path.
 - **Keep the template generic.** No project names or content in `template/`;

@@ -1,6 +1,7 @@
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 load("@rules_java//java:java_binary.bzl", "java_binary")
 load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
 
 # Hermetic PlantUML: pinned jar (MODULE.bazel) on the Bazel-managed JDK.
 # Used by plantuml_diagram (defs.bzl) and sphinx_docs (//tools/sphinx).
@@ -22,9 +23,17 @@ java_binary(
     runtime_deps = ["@plantuml//jar"],
 )
 
+# Pinned fonts for PlantUML, used by render and //tools/sphinx:sphinx_build.
+py_library(
+    name = "fonts",
+    srcs = ["fonts.py"],
+    visibility = ["//tools/sphinx:__pkg__"],
+)
+
 # Renders one diagram into one file (plantuml_diagram's action).
 py_binary(
     name = "render",
     srcs = ["render.py"],
     main = "render.py",
+    deps = [":fonts"],
 )
