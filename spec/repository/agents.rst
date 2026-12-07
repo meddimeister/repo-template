@@ -20,6 +20,14 @@ Working with the owner
 * **The spec stays human.** Agents correct language and markup, draw
   diagrams and keep IDs and links consistent; they write content only when
   the owner has stated or confirmed it.
+* **Spec and code stay consistent.** When code changes behavior the spec
+  describes, the agent updates the Repository chapter or proposes wording
+  for the project's chapters, and states when the spec is not affected. A
+  Claude Code ``Stop`` hook (``.claude/settings.json``,
+  ``.claude/hooks/spec-sync.sh``) enforces it: when the change set
+  (uncommitted changes and unpushed commits) touches code but not
+  ``spec/``, it stops the agent once per change set and has it check the
+  spec first.
 
 Skills
 ------

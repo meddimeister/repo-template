@@ -94,6 +94,19 @@ other public targets than the sources, or a `bazel build|test|run` command
 that calls a private target. After adding a public target, run
 `bazel run //:docs`.
 
+## 4. Spec and code stay consistent
+
+The spec describes what the code does; a change to one is checked against
+the other. When code changes behavior that a requirement, decision, use case
+or the Repository chapter describes, the spec changes with it: the agent
+updates the generic Repository chapter itself and proposes wording for
+`spec/chapters/` to the owner (see "Specification"). When the spec changes,
+the code and its tests follow. A Claude Code hook
+(`.claude/hooks/spec-sync.sh`) enforces the check: an agent that changed
+code but not the spec is stopped once and must check the spec, or state that
+it is not affected. `bazel test //:traceability` and `//:docs.check` keep
+the links and the public targets consistent.
+
 # Public targets
 
 <!-- begin generated: public targets (bazel run //:docs; do not edit) -->
