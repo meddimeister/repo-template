@@ -1,0 +1,22 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+load("@rules_python//python:py_library.bzl", "py_library")
+
+# The repository's own Bazel sources as inputs of checks: the repository rule
+# behind @workspace_sources (MODULE.bazel), used by //tools/lint and
+# //tools/hermeticity.
+
+bzl_library(
+    name = "defs",
+    srcs = ["defs.bzl"],
+)
+
+# Restores the files under their workspace paths, for the checks.
+py_library(
+    name = "tree",
+    srcs = ["tree.py"],
+    visibility = [
+        "//tools/hermeticity:__pkg__",
+        "//tools/lint:__pkg__",
+    ],
+    deps = ["@rules_python//python/runfiles"],
+)

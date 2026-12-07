@@ -1,3 +1,4 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 load("@rules_python//python:py_binary.bzl", "py_binary")
 load("@rules_python//python:py_library.bzl", "py_library")
 load("@rules_python//python:py_test.bzl", "py_test")
@@ -7,26 +8,29 @@ load("@rules_python//python:py_test.bzl", "py_test")
 # `bazel test //:ci` (.github/workflows/ci.yml).
 # Public: //:docs (update README.md and CLAUDE.md), //:docs.check.
 
-exports_files(["defs.bzl"])
+bzl_library(
+    name = "defs",
+    srcs = ["defs.bzl"],
+    deps = ["//tools/public:defs"],
+)
 
 # Reads the public() calls of the root BUILD.bazel and project.bzl.
 py_library(
     name = "public_targets",
     srcs = ["public_targets.py"],
-    imports = ["."],
 )
 
-# .. public-targets:: for the specification.
+# .. public-targets:: for the specification (conf.py: tools.docs.sphinx_extension).
 py_library(
     name = "sphinx_extension",
     srcs = ["sphinx_extension.py"],
-    imports = ["."],
     visibility = ["//tools/sphinx:__pkg__"],
     deps = [":public_targets"],
 )
 
 py_test(
     name = "check",
+    size = "small",
     srcs = ["docs.py"],
     args = [
         "check",
@@ -47,7 +51,7 @@ py_test(
     visibility = ["//:__pkg__"],
     deps = [
         ":public_targets",
-        "@pypi//pyyaml",
+        "@tools_pypi//pyyaml",
     ],
 )
 
@@ -59,6 +63,6 @@ py_binary(
     visibility = ["//:__pkg__"],
     deps = [
         ":public_targets",
-        "@pypi//pyyaml",
+        "@tools_pypi//pyyaml",
     ],
 )

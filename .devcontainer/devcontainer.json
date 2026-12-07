@@ -56,5 +56,12 @@
       ]
     }
   },
+  // Bazel's linux-sandbox (network and /tmp isolated per action; checked by
+  // bazel test //:hermeticity) needs user namespaces, which Docker's default
+  // seccomp profile blocks, and an unmasked /proc for its own mount.
+  "runArgs": [
+    "--security-opt=seccomp=unconfined",
+    "--security-opt=systempaths=unconfined"
+  ],
   "remoteUser": "vscode"
 }

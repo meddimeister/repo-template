@@ -13,7 +13,7 @@ from docutils import nodes
 from docutils.parsers.rst import Directive
 from docutils.statemachine import StringList
 
-import public_targets
+from tools.docs import public_targets
 
 
 def _read(env, relpath):

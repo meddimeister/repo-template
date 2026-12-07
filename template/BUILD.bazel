@@ -1,12 +1,12 @@
 load("//:project.bzl", "project_public_targets")
-load("//tools/ci:defs.bzl", "ci_suite")
-load("//tools/docs:defs.bzl", "public")
+load("//tools/public:defs.bzl", "public", "public_suites")
 
 # Root package: the public targets, and only those.
 #
 # Everything a person or CI calls is declared with public() and called as
 # //:<name>; all other targets are private (tools/, third_party/, spec/, the
-# project's own packages) and visible to this package only. The list is
+# project's own packages) and visible to this package only. A public test
+# named lint.<linter> also runs with //:lint. The list is
 # rendered into README.md, CLAUDE.md (bazel run //:docs) and the
 # specification; bazel test //:docs.check keeps them consistent.
 #
@@ -29,7 +29,7 @@ public(
     doc = "PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`",
 )
 
-# --- Checks (all run by bazel test //...) ---------------------------------------
+# --- Checks ---------------------------------------------------------------------
 
 public(
     name = "traceability",
@@ -46,10 +46,26 @@ public(
 )
 
 public(
-    name = "ci.lint",
-    actual = "//tools/ci:actionlint_test",
+    name = "hermeticity",
+    actual = "//tools/hermeticity",
+    command = "test",
+    doc = "The build is hermetic: no host tools or environment in actions, no network, pinned downloads, reproducible outputs",
+)
+
+# --- Lints (each lint.<linter> also runs with bazel test //:lint) -----------------
+
+public(
+    name = "lint.actionlint",
+    actual = "//tools/lint:actionlint",
     command = "test",
     doc = "The GitHub Actions workflows are valid (actionlint)",
+)
+
+public(
+    name = "lint.buildifier",
+    actual = "//tools/lint:buildifier",
+    command = "test",
+    doc = "Every BUILD, .bzl and MODULE file is formatted and free of lint warnings (buildifier)",
 )
 
 # --- Tasks ------------------------------------------------------------------------
@@ -59,6 +75,13 @@ public(
     actual = "//tools/docs:update",
     command = "run",
     doc = "Renders the public targets into README.md and CLAUDE.md",
+)
+
+public(
+    name = "format",
+    actual = "//tools/lint:format",
+    command = "run",
+    doc = "Formats every BUILD, .bzl and MODULE file and fixes lint warnings where possible (buildifier)",
 )
 
 public(
@@ -73,12 +96,24 @@ public(
 
 project_public_targets()
 
-# --- CI: every public target above builds, every public test passes -----------
+# --- Suites over the public targets above: //:lint and //:ci --------------------
 
 # Collects the public targets declared so far (keep it after them).
-ci_suite(
-    name = "ci.all",
-    extra_builds = ["//spec:diagrams"],
+public_suites(
+    checks_visibility = ["//tools/hermeticity:__pkg__"],
+    extra_builds = [
+        "//spec:diagrams",
+        "//spec:needs",
+    ],
+    # The hermeticity checks run over the rest of the graph.
+    not_in_graph = ["hermeticity"],
+)
+
+public(
+    name = "lint",
+    actual = ":lint.all",
+    command = "test",
+    doc = "Every lint: each public test `lint.<linter>`",
 )
 
 public(
@@ -111,13 +146,13 @@ filegroup(
     visibility = ["//tools/docs:__pkg__"],
 )
 
-# The GitHub Actions workflows: checked by //:ci.lint and //:docs.check.
+# The GitHub Actions workflows: checked by //:lint.actionlint and //:docs.check.
 filegroup(
     name = "github_workflows",
     srcs = glob([".github/workflows/*.yml"]),
     visibility = [
         "//spec:__pkg__",
-        "//tools/ci:__pkg__",
         "//tools/docs:__pkg__",
+        "//tools/lint:__pkg__",
     ],
 )

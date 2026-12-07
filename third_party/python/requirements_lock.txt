@@ -771,7 +771,6 @@ sphinx==9.2.0 \
     #   sphinx-data-viewer
     #   sphinx-needs
     #   sphinxcontrib-jquery
-    #   sphinxcontrib-plantuml
     #   typsphinx
 sphinx-book-theme==1.4.0 \
     --hash=sha256:10fd57d667ee0b565928c3ce95562e281c5d1b94bd5a2aafc5cd41a5d498dcd0 \
@@ -805,9 +804,6 @@ sphinxcontrib-jsmath==2.0.0 \
     --hash=sha256:15ca92fe0eec82f0baf91a7efcc51ffacdb605924be6327683a52ebdacb6744c \
     --hash=sha256:551f780cf9687f9c3c74f0cf9f18aca06e0d6958853453f3803fe4d357c5b924
     # via sphinx
-sphinxcontrib-plantuml==0.31 \
-    --hash=sha256:fd74752f8ea070e641c3f8a402fccfa1d4a4056e0967b56033d2a76282d9f956
-    # via -r third_party/python/requirements.in
 sphinxcontrib-qthelp==2.0.0 \
     --hash=sha256:4fe7d0ac8fc171045be623aba3e2a8f613f8682731f9153bb2e40ece16b9bbab \
     --hash=sha256:b18a828cdba941ccd6ee8445dbe72ffa3ef8cbe7505d8cd1fa0d42d3f2d5f3eb

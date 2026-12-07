@@ -10,10 +10,10 @@ extensions = [
     "sphinx.ext.todo",
     "sphinx.ext.autosectionlabel",
     "sphinxcontrib.plantuml",
-    "plantuml_images",  # //tools/sphinx: diagrams for the PDF build
-    "reproducible_pdf",  # //tools/sphinx: fixed PDF timestamp
-    "needs_compat",  # //tools/sphinx: sphinx-needs, reproducible and printable
-    "sphinx_extension",  # //tools/docs: .. public-targets::
+    "tools.sphinx.plantuml_images",  # diagrams for the PDF build
+    "tools.sphinx.reproducible_pdf",  # fixed PDF timestamp
+    "tools.sphinx.needs_compat",  # sphinx-needs, reproducible and printable
+    "tools.docs.sphinx_extension",  # .. public-targets::
     "typsphinx",
 ]
 
@@ -72,7 +72,7 @@ needs_warnings = {
 }
 needs_warnings_always_warn = True
 
-# needs.json (//spec:needs) without build timestamps.
+# needs.json (//spec:needs, written by the HTML build) without build timestamps.
 needs_reproducible_json = True
 
 # PlantUML: rendered as SVG. The command itself is injected by the Bazel rule.

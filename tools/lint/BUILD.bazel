@@ -1,0 +1,100 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_test.bzl", "py_test")
+
+# The linters: one test per linter, //tools/lint:<linter>, each public as
+# //:lint.<linter>; //:lint runs them all. Every linter is a pinned binary
+# run on declared inputs, so a lint result is cached like any test.
+
+# --- actionlint: the GitHub Actions workflows -----------------------------------
+# Prebuilt binaries per platform, pinned in MODULE.bazel.
+
+[
+    config_setting(
+        name = os + "_" + cpu,
+        constraint_values = [
+            "@platforms//os:" + os,
+            "@platforms//cpu:" + cpu,
+        ],
+    )
+    for os in [
+        "linux",
+        "macos",
+    ]
+    for cpu in [
+        "x86_64",
+        "arm64",
+    ]
+]
+
+alias(
+    name = "actionlint_binary",
+    actual = select({
+        ":" + p: "@actionlint_%s//:actionlint" % p
+        for p in [
+            "linux_x86_64",
+            "linux_arm64",
+            "macos_x86_64",
+            "macos_arm64",
+        ]
+    }),
+)
+
+# Public as //:lint.actionlint
+py_test(
+    name = "actionlint",
+    size = "small",
+    srcs = ["actionlint.py"],
+    args = [
+        "--actionlint=$(rlocationpath :actionlint_binary)",
+        "$(rlocationpaths //:github_workflows)",
+    ],
+    data = [
+        ":actionlint_binary",
+        "//:github_workflows",
+    ],
+    main = "actionlint.py",
+    visibility = ["//:__pkg__"],
+    deps = ["@rules_python//python/runfiles"],
+)
+
+# --- buildifier: format and lint of every BUILD, .bzl and MODULE file -----------
+# The files come from @workspace_sources (//tools/sources).
+
+_BUILDIFIER_ARGS = [
+    "--buildifier=$(rlocationpath @buildifier_prebuilt//:buildifier)",
+    "$(rlocationpaths @workspace_sources//:starlark)",
+]
+
+_BUILDIFIER_DATA = [
+    "@buildifier_prebuilt//:buildifier",
+    "@workspace_sources//:starlark",
+]
+
+# Public as //:lint.buildifier
+py_test(
+    name = "buildifier",
+    size = "small",
+    srcs = ["buildifier.py"],
+    args = ["check"] + _BUILDIFIER_ARGS,
+    data = _BUILDIFIER_DATA,
+    main = "buildifier.py",
+    visibility = ["//:__pkg__"],
+    deps = [
+        "//tools/sources:tree",
+        "@rules_python//python/runfiles",
+    ],
+)
+
+# Public as //:format: fixes what //:lint.buildifier reports, in place.
+py_binary(
+    name = "format",
+    srcs = ["buildifier.py"],
+    args = ["fix"] + _BUILDIFIER_ARGS,
+    data = _BUILDIFIER_DATA,
+    main = "buildifier.py",
+    visibility = ["//:__pkg__"],
+    deps = [
+        "//tools/sources:tree",
+        "@rules_python//python/runfiles",
+    ],
+)

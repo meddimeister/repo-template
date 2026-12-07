@@ -8,5 +8,5 @@ py_binary(
     srcs = ["copier_main.py"],
     main = "copier_main.py",
     visibility = ["//:__pkg__"],
-    deps = ["@pypi//copier"],
+    deps = ["@tools_pypi//copier"],
 )

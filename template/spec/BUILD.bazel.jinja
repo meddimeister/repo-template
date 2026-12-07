@@ -29,11 +29,12 @@ filegroup(
     ) + PROJECT_SPEC_SRCS,
 )
 
-# HTML: bazel-bin/spec/spec/index.html
+# HTML: bazel-bin/spec/spec/index.html, and needs.json (see :needs).
 sphinx_docs(
     name = "spec",
     srcs = [":spec_srcs"],
     conf = "conf.py",
+    needs_json = True,
 )
 
 # Printable PDF, typeset by Typst (pure Python package, no LaTeX needed).
@@ -48,14 +49,17 @@ sphinx_docs(
 )
 
 # All needs (use cases, requirements, decisions, tests) and their links, for
-# tools. Building it checks the trace; see //tools/traceability.
-#   -> bazel-bin/spec/needs.json
-sphinx_docs(
+# tools, written by the HTML build. Building it checks the trace; see
+# //tools/traceability.
+#   -> bazel-bin/spec/spec.needs.json
+filegroup(
     name = "needs",
-    srcs = [":spec_srcs"],
-    builder = "needs",
-    conf = "conf.py",
-    visibility = ["//tools/traceability:__pkg__"],
+    srcs = [":spec"],
+    output_group = "needs_json",
+    visibility = [
+        "//:__pkg__",
+        "//tools/traceability:__pkg__",
+    ],
 )
 
 # Standalone diagrams, e.g. for slides or reviews.

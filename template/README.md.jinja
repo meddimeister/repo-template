@@ -17,9 +17,13 @@ template's) and `project.bzl` (the project's):
 | `bazel build //:spec.pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
 | `bazel test //:traceability` | Checks the trace (fails on gaps) and lists open ends |
 | `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci` |
-| `bazel test //:ci.lint` | The GitHub Actions workflows are valid (actionlint) |
+| `bazel test //:hermeticity` | The build is hermetic: no host tools or environment in actions, no network, pinned downloads, reproducible outputs |
+| `bazel test //:lint.actionlint` | The GitHub Actions workflows are valid (actionlint) |
+| `bazel test //:lint.buildifier` | Every BUILD, .bzl and MODULE file is formatted and free of lint warnings (buildifier) |
+| `bazel test //:lint` | Every lint: each public test `lint.<linter>` |
 | `bazel test //:ci` | The whole CI, locally and on GitHub: every public target builds, every public test passes |
 | `bazel run //:docs` | Renders the public targets into README.md and CLAUDE.md |
+| `bazel run //:format` | Formats every BUILD, .bzl and MODULE file and fixes lint warnings where possible (buildifier) |
 | `bazel run //:copier -- update` | Merges template changes into the repository |
 <!-- end generated: public targets -->
 

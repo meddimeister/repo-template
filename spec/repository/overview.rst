@@ -49,9 +49,12 @@ Folder structure
    ├── third_party/python/   the template's Python packages (requirements.in + lock file)
    ├── third_party/python_project/  the project's Python packages  (project-owned)
    └── tools/                private targets, one package per tool
-       ├── ci/               the //:ci suite (ci_suite) and workflow lint (actionlint)
        ├── copier/           pinned copier, for template updates
-       ├── docs/             public() macro; renders public targets and CI into the docs
+       ├── docs/             renders public targets and CI into the docs
+       ├── hermeticity/      checks that the build is hermetic (//:hermeticity)
+       ├── lint/             the linters, one test each (//:lint.<linter>)
        ├── plantuml/         PlantUML rule and binary
+       ├── public/           public() and the suites behind //:ci and //:lint
+       ├── sources/          the repository's Bazel sources as check inputs
        ├── sphinx/           Sphinx rule, sphinx-build and extensions
        └── traceability/     trace check over needs.json

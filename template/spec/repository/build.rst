@@ -20,9 +20,13 @@ Toolchains
    * - Python 3.13
      - rules_python's hermetic interpreter (``MODULE.bazel``)
    * - Sphinx, sphinx-needs, themes, Typst, copier
-     - Python packages, hash-pinned in ``third_party/python/requirements_lock.txt``
+     - Python wheels, hash-pinned in ``third_party/python/requirements_lock.txt``
+       (hub ``@tools_pypi``)
+   * - sphinxcontrib-plantuml
+     - PyPI source archive, ``integrity``-pinned (``MODULE.bazel``): it has
+       no wheel, and building one would fetch unpinned build tools
    * - The project's Python packages
-     - Hash-pinned in ``third_party/python_project/requirements_lock.txt``
+     - Wheels, hash-pinned in ``third_party/python_project/requirements_lock.txt``
        (hub ``@project_pypi``)
    * - JDK 21
      - rules_java remote JDK (``.bazelrc``)
@@ -30,6 +34,8 @@ Toolchains
      - Maven Central jar, ``sha256``-pinned (``MODULE.bazel``)
    * - actionlint
      - GitHub release binaries per platform, ``sha256``-pinned (``MODULE.bazel``)
+   * - buildifier
+     - The ``buildifier_prebuilt`` module (``MODULE.bazel``)
 
 Targets
 -------
@@ -93,9 +99,10 @@ Bazel rules
 * ``sphinx_docs(name, conf, srcs, builder, options, out)``
   (``tools/sphinx/defs.bzl``) renders a Sphinx project: ``builder = "html"``
   (default) a directory, ``"typstpdf"`` a single PDF, ``"needs"`` a single
-  ``needs.json``. Sphinx warnings fail the build unless
-  ``warnings_as_errors = False``; ``options`` overrides ``conf.py`` values
-  (``-D key=value``).
+  ``needs.json``; ``needs_json = True`` makes a directory build write
+  ``needs.json`` too (output group ``needs_json``). Sphinx warnings fail the
+  build unless ``warnings_as_errors = False``; ``options`` overrides
+  ``conf.py`` values (``-D key=value``).
 * ``plantuml_diagram(name, srcs, includes, format)``
   (``tools/plantuml/defs.bzl``) renders standalone ``.puml`` files to SVG or
   PNG, one diagram per file. PlantUML runs on the Bazel-managed JDK with its
@@ -108,11 +115,50 @@ Bazel rules
 Hermeticity
 -----------
 
-* ``--incompatible_strict_action_env``: actions see a fixed, minimal
-  environment instead of the host's ``PATH``.
-* Rules call tool targets (``//tools/sphinx:sphinx_build``,
-  ``//tools/plantuml``) rather than programs on the host.
-* Every download is pinned by version and hash; nothing is fetched during
-  build actions.
-* Outputs are reproducible: no timestamps or absolute paths (for example the
-  PDF's creation date is fixed).
+A hermetic build depends only on what Bazel fetched and pinned itself. That
+makes results the same on every machine, and it is what makes caching safe:
+Bazel reuses an output when the inputs are unchanged, which is only correct
+when the inputs fully determine the output.
+
+* **No host tools.** Rules run tool targets with ``ctx.actions.run``
+  (``//tools/sphinx:sphinx_build``, ``//tools/plantuml``), never a host
+  shell (``run_shell``, ``genrule``, ``sh_*``) or the host environment
+  (``use_default_shell_env``); ``--incompatible_strict_action_env`` fixes the
+  ``PATH`` of the actions of Bazel's own rulesets.
+* **No network in actions.** ``--sandbox_default_allow_network=false``;
+  downloads happen only in repository rules.
+* **Everything pinned.** Every download has a hash; Python packages are
+  prebuilt wheels (``download_only = True``), since building an sdist would
+  run unpinned build tools.
+* **Reproducible outputs.** No timestamps, absolute paths or random values
+  (for example the PDF's creation date is fixed). A reproducible output
+  also lets everything built from it be served from the cache.
+
+``bazel test //:hermeticity`` checks all of this (``tools/hermeticity/``):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Test
+     - Checks
+   * - ``sources``
+     - The ``.bazelrc`` files (no ``--action_env``, no unsandboxed strategy,
+       no network; the required flags are set), the BUILD and ``.bzl`` files
+       (none of the constructs above, no tags that leave the sandbox), the
+       ``MODULE`` files (every download and override pinned, wheels only) and
+       the Python lock files (every package hash-pinned). A line that must
+       break a rule carries the comment ``hermeticity: allow``.
+   * - ``actions``
+     - Every action of this repository's targets that ``//:ci`` builds or
+       tests, also those created by third-party macros: none runs the host
+       shell, no target is tagged ``local``, ``no-sandbox`` or
+       ``requires-network``.
+   * - ``network``
+     - A test inside the sandbox has no network. It fails when Bazel cannot
+       sandbox the network, e.g. when the container blocks the user
+       namespaces Bazel's ``linux-sandbox`` needs.
+   * - ``reproducible``
+     - Every public build target (and the diagrams and ``needs.json``) is
+       built a second time, in its own output directory, and compared byte
+       for byte with the first build.

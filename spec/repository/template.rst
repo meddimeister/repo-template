@@ -120,11 +120,13 @@ needs network access) and use it as
 ``deps = ["@project_pypi//<name>"]``.
 
 **A Bazel flag.** Add it to ``project.bazelrc``. It must keep the build
-hermetic: no ``--action_env`` passthrough, no host tools.
+hermetic: no ``--action_env`` passthrough, no host tools, no unsandboxed
+strategy (``bazel test //:hermeticity`` checks it).
 
 **A CI check.** Make it a Bazel test and declare it public in
 ``project.bzl``; CI runs nothing but ``bazel test //:ci``. A check that
-cannot be a hermetic Bazel test does not belong in CI.
+cannot be a hermetic Bazel test does not belong in CI. Name a linter
+``lint.<linter>`` and ``bazel test //:lint`` runs it too.
 
 **A further spec input**, e.g. code shown in the spec with
 ``literalinclude``: add its label to ``PROJECT_SPEC_SRCS`` in ``project.bzl``

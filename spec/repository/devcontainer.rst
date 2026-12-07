@@ -19,6 +19,13 @@ Contents
 * **Extensions:** Bazel, Live Preview (HTML spec), PDF viewer, Claude Code.
 * **Git hooks:** ``postCreateCommand`` points git at ``.githooks/``, whose
   ``pre-push`` runs ``bazel test //:ci`` (see :doc:`ci`).
+* **Bazel sandbox:** the container runs with
+  ``--security-opt=seccomp=unconfined`` and
+  ``--security-opt=systempaths=unconfined``. Bazel's ``linux-sandbox`` needs
+  them (user namespaces and its own ``/proc``) to isolate each action's
+  network and ``/tmp``; without them Bazel silently falls back to a sandbox
+  without network isolation, and ``bazel test //:hermeticity`` fails. Rebuild
+  the container after this setting changes.
 
 Persistence
 -----------

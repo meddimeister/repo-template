@@ -2,7 +2,6 @@
 # After editing, re-pin with the private target
 # //third_party/python:requirements.update (bazel run).
 sphinx
-sphinxcontrib-plantuml
 sphinx-book-theme
 typsphinx>=0.10
 sphinx-needs

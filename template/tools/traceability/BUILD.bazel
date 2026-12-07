@@ -9,6 +9,7 @@ load("@rules_python//python:py_test.bzl", "py_test")
 # open ends (requirements without tests, proposed decisions).
 py_test(
     name = "traceability",
+    size = "small",
     srcs = ["traceability.py"],
     args = ["$(rlocationpath //spec:needs)"],
     data = ["//spec:needs"],
