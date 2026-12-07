@@ -260,9 +260,11 @@ Updates
       is updated)
 
    A repository shall extend the build and CI with its own public targets,
-   module dependencies, Bazel flags, Python packages, CI checks and
-   specification inputs without changing a template-owned file. A template
-   update shall not change these project-owned files.
+   module dependencies, Bazel flags, Python packages, CI checks, lints,
+   formatters, file types and specification inputs without changing a
+   template-owned file, using the template's functionality only through its
+   stable API (``//tools/api``). A template update shall not change these
+   project-owned files.
 
 .. test:: Extension points survive a template update
    :id: TEST-EXTENSION-POINTS

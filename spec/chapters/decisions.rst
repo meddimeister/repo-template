@@ -151,6 +151,9 @@ Decisions
    file (e.g. a new symbol loaded from ``project.bzl``): existing
    repositories would break. Every
    repository carries an empty ``@project_pypi`` hub until it adds packages.
+   The template offers its functionality to projects through one stable
+   API, ``//tools/api``; everything else under ``tools/`` is internal and may
+   change, and ``//:docs.check`` rejects project files that load it.
 
 .. dec:: Agent skills copied into the template and adapted
    :id: DEC-SKILLS-IN-TEMPLATE
