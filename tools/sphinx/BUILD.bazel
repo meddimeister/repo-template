@@ -31,6 +31,7 @@ py_binary(
     deps = [
         ":extensions",
         "//tools/docs:sphinx_extension",
+        "//tools/plantuml:fonts",
         "@sphinxcontrib_plantuml",
         "@tools_pypi//pydata_sphinx_theme",
         "@tools_pypi//sphinx",
