@@ -17,7 +17,9 @@ default_provider = "age"
 
 [providers.age]
 type = "age"
-recipients = []
+recipients = [
+  "age17s8y0089s940a4kdjtay7xx6vvnwffcqnsndggcsjznafaafyaaqw3pujc", # owner (personal key, devcontainer-fnox volume)
+]
 
 # AI agents use secrets only through fnox's MCP server (.mcp.json): its exec
 # tool runs a command with the secrets and replaces their values in the
