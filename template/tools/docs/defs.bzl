@@ -12,7 +12,7 @@ plain string literal.
 
 _COMMANDS = ["build", "test", "run"]
 
-def public(name, actual, command, doc, usage = ""):
+def public(name, actual, command, doc, usage = ""):  # @unused (usage is read from the source by public_targets.py)
     """Declares a public target: `bazel <command> //:<name>` runs `actual`.
 
     Args:

@@ -9,13 +9,11 @@ load("@rules_python//python:py_test.bzl", "py_test")
 
 exports_files(["defs.bzl"])
 
+# Reads the public() calls of the root BUILD.bazel and project.bzl.
 py_library(
-    name = "renderers",
-    srcs = [
-        "public_targets.py",
-    ],
+    name = "public_targets",
+    srcs = ["public_targets.py"],
     imports = ["."],
-    deps = ["@pypi//pyyaml"],
 )
 
 # .. public-targets:: for the specification.
@@ -24,7 +22,7 @@ py_library(
     srcs = ["sphinx_extension.py"],
     imports = ["."],
     visibility = ["//tools/sphinx:__pkg__"],
-    deps = [":renderers"],
+    deps = [":public_targets"],
 )
 
 py_test(
@@ -47,7 +45,10 @@ py_test(
     ],
     main = "docs.py",
     visibility = ["//:__pkg__"],
-    deps = [":renderers"],
+    deps = [
+        ":public_targets",
+        "@pypi//pyyaml",
+    ],
 )
 
 py_binary(
@@ -56,5 +57,8 @@ py_binary(
     args = ["update"],
     main = "docs.py",
     visibility = ["//:__pkg__"],
-    deps = [":renderers"],
+    deps = [
+        ":public_targets",
+        "@pypi//pyyaml",
+    ],
 )
