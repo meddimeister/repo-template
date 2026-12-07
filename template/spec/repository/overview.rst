@@ -29,7 +29,8 @@ Folder structure
 
    .
    ├── .claude/skills/       agent skills, adapted from Matt Pocock's set
-   ├── .claude/settings.json agent hooks (spec check) and permissions (no direct fnox)
+   ├── .claude/settings.json agent hooks (spec check), permissions, output style
+   ├── .claude/output-styles/ how agents report: short, outcome first
    ├── .mcp.json             MCP servers for agents: fnox, for secrets
    ├── .copier-answers.yml   template version and answers (copier update)
    ├── .githooks/pre-push    runs bazel test //:ci before every push

@@ -1,4 +1,5 @@
 {
+  "outputStyle": "Owner report",
   "permissions": {
     "deny": [
       "Bash(fnox:*)",
