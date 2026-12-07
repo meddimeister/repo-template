@@ -1,0 +1,6 @@
+"""Repository-wide settings for the main repository."""
+
+# Claude Code keeps git worktrees here. Each has its own bazel-* symlinks into
+# an output base; without this, //... would load external repositories as
+# packages of this repository and fail.
+ignore_directories([".claude/worktrees"])

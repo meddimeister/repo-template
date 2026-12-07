@@ -9,3 +9,5 @@ user.bazelrc
 
 # Claude Code: personal settings (shared skills in .claude/skills/ are versioned)
 .claude/settings.local.json
+# Claude Code: git worktrees of agent sessions
+.claude/worktrees/

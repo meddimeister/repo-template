@@ -34,6 +34,7 @@ Folder structure
    ├── .bazelrc              Bazel flags (hermetic environment, toolchains)
    ├── .bazelversion         Bazel version, picked up by Bazelisk
    ├── BUILD.bazel           the public targets (bazel <command> //:<name>)
+   ├── REPO.bazel            directories Bazel skips (.claude/worktrees)
    ├── MODULE.bazel(.lock)   external dependencies and their resolved versions
    ├── project.bzl           the project's public targets          (project-owned)
    ├── project.MODULE.bazel  the project's module dependencies     (project-owned)
