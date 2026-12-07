@@ -172,6 +172,18 @@ Development environment
    Caches, Claude Code sessions and shell history shall survive rebuilding
    the dev container.
 
+.. req:: One way for secrets
+   :id: REQ-DEV-SECRETS
+   :satisfies: UC-WORK-ON-CONCEPT, UC-CHECK-CHANGES
+   :rationale: One encrypted, versioned place for credentials replaces
+      separate setups per environment, and keeps agents' access deliberate.
+   :verification: Inspection
+
+   Credentials shall reach the dev container, CI and AI agents through one
+   encrypted, versioned configuration; they shall never reach Bazel actions,
+   and agents shall use them only through a channel that limits which
+   secrets they reach.
+
 Continuous integration
 ----------------------
 
