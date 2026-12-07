@@ -79,17 +79,21 @@ http_jar(
 )
 
 # --- Checks --------------------------------------------------------------------
-# The repository's own BUILD, .bzl, MODULE, .bazelrc and lock files, for the
-# lints and hermeticity checks (re-read whenever one of them changes).
+# The repository's own source files, by kind, for the lints and hermeticity
+# checks (re-read whenever one of them changes).
 workspace_sources = use_repo_rule("//tools/sources:defs.bzl", "workspace_sources")
 
 workspace_sources(name = "workspace_sources")
 
-# buildifier (bazel test //:lint.buildifier, bazel run //:format) comes with
-# the buildifier_prebuilt module above.
+# --- Linters and formatters (tools/lint) ---------------------------------------
+# One pinned tool set per file type; each runs as //:lint.<type> and, where it
+# can fix, //:format.<type>. buildifier comes with the buildifier_prebuilt
+# module above; yamllint and doc8 are Python packages (third_party/python).
+# The others are prebuilt release binaries per platform, pinned to their
+# checksums; tools/lint picks the one for the host platform.
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
 
-# actionlint checks the workflows (bazel test //:lint.actionlint).
-# Prebuilt release binaries per platform, pinned to the published checksums.
+# actionlint: the GitHub Actions workflows.
 _ACTIONLINT_VERSION = "1.7.12"
 
 [
@@ -104,6 +108,96 @@ _ACTIONLINT_VERSION = "1.7.12"
         ("linux_arm64", "linux_arm64", "325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6"),
         ("macos_x86_64", "darwin_amd64", "5b44c3bc2255115c9b69e30efc0fecdf498fdb63c5d58e17084fd5f16324c644"),
         ("macos_arm64", "darwin_arm64", "aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f"),
+    ]
+]
+
+# ruff: Python lint and format.
+_RUFF_VERSION = "0.17.6"
+
+[
+    http_archive(
+        name = "ruff_" + platform,
+        build_file_content = 'exports_files(["ruff"])',
+        sha256 = sha256,
+        strip_prefix = "ruff-" + asset,
+        urls = ["https://github.com/astral-sh/ruff/releases/download/%s/ruff-%s.tar.gz" % (_RUFF_VERSION, asset)],
+    )
+    for platform, asset, sha256 in [
+        ("linux_x86_64", "x86_64-unknown-linux-musl", "3c8d5a4264558df8b1587ce32409b658069b6a1ef5bfe4d279431eb1db62a183"),
+        ("linux_arm64", "aarch64-unknown-linux-musl", "dc96feed20df78c9498106cd2483e710a4db8b00b13a75954b2a37bc9f61e65c"),
+        ("macos_x86_64", "x86_64-apple-darwin", "5e554db9c2663e1b84911446cab0a9fd4aa6d9a14dc751a4869d2f92209dcb70"),
+        ("macos_arm64", "aarch64-apple-darwin", "72a886253072cd1bb6a5978a33a5a7add848ee315a8b0f1589f164a11c26328d"),
+    ]
+]
+
+# shellcheck: shell script lint.
+_SHELLCHECK_VERSION = "0.12.0"
+
+[
+    http_archive(
+        name = "shellcheck_" + platform,
+        build_file_content = 'exports_files(["shellcheck"])',
+        sha256 = sha256,
+        strip_prefix = "shellcheck-v" + _SHELLCHECK_VERSION,
+        urls = ["https://github.com/koalaman/shellcheck/releases/download/v%s/shellcheck-v%s.%s.tar.xz" % (_SHELLCHECK_VERSION, _SHELLCHECK_VERSION, asset)],
+    )
+    for platform, asset, sha256 in [
+        ("linux_x86_64", "linux.x86_64", "28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754"),
+        ("linux_arm64", "linux.aarch64", "ce1d8583a588c1065afc6808ee2d80746d463228323281e625300b3c5df35491"),
+        ("macos_x86_64", "darwin.x86_64", "31b90f7479ff233e612e5a30b8120bd16194bc7453e9dfdbec40328ad791850a"),
+        ("macos_arm64", "darwin.aarch64", "4ea9ce683eb2a3350fb87940161b0c2c15e5d98dff3f410860401c9c9664c11a"),
+    ]
+]
+
+# shfmt: shell script format.
+_SHFMT_VERSION = "3.15.0"
+
+[
+    http_file(
+        name = "shfmt_" + platform,
+        downloaded_file_path = "shfmt",
+        executable = True,
+        sha256 = sha256,
+        urls = ["https://github.com/mvdan/sh/releases/download/v%s/shfmt_v%s_%s" % (_SHFMT_VERSION, _SHFMT_VERSION, asset)],
+    )
+    for platform, asset, sha256 in [
+        ("linux_x86_64", "linux_amd64", "f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41"),
+        ("linux_arm64", "linux_arm64", "80d76b688845a088c186a33842ab92678de473535e8c4a52a8777d0c69bd435a"),
+        ("macos_x86_64", "darwin_amd64", "443074cbeda9421d3733e33f2600f918f92a0e3386dfd012379a7c933f06e89d"),
+        ("macos_arm64", "darwin_arm64", "f47c095e05b61181986ae2043ff5025b6b7232ac194a75f519ab3f8e364653a9"),
+    ]
+]
+
+# dprint: JSON, YAML, Markdown and TOML format, one Wasm plugin per file type.
+_DPRINT_VERSION = "0.66.2"
+
+[
+    http_archive(
+        name = "dprint_" + platform,
+        build_file_content = 'exports_files(["dprint"])',
+        sha256 = sha256,
+        urls = ["https://github.com/dprint/dprint/releases/download/%s/dprint-%s.zip" % (_DPRINT_VERSION, asset)],
+    )
+    for platform, asset, sha256 in [
+        ("linux_x86_64", "x86_64-unknown-linux-musl", "31df5d6a369c478582ca83b4a64fb3eb9bb592a5c2fd8416969c3c5eb55137e3"),
+        ("linux_arm64", "aarch64-unknown-linux-musl", "3c03ae80c6bc8a9da576af3b86435faa7aef952b165ef4b7c5808772470d3816"),
+        ("macos_x86_64", "x86_64-apple-darwin", "e5da382d1aaa0485ef98aa8c12abe01fb83427b6db38d6a49e09d0fe9c7292a9"),
+        ("macos_arm64", "aarch64-apple-darwin", "40207235e18a3f23eb11a4c2b213d9febc0ee24aeefc5cea1363ff488e264a25"),
+    ]
+]
+
+[
+    http_file(
+        name = "dprint_plugin_" + name,
+        downloaded_file_path = name + ".wasm",
+        sha256 = sha256,
+        urls = ["https://plugins.dprint.dev/" + path],
+    )
+    for name, path, sha256 in [
+        ("json", "json-0.28.3.wasm", "0e7f3720a7ed49349697692011eda675af1b66b199b0be83dd422de578c3e629"),
+        ("markdown", "markdown-0.30.3.wasm", "010f17a3372384f29b102906c8c70ce69801cced310ed6b82af18e95b725ca61"),
+        ("toml", "toml-0.11.3.wasm", "7dc6be89a3ecdce3297c95d0ef49e5776426e092a73dc4669e225e60c2683510"),
+        ("yaml", "g-plane/pretty_yaml-v0.6.0.wasm", "40a2fdda7040317eb1b23520f3a00769a5571eedb049c4ca9175c1b9eeba01ae"),
     ]
 ]
 

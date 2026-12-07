@@ -1,0 +1,6 @@
+# ruff: //:lint.python and //:format.python (tools/lint/BUILD.bazel).
+line-length = 120
+target-version = "py315"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]

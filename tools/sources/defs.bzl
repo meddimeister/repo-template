@@ -1,30 +1,66 @@
 """The repository's own Bazel sources as inputs of sandboxed checks.
 
 A lint over every BUILD file cannot be an ordinary target: a package sees
-only its own files. This repository rule copies the workspace's BUILD, .bzl,
-MODULE, .bazelrc and Python lock files into an external repository, as
-@workspace_sources//:<group>. It watches every directory and file it reads,
+only its own files. This repository rule copies the workspace's source files
+that checks read into an external repository, one filegroup per kind, as
+@workspace_sources//:<group> (see _groups below; a file may be in several). It watches every directory and file it reads,
 so Bazel re-runs it (and the checks) exactly when one of them changes.
 
 It skips .git, the bazel-* symlinks, the paths in .bazelignore, nested
 workspaces (a directory with its own MODULE.bazel, e.g. a git worktree) and
-user.bazelrc (personal, not versioned).
+user.bazelrc (personal, not versioned) and .copier-answers.yml (written by
+copier).
 
 Each file is stored as tree/<path>.txt (a copied BUILD file would otherwise
 start a package); checks restore the original names.
 """
 
-_GROUPS = ["starlark", "bazelrc", "python_locks"]
+_GROUPS = [
+    "starlark",
+    "bazelrc",
+    "python_locks",
+    "python",
+    "shell",
+    "json",
+    "yaml",
+    "github_actions",
+    "markdown",
+    "toml",
+    "rst",
+]
 
-def _group(name):
+_EXTENSIONS = {
+    ".bash": "shell",
+    ".json": "json",
+    ".md": "markdown",
+    ".py": "python",
+    ".rst": "rst",
+    ".sh": "shell",
+    ".toml": "toml",
+    ".yaml": "yaml",
+    ".yml": "yaml",
+}
+
+def _groups(rel, name):
+    """The groups of the file at workspace path rel (basename name)."""
+    if name in ("user.bazelrc", ".copier-answers.yml"):
+        return []
     if (name in ("BUILD", "BUILD.bazel", "MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel") or
         name.endswith(".bzl") or name.endswith(".MODULE.bazel")):
-        return "starlark"
-    if (name == ".bazelrc" or name.endswith(".bazelrc")) and name != "user.bazelrc":
-        return "bazelrc"
+        return ["starlark"]
+    if name == ".bazelrc" or name.endswith(".bazelrc"):
+        return ["bazelrc"]
     if name == "requirements_lock.txt":
-        return "python_locks"
-    return None
+        return ["python_locks"]
+    if rel.startswith(".githooks/") and "." not in name:
+        return ["shell"]  # git hooks are shell scripts without an extension
+    dot = name.rfind(".")
+    group = _EXTENSIONS.get(name[dot:]) if dot > 0 else None
+    if not group:
+        return []
+    if group == "yaml" and rel.startswith(".github/workflows/"):
+        return ["yaml", "github_actions"]
+    return [group]
 
 def _ignored(rctx, root):
     ignore = root.get_child(".bazelignore")
@@ -53,10 +89,11 @@ def _workspace_sources_impl(rctx):
                     continue  # a nested workspace
                 pending.append((child, rel + "/"))
                 continue
-            group = _group(child.basename)
-            if group:
+            groups = _groups(rel, child.basename)
+            if groups:
                 rctx.file("tree/%s.txt" % rel, rctx.read(child, watch = "yes"), executable = False)
-                files[group].append("tree/%s.txt" % rel)
+                for group in groups:
+                    files[group].append("tree/%s.txt" % rel)
 
     rctx.file("BUILD.bazel", "\n".join([
         "filegroup(name = %r, srcs = %r, visibility = [\"//visibility:public\"])" % (group, sorted(srcs))
@@ -65,5 +102,5 @@ def _workspace_sources_impl(rctx):
 
 workspace_sources = repository_rule(
     implementation = _workspace_sources_impl,
-    doc = "Copies the workspace's BUILD, .bzl, MODULE, .bazelrc and Python lock files for checks.",
+    doc = "Copies the workspace's source files, by kind, for the lints and hermeticity checks.",
 )

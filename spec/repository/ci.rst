@@ -42,32 +42,70 @@ its tests public in ``project.bzl``, e.g. one public test suite per package.
    ci --> builds : must build
    @enduml
 
-Lints
------
+Lints and formatters
+--------------------
 
-Every linter is a private test ``//tools/lint:<linter>``, public as
-``//:lint.<linter>``. ``bazel test //:lint`` runs every public test whose
-name starts with ``lint.``, so a project's own linter joins it when declared
-as ``public(name = "lint.<linter>", command = "test", ...)`` in
-``project.bzl``.
+Every file type has one linter, declared the same way with ``linter()``
+(``tools/lint/defs.bzl``) and run by one driver (``tools/lint/lint.py``):
+
+* ``//:lint.<type>`` is a test that checks every file of the type and fails
+  on a finding. ``bazel test //:lint`` runs every public test whose name
+  starts with ``lint.``.
+* ``//:format.<type>``, where the tools can fix, formats the files in place
+  and fixes what it can, then reports what is left. ``bazel run //:format``
+  runs every public run target whose name starts with ``format.``.
+
+A project's own linter joins both when declared in ``project.bzl`` as
+``public(name = "lint.<type>", command = "test", ...)`` and
+``public(name = "format.<type>", command = "run", ...)``.
 
 .. list-table::
    :header-rows: 1
-   :widths: 35 65
+   :widths: 25 45 30
 
-   * - Lint
-     - Checks
-   * - ``//:lint.actionlint``
-     - The GitHub Actions workflows (actionlint)
-   * - ``//:lint.buildifier``
-     - Every BUILD, ``.bzl`` and ``MODULE`` file is formatted and has no lint
-       warnings (buildifier). ``bazel run //:format`` fixes the formatting
-       and most warnings.
+   * - Type
+     - Files
+     - Tools
+   * - ``starlark``
+     - BUILD, ``.bzl`` and ``MODULE`` files
+     - buildifier
+   * - ``python``
+     - ``.py``
+     - ruff (lint and format)
+   * - ``shell``
+     - ``.sh``, ``.bash`` and the git hooks
+     - shfmt, shellcheck
+   * - ``json``
+     - ``.json``
+     - dprint
+   * - ``yaml``
+     - ``.yml``, ``.yaml``
+     - dprint, yamllint
+   * - ``markdown``
+     - ``.md``
+     - dprint
+   * - ``toml``
+     - ``.toml``
+     - dprint
+   * - ``rst``
+     - ``.rst``; checked only, never rewritten: the spec's text is written by
+       people
+     - sphinx-lint
+   * - ``github_actions``
+     - ``.github/workflows/``; checked only
+     - actionlint
+
+The tools' settings are in ``tools/lint/`` (``ruff.toml``, ``dprint.json``,
+``yamllint.yaml``). The generated public targets table in ``README.md`` and
+``CLAUDE.md`` is rendered already formatted, so ``//:docs`` and
+``//:format.markdown`` agree.
 
 A package sees only its own files, so the linters and the hermeticity
-checks read the repository's Bazel sources from ``@workspace_sources``
-(``tools/sources/``): a repository rule that copies them and runs again when
-one of them changes. The checks stay cached, sandboxed tests.
+checks read the repository's sources from ``@workspace_sources``
+(``tools/sources/``): a repository rule that copies them, grouped by file
+type, and runs again when one of them changes. It leaves out the paths in
+``.bazelignore`` and ``.copier-answers.yml`` (written by copier). The checks
+stay cached, sandboxed tests.
 
 Why one target
 --------------

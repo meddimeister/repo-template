@@ -37,18 +37,13 @@ def main(argv):
     print("Trace: " + ", ".join(f"{len(by_type[t])} {name}" for t, name in TYPES))
 
     gaps = {
-        "Use cases without requirements": [
-            n for n in by_type["uc"] if not n.get("satisfies_back")
-        ],
+        "Use cases without requirements": [n for n in by_type["uc"] if not n.get("satisfies_back")],
     }
     open_ends = {
         "Requirements to be verified by test, without a linked test": [
-            n for n in by_type["req"]
-            if "test" in (n.get("verification") or "").lower() and not n.get("verifies_back")
+            n for n in by_type["req"] if "test" in (n.get("verification") or "").lower() and not n.get("verifies_back")
         ],
-        "Proposed decisions": [
-            n for n in by_type["dec"] if n.get("status") == "proposed"
-        ],
+        "Proposed decisions": [n for n in by_type["dec"] if n.get("status") == "proposed"],
     }
     failed = False
     for title, items in gaps.items():

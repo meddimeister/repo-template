@@ -1,15 +1,15 @@
 """The hermetic sphinx-build behind the sphinx_docs rule (defs.bzl).
 
-  sphinx_build.py --plantuml <launcher> [--plantuml-flag F]... --out <path>
-                  (--dir | --single <ext>) [--needs-json <path>]
-                  -- <sphinx-build arguments> <source dir>
+sphinx_build.py --plantuml <launcher> [--plantuml-flag F]... --out <path>
+                (--dir | --single <ext>) [--needs-json <path>]
+                -- <sphinx-build arguments> <source dir>
 
-  --dir         builds into the directory --out
-  --single ext  the builder writes one .ext file (PDF, needs.json) among
-                intermediate files: it builds into a scratch directory and
-                copies that file to --out
-  --needs-json  moves needs.json (sphinx-needs, needs_build_json) out of
-                the built directory to this path
+--dir         builds into the directory --out
+--single ext  the builder writes one .ext file (PDF, needs.json) among
+              intermediate files: it builds into a scratch directory and
+              copies that file to --out
+--needs-json  moves needs.json (sphinx-needs, needs_build_json) out of
+              the built directory to this path
 """
 
 import argparse
@@ -50,8 +50,15 @@ def main():
         # working directory).
         plantuml = " ".join([os.path.abspath(args.plantuml), *args.plantuml_flag])
         out_dir = work / "out" if args.single else Path(args.out)
-        sphinx_args = [*args.sphinx_args[:-1], "-D", f"plantuml={plantuml}", "-d", str(work / "doctrees"),
-                       args.sphinx_args[-1], str(out_dir)]
+        sphinx_args = [
+            *args.sphinx_args[:-1],
+            "-D",
+            f"plantuml={plantuml}",
+            "-d",
+            str(work / "doctrees"),
+            args.sphinx_args[-1],
+            str(out_dir),
+        ]
 
         # Keep the builder's chatter out of the build log unless it fails.
         log = io.StringIO()

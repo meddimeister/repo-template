@@ -6,7 +6,8 @@ load("//tools/public:defs.bzl", "public", "public_suites")
 # Everything a person or CI calls is declared with public() and called as
 # //:<name>; all other targets are private (tools/, third_party/, spec/, the
 # project's own packages) and visible to this package only. A public test
-# named lint.<linter> also runs with //:lint. The list is
+# named lint.<type> also runs with //:lint, a public run target named
+# format.<type> with //:format. The list is
 # rendered into README.md, CLAUDE.md (bazel run //:docs) and the
 # specification; bazel test //:docs.check keeps them consistent.
 #
@@ -52,20 +53,70 @@ public(
     doc = "The build is hermetic: no host tools or environment in actions, no network, pinned downloads, reproducible outputs",
 )
 
-# --- Lints (each lint.<linter> also runs with bazel test //:lint) -----------------
+# --- Lints: lint.<type>, one per file type; bazel test //:lint runs them all ----
+# The linters are declared in tools/lint/BUILD.bazel.
 
 public(
-    name = "lint.actionlint",
-    actual = "//tools/lint:actionlint",
+    name = "lint.starlark",
+    actual = "//tools/lint:starlark",
     command = "test",
-    doc = "The GitHub Actions workflows are valid (actionlint)",
+    doc = "Every BUILD, .bzl and MODULE file is formatted and free of lint findings (buildifier)",
 )
 
 public(
-    name = "lint.buildifier",
-    actual = "//tools/lint:buildifier",
+    name = "lint.python",
+    actual = "//tools/lint:python",
     command = "test",
-    doc = "Every BUILD, .bzl and MODULE file is formatted and free of lint warnings (buildifier)",
+    doc = "Every Python file is formatted and free of lint findings (ruff)",
+)
+
+public(
+    name = "lint.shell",
+    actual = "//tools/lint:shell",
+    command = "test",
+    doc = "Every shell script (`.sh`, git hooks) is formatted and free of lint findings (shfmt, shellcheck)",
+)
+
+public(
+    name = "lint.json",
+    actual = "//tools/lint:json",
+    command = "test",
+    doc = "Every JSON file is formatted and free of lint findings (dprint)",
+)
+
+public(
+    name = "lint.yaml",
+    actual = "//tools/lint:yaml",
+    command = "test",
+    doc = "Every YAML file is formatted and free of lint findings (dprint, yamllint)",
+)
+
+public(
+    name = "lint.markdown",
+    actual = "//tools/lint:markdown",
+    command = "test",
+    doc = "Every Markdown file is formatted and free of lint findings (dprint)",
+)
+
+public(
+    name = "lint.toml",
+    actual = "//tools/lint:toml",
+    command = "test",
+    doc = "Every TOML file is formatted and free of lint findings (dprint)",
+)
+
+public(
+    name = "lint.rst",
+    actual = "//tools/lint:rst",
+    command = "test",
+    doc = "Every reStructuredText file is free of style findings (sphinx-lint; checks only, never rewrites)",
+)
+
+public(
+    name = "lint.github_actions",
+    actual = "//tools/lint:github_actions",
+    command = "test",
+    doc = "The GitHub Actions workflows are valid (actionlint)",
 )
 
 # --- Tasks ------------------------------------------------------------------------
@@ -78,13 +129,6 @@ public(
 )
 
 public(
-    name = "format",
-    actual = "//tools/lint:format",
-    command = "run",
-    doc = "Formats every BUILD, .bzl and MODULE file and fixes lint warnings where possible (buildifier)",
-)
-
-public(
     name = "copier",
     actual = "//tools/copier",
     command = "run",
@@ -92,11 +136,62 @@ public(
     usage = "-- update",
 )
 
+# --- Formatters: format.<type>; bazel run //:format runs them all ---------------
+
+public(
+    name = "format.starlark",
+    actual = "//tools/lint:starlark.format",
+    command = "run",
+    doc = "Formats every BUILD, .bzl and MODULE file in place and fixes what `lint.starlark` finds where possible",
+)
+
+public(
+    name = "format.python",
+    actual = "//tools/lint:python.format",
+    command = "run",
+    doc = "Formats every Python file in place and fixes what `lint.python` finds where possible",
+)
+
+public(
+    name = "format.shell",
+    actual = "//tools/lint:shell.format",
+    command = "run",
+    doc = "Formats every shell script in place and fixes what `lint.shell` finds where possible",
+)
+
+public(
+    name = "format.json",
+    actual = "//tools/lint:json.format",
+    command = "run",
+    doc = "Formats every JSON file in place and fixes what `lint.json` finds where possible",
+)
+
+public(
+    name = "format.yaml",
+    actual = "//tools/lint:yaml.format",
+    command = "run",
+    doc = "Formats every YAML file in place and fixes what `lint.yaml` finds where possible",
+)
+
+public(
+    name = "format.markdown",
+    actual = "//tools/lint:markdown.format",
+    command = "run",
+    doc = "Formats every Markdown file in place and fixes what `lint.markdown` finds where possible",
+)
+
+public(
+    name = "format.toml",
+    actual = "//tools/lint:toml.format",
+    command = "run",
+    doc = "Formats every TOML file in place and fixes what `lint.toml` finds where possible",
+)
+
 # --- The project's public targets (project.bzl) ----------------------------------------
 
 project_public_targets()
 
-# --- Suites over the public targets above: //:lint and //:ci --------------------
+# --- Suites over the public targets above: //:lint, //:format, //:ci --------------------
 
 # Collects the public targets declared so far (keep it after them).
 public_suites(
@@ -113,7 +208,14 @@ public(
     name = "lint",
     actual = ":lint.all",
     command = "test",
-    doc = "Every lint: each public test `lint.<linter>`",
+    doc = "Every lint: each public test `lint.<type>`",
+)
+
+public(
+    name = "format",
+    actual = ":format.all",
+    command = "run",
+    doc = "Every formatter: each public run target `format.<type>`, one after the other",
 )
 
 public(
@@ -146,13 +248,12 @@ filegroup(
     visibility = ["//tools/docs:__pkg__"],
 )
 
-# The GitHub Actions workflows: checked by //:lint.actionlint and //:docs.check.
+# The GitHub Actions workflows: checked by //:docs.check.
 filegroup(
     name = "github_workflows",
     srcs = glob([".github/workflows/*.yml"]),
     visibility = [
         "//spec:__pkg__",
         "//tools/docs:__pkg__",
-        "//tools/lint:__pkg__",
     ],
 )

@@ -53,9 +53,7 @@ def _printable_need(app, fromdocname, need, table, needs):
     block["ids"] = list(table["ids"])
 
     heading = nodes.paragraph()
-    heading += nodes.strong(
-        "", "%s %s — %s" % (need["type_name"], need["id"], need["title"])
-    )
+    heading += nodes.strong("", f"{need['type_name']} {need['id']} — {need['title']}")
     block += heading
     for entry in table.findall(nodes.entry):
         if "content" in entry["classes"]:
@@ -100,9 +98,7 @@ def _process(app, doctree, docname):
         need_id = table["ids"][0]
         container["ids"] = ["SNCB-" + need_id]
         if printable and need_id in needs:
-            container.replace_self(
-                _printable_need(app, docname, needs[need_id], table, needs)
-            )
+            container.replace_self(_printable_need(app, docname, needs[need_id], table, needs))
 
 
 def _remove_report(app, exception):

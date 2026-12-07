@@ -32,8 +32,12 @@ Toolchains
      - rules_java remote JDK (``.bazelrc``)
    * - PlantUML
      - Maven Central jar, ``sha256``-pinned (``MODULE.bazel``)
-   * - actionlint
+   * - actionlint, ruff, shellcheck, shfmt, dprint
      - GitHub release binaries per platform, ``sha256``-pinned (``MODULE.bazel``)
+   * - dprint plugins (JSON, YAML, Markdown, TOML)
+     - Wasm files from plugins.dprint.dev, ``sha256``-pinned (``MODULE.bazel``)
+   * - yamllint, sphinx-lint
+     - Python wheels, hash-pinned in ``third_party/python/requirements_lock.txt``
    * - buildifier
      - The ``buildifier_prebuilt`` module (``MODULE.bazel``)
 

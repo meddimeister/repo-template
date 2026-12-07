@@ -4,26 +4,26 @@
 repository is itself generated from the template, so it has everything a
 generated repo has:
 
-* hermetic Bazel build (Bazelisk is the only prerequisite)
-* specification in reStructuredText + PlantUML, built with `bazel build //:spec`
+- hermetic Bazel build (Bazelisk is the only prerequisite)
+- specification in reStructuredText + PlantUML, built with `bazel build //:spec`
   (HTML) and `bazel build //:spec.pdf` (PDF, typeset with Typst)
-* `CLAUDE.md` with the ground rules: hermetic builds, and generic changes are
+- `CLAUDE.md` with the ground rules: hermetic builds, and generic changes are
   proposed back to this template
-* the spec's "Repository" chapter documents the generated repository itself
+- the spec's "Repository" chapter documents the generated repository itself
   (folder structure, Bazel, dev container, CI, template lifecycle)
-* CI is one Bazel target: `bazel test //:ci` builds every public target and
+- CI is one Bazel target: `bazel test //:ci` builds every public target and
   runs every public test, locally (also as a git pre-push hook) and on
   GitHub. On GitHub it runs only when
   elected (the `CI_JOBS` repository variable, or by hand), so nothing is
   spent by default
-* projects extend the build and CI only through files of their own
+- projects extend the build and CI only through files of their own
   (`project.bzl` for public targets, `project.MODULE.bazel`, `project.bazelrc`,
   `third_party/python_project/`), which
   template updates never touch
-* AI agents that report at manager level, with skills adapted from Matt
+- AI agents that report at manager level, with skills adapted from Matt
   Pocock's set (`.claude/skills/`: grilling, tickets, TDD, review, ...),
   matched to the spec, Bazel and GitHub
-* dev container with Bazelisk, buildifier, Live Preview, a PDF viewer,
+- dev container with Bazelisk, buildifier, Live Preview, a PDF viewer,
   Claude Code (persistent sessions and shell history) and the GitHub CLI
 
 The template lives in [`template/`](template/); [`copier.yml`](copier.yml)
@@ -63,20 +63,36 @@ All commands are public targets, declared in the root `BUILD.bazel` (the
 template's) and `project.bzl` (the project's):
 
 <!-- begin generated: public targets (bazel run //:docs; do not edit) -->
-| Command | What it does |
-| --- | --- |
-| `bazel build //:spec` | HTML specification: `bazel-bin/spec/spec/index.html` |
-| `bazel build //:spec.pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
-| `bazel test //:traceability` | Checks the trace (fails on gaps) and lists open ends |
-| `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci` |
-| `bazel test //:hermeticity` | The build is hermetic: no host tools or environment in actions, no network, pinned downloads, reproducible outputs |
-| `bazel test //:lint.actionlint` | The GitHub Actions workflows are valid (actionlint) |
-| `bazel test //:lint.buildifier` | Every BUILD, .bzl and MODULE file is formatted and free of lint warnings (buildifier) |
-| `bazel test //:lint` | Every lint: each public test `lint.<linter>` |
-| `bazel test //:ci` | The whole CI, locally and on GitHub: every public target builds, every public test passes |
-| `bazel run //:docs` | Renders the public targets into README.md and CLAUDE.md |
-| `bazel run //:format` | Formats every BUILD, .bzl and MODULE file and fixes lint warnings where possible (buildifier) |
-| `bazel run //:copier -- update` | Merges template changes into the repository |
+
+| Command                             | What it does                                                                                                                  |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `bazel build //:spec`               | HTML specification: `bazel-bin/spec/spec/index.html`                                                                          |
+| `bazel build //:spec.pdf`           | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`                                                    |
+| `bazel test //:traceability`        | Checks the trace (fails on gaps) and lists open ends                                                                          |
+| `bazel test //:docs.check`          | README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci` |
+| `bazel test //:hermeticity`         | The build is hermetic: no host tools or environment in actions, no network, pinned downloads, reproducible outputs            |
+| `bazel test //:lint.starlark`       | Every BUILD, .bzl and MODULE file is formatted and free of lint findings (buildifier)                                         |
+| `bazel test //:lint.python`         | Every Python file is formatted and free of lint findings (ruff)                                                               |
+| `bazel test //:lint.shell`          | Every shell script (`.sh`, git hooks) is formatted and free of lint findings (shfmt, shellcheck)                              |
+| `bazel test //:lint.json`           | Every JSON file is formatted and free of lint findings (dprint)                                                               |
+| `bazel test //:lint.yaml`           | Every YAML file is formatted and free of lint findings (dprint, yamllint)                                                     |
+| `bazel test //:lint.markdown`       | Every Markdown file is formatted and free of lint findings (dprint)                                                           |
+| `bazel test //:lint.toml`           | Every TOML file is formatted and free of lint findings (dprint)                                                               |
+| `bazel test //:lint.rst`            | Every reStructuredText file is free of style findings (sphinx-lint; checks only, never rewrites)                              |
+| `bazel test //:lint.github_actions` | The GitHub Actions workflows are valid (actionlint)                                                                           |
+| `bazel test //:lint`                | Every lint: each public test `lint.<type>`                                                                                    |
+| `bazel test //:ci`                  | The whole CI, locally and on GitHub: every public target builds, every public test passes                                     |
+| `bazel run //:docs`                 | Renders the public targets into README.md and CLAUDE.md                                                                       |
+| `bazel run //:copier -- update`     | Merges template changes into the repository                                                                                   |
+| `bazel run //:format.starlark`      | Formats every BUILD, .bzl and MODULE file in place and fixes what `lint.starlark` finds where possible                        |
+| `bazel run //:format.python`        | Formats every Python file in place and fixes what `lint.python` finds where possible                                          |
+| `bazel run //:format.shell`         | Formats every shell script in place and fixes what `lint.shell` finds where possible                                          |
+| `bazel run //:format.json`          | Formats every JSON file in place and fixes what `lint.json` finds where possible                                              |
+| `bazel run //:format.yaml`          | Formats every YAML file in place and fixes what `lint.yaml` finds where possible                                              |
+| `bazel run //:format.markdown`      | Formats every Markdown file in place and fixes what `lint.markdown` finds where possible                                      |
+| `bazel run //:format.toml`          | Formats every TOML file in place and fixes what `lint.toml` finds where possible                                              |
+| `bazel run //:format`               | Every formatter: each public run target `format.<type>`, one after the other                                                  |
+
 <!-- end generated: public targets -->
 
 `bazel test //:ci` is the whole CI; run it before pushing.

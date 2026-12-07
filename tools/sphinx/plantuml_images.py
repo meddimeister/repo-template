@@ -51,8 +51,8 @@ def _replace_diagrams(app, doctree, docname):
     svg = app.builder.name in _SVG_BUILDERS
     renderer = _Renderer(app.builder)
     for node in list(doctree.findall(plantuml)):
-        prelude = _FONT if svg else "%s\nskinparam dpi %d" % (_FONT, _DPI)
-        node["uml"] = _STARTUML.sub(lambda m: m.group(1) + "\n" + prelude, node["uml"])
+        prelude = _FONT if svg else f"{_FONT}\nskinparam dpi {_DPI}"
+        node["uml"] = _STARTUML.sub(lambda m, prelude=prelude: m.group(1) + "\n" + prelude, node["uml"])
         _, rendered = render_plantuml(renderer, node, "svg" if svg else "png")
         # Builders resolve image paths like Sphinx does for converted images:
         # under <doctreedir>/images, not the output directory.

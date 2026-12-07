@@ -53,9 +53,9 @@ Folder structure
        ├── copier/           pinned copier, for template updates
        ├── docs/             renders public targets and CI into the docs
        ├── hermeticity/      checks that the build is hermetic (//:hermeticity)
-       ├── lint/             the linters, one test each (//:lint.<linter>)
+       ├── lint/             one linter per file type (//:lint.<type>, //:format.<type>)
        ├── plantuml/         PlantUML rule and binary
-       ├── public/           public() and the suites behind //:ci and //:lint
-       ├── sources/          the repository's Bazel sources as check inputs
+       ├── public/           public() and the suites behind //:ci, //:lint, //:format
+       ├── sources/          the repository's sources as check inputs
        ├── sphinx/           Sphinx rule, sphinx-build and extensions
        └── traceability/     trace check over needs.json

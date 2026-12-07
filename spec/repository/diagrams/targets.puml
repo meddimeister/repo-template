@@ -6,7 +6,7 @@ package "Public targets (root BUILD.bazel)" {
   rectangle "~//:traceability" as p_trace #E8F0FE
   rectangle "~//:docs   ~//:docs.check" as p_docs #E8F0FE
   rectangle "~//:ci   ~//:hermeticity" as p_ci #E8F0FE
-  rectangle "~//:lint   ~//:lint.<linter>   ~//:format" as p_lint #E8F0FE
+  rectangle "~//:lint   ~//:lint.<type>   ~//:format   ~//:format.<type>" as p_lint #E8F0FE
   rectangle "~//:copier" as p_copier #E8F0FE
 }
 

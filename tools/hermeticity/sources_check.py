@@ -40,13 +40,19 @@ REQUIRED_FLAGS = {
 FORBIDDEN_FLAGS = [
     (r"^--(host_)?action_env\b", "passes the host environment to actions"),
     (r"^--(test_env|repo_env)=[A-Za-z_][A-Za-z0-9_]*$", "passes a host variable through"),
-    (r"^--noincompatible_strict_action_env$|^--incompatible_strict_action_env=(false|0)$",
-     "gives actions the host PATH"),
+    (
+        r"^--noincompatible_strict_action_env$|^--incompatible_strict_action_env=(false|0)$",
+        "gives actions the host PATH",
+    ),
     (r"^--sandbox_default_allow_network(=(true|1|yes))?$", "gives actions network access"),
-    (r"^--(spawn_strategy|genrule_strategy|strategy)=(.*=)?(.*,)?(local|standalone)\b",
-     "runs actions outside the sandbox"),
-    (r"^--noincompatible_sandbox_hermetic_tmp$|^--incompatible_sandbox_hermetic_tmp=(false|0)$",
-     "shares the host /tmp with actions"),
+    (
+        r"^--(spawn_strategy|genrule_strategy|strategy)=(.*=)?(.*,)?(local|standalone)\b",
+        "runs actions outside the sandbox",
+    ),
+    (
+        r"^--noincompatible_sandbox_hermetic_tmp$|^--incompatible_sandbox_hermetic_tmp=(false|0)$",
+        "shares the host /tmp with actions",
+    ),
 ]
 
 
@@ -74,8 +80,10 @@ def bazelrc_errors(path, text):
 
 FORBIDDEN_CODE = [
     (r"\.run_shell\s*\(", "runs the host shell; run a Bazel-built tool with ctx.actions.run"),
-    (r"(^|[^\w.]|native\.)(genrule|sh_binary|sh_test|sh_library)\s*\(",
-     "runs the host shell; use run_binary (bazel_skylib) or a py_binary/py_test"),
+    (
+        r"(^|[^\w.]|native\.)(genrule|sh_binary|sh_test|sh_library)\s*\(",
+        "runs the host shell; use run_binary (bazel_skylib) or a py_binary/py_test",
+    ),
     (r"\buse_default_shell_env\s*=\s*True", "gives the action the host environment"),
     (r"[\"'](no-sandbox|requires-network|no-remote-exec)[\"']", "takes actions out of the sandbox"),
     (r"\btags\s*=\s*\[[^\]]*[\"']local[\"']", "runs actions outside the sandbox"),
@@ -120,10 +128,14 @@ def module_errors(path, text):
     # Names bound to download rules: x = use_repo_rule("...http.bzl", "http_archive").
     downloads = set()
     for node in ast.walk(module):
-        if (isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)
-                and _name(node.value.func) == "use_repo_rule" and len(node.value.args) == 2
-                and isinstance(node.value.args[1], ast.Constant)
-                and str(node.value.args[1].value).startswith("http_")):
+        if (
+            isinstance(node, ast.Assign)
+            and isinstance(node.value, ast.Call)
+            and _name(node.value.func) == "use_repo_rule"
+            and len(node.value.args) == 2
+            and isinstance(node.value.args[1], ast.Constant)
+            and str(node.value.args[1].value).startswith("http_")
+        ):
             downloads.update(t.id for t in node.targets if isinstance(t, ast.Name))
 
     errors = []
@@ -138,16 +150,18 @@ def module_errors(path, text):
             errors.append(f"{where}: archive_override(...) without integrity")
         elif name == "git_override" and "commit" not in kwargs:
             errors.append(f"{where}: git_override(...) must pin a commit")
-        elif (isinstance(node.func, ast.Attribute) and node.func.attr == "parse"
-              and _name(node.func.value) == "pip"):
+        elif isinstance(node.func, ast.Attribute) and node.func.attr == "parse" and _name(node.func.value) == "pip":
             only = kwargs.get("download_only")
             if not (isinstance(only, ast.Constant) and only.value is True):
-                errors.append(f"{where}: pip.parse(...) must set download_only = True"
-                              " (prebuilt wheels; an sdist builds with unpinned tools)")
+                errors.append(
+                    f"{where}: pip.parse(...) must set download_only = True"
+                    " (prebuilt wheels; an sdist builds with unpinned tools)"
+                )
     return errors
 
 
 # --- Python locks ---------------------------------------------------------------
+
 
 def lock_errors(path, text):
     errors = []
@@ -170,8 +184,11 @@ def main():
     args = parser.parse_args()
 
     errors = []
-    for files, check in ((args.bazelrc, bazelrc_errors), (args.starlark, starlark_errors),
-                         (args.python_locks, lock_errors)):
+    for files, check in (
+        (args.bazelrc, bazelrc_errors),
+        (args.starlark, starlark_errors),
+        (args.python_locks, lock_errors),
+    ):
         for path, source in sorted(tree.files(files).items()):
             errors += check(path, source.read_text(encoding="utf-8"))
     if errors:

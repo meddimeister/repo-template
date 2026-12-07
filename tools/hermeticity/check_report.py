@@ -1,6 +1,6 @@
 """Fails when a hermeticity report (defs.bzl) lists problems.
 
-  check_report.py <what the report checks> <runfiles path of the report>
+check_report.py <what the report checks> <runfiles path of the report>
 """
 
 import sys

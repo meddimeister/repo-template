@@ -1,16 +1,16 @@
 """Keeps the documentation and the CI definition consistent with the sources.
 
-  check (bazel test //:docs.check)
-    * README.md and CLAUDE.md contain the generated block of public targets,
-      and it matches the root BUILD.bazel and project.bzl;
-    * every `bazel build|test|run` command shown in README.md, CLAUDE.md, the
-      Repository chapter of the spec, the agent skills and the workflows calls
-      a public target (//:<name>) or a wildcard (//...), never a private one;
-    * .github/workflows/ci.yml does nothing but check out, set up Bazel and run
-      `bazel test //:ci`: everything CI checks is a Bazel target.
+check (bazel test //:docs.check)
+  * README.md and CLAUDE.md contain the generated block of public targets,
+    and it matches the root BUILD.bazel and project.bzl;
+  * every `bazel build|test|run` command shown in README.md, CLAUDE.md, the
+    Repository chapter of the spec, the agent skills and the workflows calls
+    a public target (//:<name>) or a wildcard (//...), never a private one;
+  * .github/workflows/ci.yml does nothing but check out, set up Bazel and run
+    `bazel test //:ci`: everything CI checks is a Bazel target.
 
-  update (bazel run //:docs)
-    Rewrites the generated blocks in README.md and CLAUDE.md.
+update (bazel run //:docs)
+  Rewrites the generated blocks in README.md and CLAUDE.md.
 """
 
 import argparse
@@ -54,7 +54,7 @@ def read_public(root):
 
 def render(root):
     content = {"public targets": public_targets.markdown(read_public(root))}
-    return {b: f"{begin(b)}\n{c}\n{end(b)}" for b, c in content.items()}
+    return {b: f"{begin(b)}\n\n{c}\n\n{end(b)}" for b, c in content.items()}
 
 
 def ci_workflow_errors(path, text):
@@ -68,8 +68,10 @@ def ci_workflow_errors(path, text):
             elif uses.startswith(CI_SETUP) and not run:
                 continue
             else:
-                errors.append(f"{path}: job {job_id}: step '{step.get('name', uses or run)}' is not allowed;"
-                              f" CI runs only `{CI_COMMAND}` (make the check a Bazel test instead)")
+                errors.append(
+                    f"{path}: job {job_id}: step '{step.get('name', uses or run)}' is not allowed;"
+                    f" CI runs only `{CI_COMMAND}` (make the check a Bazel test instead)"
+                )
     if not ran:
         errors.append(f"{path}: no step runs `{CI_COMMAND}`")
     return errors
@@ -110,7 +112,7 @@ def main():
                 if len(block_re(block).findall(new)) != 1:
                     print(f"{name}: add one block to fill:\n{begin(block)}\n{end(block)}")
                     return 1
-                new = block_re(block).sub(lambda _: blocks[block], new)
+                new = block_re(block).sub(lambda _, block=block: blocks[block], new)
             if new != text:
                 path.write_text(new, encoding="utf-8")
                 print(f"updated {name}")
@@ -133,8 +135,10 @@ def main():
     errors += ci_workflow_errors(CI_WORKFLOW, (root / CI_WORKFLOW).read_text(encoding="utf-8"))
     if errors:
         print("\n".join(errors))
-        print("\nFix: declare called targets with public() (root BUILD.bazel or project.bzl), call them as"
-              "\n//:<name>, and run `bazel run //:docs`.")
+        print(
+            "\nFix: declare called targets with public() (root BUILD.bazel or project.bzl), call them as"
+            "\n//:<name>, and run `bazel run //:docs`."
+        )
         return 1
     print("Public targets, CI and documentation are consistent.")
     return 0
