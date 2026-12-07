@@ -65,6 +65,19 @@ py_test(
     main = "network_test.py",
 )
 
+# --- The host: its configuration, shared data and tools are hidden --------------
+
+py_test(
+    name = "host",
+    size = "small",
+    srcs = [
+        "host_test.py",
+        "sources_check.py",
+    ],
+    main = "host_test.py",
+    deps = ["//tools/sources:tree"],
+)
+
 # --- Reproducibility: every public build output, built twice, is identical -------
 
 # Set only by the second build (defs.bzl): gives it its own output directory.
@@ -102,6 +115,7 @@ test_suite(
     name = "hermeticity",
     tests = [
         ":actions",
+        ":host",
         ":network",
         ":reproducible",
         ":sources",
