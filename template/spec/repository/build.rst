@@ -131,6 +131,12 @@ when the inputs fully determine the output.
   ``PATH`` of the actions of Bazel's own rulesets.
 * **No network in actions.** ``--sandbox_default_allow_network=false``;
   downloads happen only in repository rules.
+* **No host configuration or data.** On Linux, actions and tests see empty
+  folders in place of ``/etc``, ``/usr/share``, ``/usr/local``, ``/opt``,
+  ``/var`` and the like (``--sandbox_tmpfs_path``), as on a freshly
+  installed machine: no host fonts, certificates or tool configuration
+  (OpenSSL, Node, git) change their results. The host still provides the
+  kernel, the C library and the programs Bazel's own test runner uses.
 * **Everything pinned.** Every download has a hash; Python packages are
   prebuilt wheels (``download_only = True``), since building an sdist would
   run unpinned build tools.
@@ -158,6 +164,8 @@ when the inputs fully determine the output.
        tests, also those created by third-party macros: none runs the host
        shell, no target is tagged ``local``, ``no-sandbox`` or
        ``requires-network``.
+   * - ``host``
+     - The host folders listed above are empty inside the sandbox.
    * - ``network``
      - A test inside the sandbox has no network. It fails when Bazel cannot
        sandbox the network, e.g. when the container blocks the user

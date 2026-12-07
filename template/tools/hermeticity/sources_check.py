@@ -2,8 +2,9 @@
 
   .bazelrc files    no host environment for actions (--action_env, ...), no
                     unsandboxed strategies, no network for actions; .bazelrc
-                    itself sets --incompatible_strict_action_env and
-                    --sandbox_default_allow_network=false
+                    itself sets --incompatible_strict_action_env,
+                    --sandbox_default_allow_network=false and empties the
+                    host folders (--sandbox_tmpfs_path)
   BUILD, .bzl       no ctx.actions.run_shell, genrule or sh_* (host shell),
                     no use_default_shell_env, no tags or execution
                     requirements that leave the sandbox
@@ -29,10 +30,15 @@ ALLOW = "hermeticity: allow"
 
 # --- .bazelrc --------------------------------------------------------------------
 
+# Empty inside the Linux sandbox (.bazelrc), checked by host_test.py too.
+HOST_FOLDERS = ("/etc", "/usr/share", "/usr/local", "/opt", "/var", "/root", "/srv", "/mnt", "/media")
+
 REQUIRED_FLAGS = {
     ".bazelrc": [
         "--incompatible_strict_action_env",
         "--sandbox_default_allow_network=false",
+        "--enable_platform_specific_config",
+        *(f"--sandbox_tmpfs_path={p}" for p in HOST_FOLDERS),
     ],
 }
 

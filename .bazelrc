@@ -4,6 +4,22 @@
 common --incompatible_strict_action_env
 common --sandbox_default_allow_network=false
 
+# Actions and tests see empty folders in place of the host's configuration,
+# shared data and locally installed tools, as on a freshly installed machine
+# (Linux sandbox): nothing reads the host's fonts, certificates or tool
+# configuration (OpenSSL, Node, git), which would make results depend on the
+# machine. bazel test //:hermeticity checks that these folders are empty.
+common --enable_platform_specific_config
+common:linux --sandbox_tmpfs_path=/etc
+common:linux --sandbox_tmpfs_path=/usr/share
+common:linux --sandbox_tmpfs_path=/usr/local
+common:linux --sandbox_tmpfs_path=/opt
+common:linux --sandbox_tmpfs_path=/var
+common:linux --sandbox_tmpfs_path=/root
+common:linux --sandbox_tmpfs_path=/srv
+common:linux --sandbox_tmpfs_path=/mnt
+common:linux --sandbox_tmpfs_path=/media
+
 # Opt in to upcoming rules_python behaviour (no implicit __init__.py files).
 common --incompatible_default_to_explicit_init_py
 
