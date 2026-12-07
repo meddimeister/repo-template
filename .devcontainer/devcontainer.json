@@ -17,7 +17,7 @@
     // compiling from source when it cannot use the prebuilt binary, which
     // fails on this image (no python).
     "ghcr.io/devcontainers/features/node:1": {
-      "version": "24.23.0"
+      "version": "26.14.0"
     },
     "ghcr.io/anthropics/devcontainer-features/claude-code:1": {},
     // Shell history (bash/zsh/fish) on a volume, so it survives rebuilds.
