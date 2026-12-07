@@ -31,7 +31,9 @@ Or open the repository in the dev container (`.devcontainer/`, e.g.
 ## CI
 
 CI is one Bazel target: `bazel test //:ci` builds every public target and
-runs every public test. The same command runs on GitHub, but only when you
+runs every public test. A git pre-push hook runs it before every push (the
+dev container activates it; elsewhere run
+`git config core.hooksPath .githooks` once). The same command runs on GitHub, but only when you
 elect it: set the repository variable `CI_JOBS` to `ci` (Settings → Secrets
 and variables → Actions → Variables, or `gh variable set CI_JOBS --body ci`),
 or start the workflow by hand.

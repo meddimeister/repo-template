@@ -54,6 +54,16 @@ Why one target
   anything but check out, set up Bazel and run ``bazel test //:ci``; a check
   that cannot be a Bazel target does not belong in CI.
 
+Before every push
+-----------------
+
+The git hook ``.githooks/pre-push`` runs ``bazel test //:ci``; a failing CI
+stops the push (skip it once with ``git push --no-verify``). The dev container
+activates it (``git config core.hooksPath .githooks``); elsewhere, run that
+command once. Bazel's cache keeps it fast when little changed. Bazel tests
+the working tree, so uncommitted changes count, although the push does not
+send them.
+
 On GitHub
 ---------
 

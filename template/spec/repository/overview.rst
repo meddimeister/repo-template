@@ -30,6 +30,7 @@ Folder structure
    .
    ├── .claude/skills/       agent skills, adapted from Matt Pocock's set
    ├── .copier-answers.yml   template version and answers (copier update)
+   ├── .githooks/pre-push    runs bazel test //:ci before every push
    ├── .bazelrc              Bazel flags (hermetic environment, toolchains)
    ├── .bazelversion         Bazel version, picked up by Bazelisk
    ├── BUILD.bazel           the public targets (bazel <command> //:<name>)

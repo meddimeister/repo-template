@@ -17,6 +17,8 @@ Contents
   persistent shell history, and the GitHub CLI ``gh`` (an exact version;
   e.g. to elect CI on GitHub, see :doc:`ci`).
 * **Extensions:** Bazel, Live Preview (HTML spec), PDF viewer, Claude Code.
+* **Git hooks:** ``postCreateCommand`` points git at ``.githooks/``, whose
+  ``pre-push`` runs ``bazel test //:ci`` (see :doc:`ci`).
 
 Persistence
 -----------

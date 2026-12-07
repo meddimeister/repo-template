@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs CI locally before every push: the same `bazel test //:ci` that runs on
+# GitHub. A failing CI stops the push. Skip it once with `git push --no-verify`.
+#
+# Active when git's hooksPath points here; the dev container sets it
+# (git config core.hooksPath .githooks).
+#
+# Note: Bazel tests the working tree, including uncommitted changes, which the
+# push does not send.
+set -eu
+echo "pre-push: bazel test //:ci (skip with git push --no-verify)"
+exec bazel test //:ci
