@@ -33,7 +33,9 @@ onto them.
   conventions of the "Repository" chapter (`spec/repository/`).
 - **Issue tracker**: GitHub issues of this repository, through `gh`
   (`gh issue create|view|list|edit`). Reference requirements by ID in issue
-  bodies. Label agent-ready issues `ready-for-agent` when the label exists.
+  bodies. Label agent-ready issues `ready-for-agent`; create the label first if it
+  is missing (`gh label create ready-for-agent --color 0e8a16 --description
+  "Ready for an AI agent to implement"`).
 - **Notes and research**: `docs/research/<topic>.md`, created on first use.
 - **Throwaway work** (prototypes, handoffs): a branch named
   `prototype/<topic>`, or the system temp directory; never `main`.

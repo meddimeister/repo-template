@@ -57,7 +57,7 @@ Iterate until the user approves the breakdown.
 
 ### 5. Publish the tickets as GitHub issues
 
-Publish the approved tickets with `gh issue create`, one issue per ticket, in dependency order (blockers first) so each ticket's blocking edges can reference real issue numbers. If the source was an existing issue, reference it as the parent. Apply the `ready-for-agent` label if it exists; the tickets are agent-grabbable by construction.
+Publish the approved tickets with `gh issue create`, one issue per ticket, in dependency order (blockers first) so each ticket's blocking edges can reference real issue numbers. If the source was an existing issue, reference it as the parent. Apply the `ready-for-agent` label, creating it first if it is missing (see `../CONVENTIONS.md`); the tickets are agent-grabbable by construction.
 
 Work the **frontier**: any ticket whose blockers are all done. For a purely linear chain that means top to bottom.
 
