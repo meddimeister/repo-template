@@ -51,6 +51,7 @@ Folder structure
    ├── third_party/python/   the template's Python packages (requirements.in + lock file)
    ├── third_party/python_project/  the project's Python packages  (project-owned)
    └── tools/                private targets, one package per tool
+       ├── api/              the template's API for the project (stable)
        ├── copier/           pinned copier, for template updates
        ├── docs/             renders public targets and CI into the docs
        ├── hermeticity/      checks that the build is hermetic (//:hermeticity)

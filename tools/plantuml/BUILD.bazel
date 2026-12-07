@@ -8,7 +8,10 @@ load("@rules_python//python:py_binary.bzl", "py_binary")
 bzl_library(
     name = "defs",
     srcs = ["defs.bzl"],
-    visibility = ["//tools/sphinx:__pkg__"],
+    visibility = [
+        "//tools/api:__pkg__",
+        "//tools/sphinx:__pkg__",
+    ],
 )
 
 java_binary(

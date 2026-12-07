@@ -13,13 +13,15 @@ load(":defs.bzl", "linter", "platform_tools")
 bzl_library(
     name = "defs",
     srcs = ["defs.bzl"],
+    visibility = ["//tools/api:__pkg__"],
     deps = ["@bazel_skylib//rules:write_file"],
 )
 
-# The driver behind every lint test and formatter.
+# The driver behind every lint test and formatter, the project's too.
 py_library(
     name = "lint",
     srcs = ["lint.py"],
+    visibility = ["//visibility:public"],
     deps = [
         "//tools/sources:tree",
         "@rules_python//python/runfiles",
@@ -28,7 +30,8 @@ py_library(
 
 # --- Tools ------------------------------------------------------------------------
 
-# Prebuilt binaries, one repository per platform (MODULE.bazel).
+# Prebuilt binaries, one repository per platform (MODULE.bazel). The tools are
+# public: projects use them through TOOLS in //tools/api:defs.bzl.
 platform_tools(names = {
     "actionlint": "@actionlint_%s//:actionlint",
     "dprint": "@dprint_%s//:dprint",
@@ -41,12 +44,14 @@ platform_tools(names = {
 py_binary(
     name = "yamllint",
     main_module = "yamllint",
+    visibility = ["//visibility:public"],
     deps = ["@tools_pypi//yamllint"],
 )
 
 py_binary(
     name = "sphinx_lint",
     main_module = "sphinxlint",
+    visibility = ["//visibility:public"],
     deps = ["@tools_pypi//sphinx_lint"],
 )
 
@@ -155,4 +160,10 @@ linter(
     srcs = "@workspace_sources//:github_actions",
     check = ["{actionlint} -no-color -shellcheck= -pyflakes= {files}"],
     tools = {"actionlint": ":actionlint"},
+)
+
+# The tool settings, for project linters (TOOLS in //tools/api:defs.bzl).
+exports_files(
+    ["dprint.json"],
+    visibility = ["//visibility:public"],
 )

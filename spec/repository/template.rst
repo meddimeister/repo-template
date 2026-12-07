@@ -84,6 +84,14 @@ template-owned files stay free of it.
 How to extend
 ~~~~~~~~~~~~~
 
+The project extends the build with the same means the template uses, from
+files of its own. Template functionality comes from ``//tools/api``, the
+template's API for the project: ``defs.bzl`` (``public()``, ``linter()``,
+``plantuml_diagram``, ``TOOLS``, the pinned tools) and ``repositories.bzl``
+(``workspace_sources``, for ``project.MODULE.bazel``). The template keeps it
+stable across updates; everything else under ``tools/`` is internal and may
+change, so ``bazel test //:docs.check`` rejects project files that load it.
+
 **Code and tests.** Create a package (a folder with a ``BUILD.bazel``), e.g.
 ``compiler/``. Make the targets that become public visible to the root
 package (``visibility = ["//:__pkg__"]``). ``bazel build //...`` and
@@ -128,6 +136,58 @@ strategy (``bazel test //:hermeticity`` checks it).
 cannot be a hermetic Bazel test does not belong in CI. Name a linter
 ``lint.<type>`` and ``bazel test //:lint`` runs it too; name its formatter
 ``format.<type>`` and ``bazel run //:format`` runs it too.
+
+**A linter and formatter.** Declare them with ``linter()`` in a package of
+the project and make them public as ``lint.<type>`` and ``format.<type>``;
+``//:lint``, ``//:format`` and ``//:ci`` then run them, with the same driver,
+caching and messages as the template's own. For a file type the template
+already collects, use its file group (``@workspace_sources//:python``, etc.)
+and pick a new name (e.g. ``lint.mypy``); the template's names are taken. For
+a new file type, declare a file repository of the project's own in
+``project.MODULE.bazel``:
+
+.. code-block:: python
+
+   project_sources = use_repo_rule("//tools/api:repositories.bzl", "workspace_sources")
+
+   project_sources(
+       name = "project_sources",
+       groups = {"proto": [".proto"]},  # ".ext" or a file name
+   )
+
+and the linter in a package, e.g. ``lint/BUILD.bazel``. The commands are
+split like a shell would, but no shell runs them; ``{<tool>}`` stands for a
+tool's path, ``{files}`` for the files:
+
+.. code-block:: python
+
+   load("//tools/api:defs.bzl", "TOOLS", "linter")
+
+   linter(
+       name = "proto",
+       srcs = "@project_sources//:proto",
+       check = ["{buf} format --diff --exit-code {files}"],
+       fix = ["{buf} format --write {files}"],
+       tools = {"buf": "@buf//:buf"},  # pinned in project.MODULE.bazel
+   )
+
+``TOOLS`` holds the template's pinned tools (ruff, dprint and its plugins,
+shellcheck, shfmt, yamllint, ...) for reuse, e.g.
+``tools = {"ruff": TOOLS["ruff"]}``. Then in ``project.bzl``:
+
+.. code-block:: python
+
+   public(name = "lint.proto", actual = "//lint:proto", command = "test", doc = "...")
+   public(name = "format.proto", actual = "//lint:proto.format", command = "run", doc = "...")
+
+**A tool.** Pin it in ``project.MODULE.bazel``: a ``bazel_dep``, or prebuilt
+binaries per platform with ``http_archive`` or ``http_file`` and a
+``sha256`` (see the template's linters in ``MODULE.bazel``). Run it from a
+test, a ``py_binary`` or a rule of the project's own; never from the host
+``PATH``.
+
+**A diagram outside the spec.** ``plantuml_diagram`` from
+``//tools/api:defs.bzl`` renders PlantUML files with the pinned PlantUML.
 
 **A further spec input**, e.g. code shown in the spec with
 ``literalinclude``: add its label to ``PROJECT_SPEC_SRCS`` in ``project.bzl``

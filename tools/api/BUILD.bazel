@@ -1,0 +1,22 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+
+# The template's API for the project (defs.bzl, repositories.bzl): the only
+# template files that project files load. Kept stable across updates.
+
+bzl_library(
+    name = "defs",
+    srcs = ["defs.bzl"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//tools/lint:defs",
+        "//tools/plantuml:defs",
+        "//tools/public:defs",
+    ],
+)
+
+bzl_library(
+    name = "repositories",
+    srcs = ["repositories.bzl"],
+    visibility = ["//visibility:public"],
+    deps = ["//tools/sources:defs"],
+)

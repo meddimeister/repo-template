@@ -37,6 +37,8 @@ py_test(
         "--docs",
         "$(rootpaths //spec:repository_docs)",
         "$(rootpaths //:agent_skills)",
+        "--starlark",
+        "$(rlocationpaths @workspace_sources//:starlark)",
     ],
     data = [
         "//:BUILD.bazel",
@@ -46,11 +48,13 @@ py_test(
         "//:github_workflows",
         "//:project.bzl",
         "//spec:repository_docs",
+        "@workspace_sources//:starlark",
     ],
     main = "docs.py",
     visibility = ["//:__pkg__"],
     deps = [
         ":public_targets",
+        "//tools/sources:tree",
         "@tools_pypi//pyyaml",
     ],
 )
@@ -63,6 +67,7 @@ py_binary(
     visibility = ["//:__pkg__"],
     deps = [
         ":public_targets",
+        "//tools/sources:tree",
         "@tools_pypi//pyyaml",
     ],
 )
