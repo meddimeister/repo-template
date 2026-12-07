@@ -3,6 +3,20 @@ description: Installs the pinned Bazelisk as `bazel`; it runs the version in .ba
 runs:
   using: composite
   steps:
+    - name: Free disk space
+      shell: bash
+      run: |
+        set -euo pipefail
+        # GitHub's hosted runners leave about 14 GB free; a C/C++ toolchain
+        # and its system roots alone take several. Their preinstalled SDKs
+        # (.NET, Android, Haskell, CodeQL, Boost) are never used: Bazel brings
+        # every tool itself. Self-hosted runners are left alone.
+        if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ]; then
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h / | tail -1
+        fi
     - name: Install Bazelisk
       shell: bash
       run: |

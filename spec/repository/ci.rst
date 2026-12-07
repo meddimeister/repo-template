@@ -137,7 +137,10 @@ On GitHub
 
 ``.github/workflows/ci.yml`` has one job: check out, set up Bazel through the
 shared ``setup-bazel`` action (pinned Bazelisk; the download and action
-caches persist between runs with ``actions/cache``), ``bazel test //:ci``.
+caches persist between runs with ``actions/cache``; on GitHub's hosted
+runners it first deletes the preinstalled SDKs the build never uses, since
+the runner's free disk is too small for toolchains Bazel downloads itself),
+``bazel test //:ci``.
 
 Local CI is the default; GitHub runs the job only when it is elected, so a
 new repository spends nothing on GitHub until its owner decides otherwise.
