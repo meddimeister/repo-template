@@ -22,7 +22,8 @@ Open questions
    * - OQ-4
      - Should PlantUML's fonts become hermetic instead of coming from the
        host or the CI image?
-     - Open
+     - Resolved: yes, the fonts are a pinned download; only the system's
+       font library (like the C library) comes from the host
    * - OQ-5
      - How are code and tests linked to requirements: sphinx-codelinks for
        comments in code, sphinx-test-reports for test results (JUnit XML from
