@@ -8,3 +8,13 @@
 #
 # Python packages for project code go into third_party/python_project/
 # (the @project_pypi hub), not here.
+#
+# A linter over a file type the template does not cover gets its files from
+# a repository of its own (the template's API, see //tools/api), e.g.:
+#
+#   project_sources = use_repo_rule("//tools/api:repositories.bzl", "workspace_sources")
+#
+#   project_sources(
+#       name = "project_sources",
+#       groups = {"proto": [".proto"]},
+#   )

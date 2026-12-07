@@ -17,7 +17,7 @@ Example:
     )
 """
 
-load("//tools/docs:defs.bzl", "public")  # buildifier: disable=load
+load("//tools/api:defs.bzl", "public")  # buildifier: disable=load
 
 # Further inputs of the specification (labels), e.g. code shown with
 # literalinclude; spec/BUILD.bazel adds them to the Sphinx build.
@@ -36,4 +36,16 @@ def project_public_targets():  # buildifier: disable=unnamed-macro
         actual = "//hello:hello_test",
         command = "test",
         doc = "Tests hello",
+    )
+    public(
+        name = "lint.greeting",
+        actual = "//greeting",
+        command = "test",
+        doc = "Every .greeting file is one capitalized sentence (example project linter)",
+    )
+    public(
+        name = "format.greeting",
+        actual = "//greeting:greeting.format",
+        command = "run",
+        doc = "Fixes every .greeting file (example project formatter)",
     )

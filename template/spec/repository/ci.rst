@@ -55,9 +55,10 @@ Every file type has one linter, declared the same way with ``linter()``
   and fixes what it can, then reports what is left. ``bazel run //:format``
   runs every public run target whose name starts with ``format.``.
 
-A project's own linter joins both when declared in ``project.bzl`` as
-``public(name = "lint.<type>", command = "test", ...)`` and
-``public(name = "format.<type>", command = "run", ...)``.
+A project's own linter joins both: declared with ``linter()`` from
+``//tools/api:defs.bzl`` and made public in ``project.bzl`` as
+``lint.<type>`` and ``format.<type>`` (see "How to extend" in
+:doc:`template`).
 
 .. list-table::
    :header-rows: 1

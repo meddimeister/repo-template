@@ -1,0 +1,19 @@
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("//tools/api:defs.bzl", "linter")
+
+# A project linter for a file type the template does not cover: .greeting
+# files, collected by @project_sources (project.MODULE.bazel). Public as
+# //:lint.greeting and //:format.greeting (project.bzl).
+
+py_binary(
+    name = "greeting_lint",
+    srcs = ["greeting_lint.py"],
+)
+
+linter(
+    name = "greeting",
+    srcs = "@project_sources//:greeting",
+    check = ["{greeting_lint} --check {files}"],
+    fix = ["{greeting_lint} --fix {files}"],
+    tools = {"greeting_lint": ":greeting_lint"},
+)

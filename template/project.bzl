@@ -15,9 +15,14 @@ Example:
         doc = "Compiles a process model",
         usage = "-- <model.yaml>",
     )
+
+Name a lint test lint.<type> and a formatter format.<type>: //:lint and
+//:format then run them too. Template functionality (public(), linter(),
+the pinned tools) is loaded from //tools/api, the template's stable API;
+`bazel test //:docs.check` rejects loads of other template files.
 """
 
-load("//tools/public:defs.bzl", "public")  # buildifier: disable=load
+load("//tools/api:defs.bzl", "public")  # buildifier: disable=load
 
 # Further inputs of the specification (labels), e.g. code shown with
 # literalinclude; spec/BUILD.bazel adds them to the Sphinx build.

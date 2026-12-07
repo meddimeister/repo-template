@@ -8,6 +8,7 @@ load("@rules_python//python:py_library.bzl", "py_library")
 bzl_library(
     name = "defs",
     srcs = ["defs.bzl"],
+    visibility = ["//tools/api:__pkg__"],
 )
 
 # Restores the files under their workspace paths, for the checks.
@@ -15,6 +16,7 @@ py_library(
     name = "tree",
     srcs = ["tree.py"],
     visibility = [
+        "//tools/docs:__pkg__",
         "//tools/hermeticity:__pkg__",
         "//tools/lint:__pkg__",
     ],

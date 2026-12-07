@@ -163,12 +163,18 @@ template updates never change:
 | --------------------------- | --------------------------------------------------------------- |
 | code, libraries, tests      | the project's own packages (e.g. `compiler/BUILD.bazel`)        |
 | public targets, spec inputs | `project.bzl` (`project_public_targets()`, `PROJECT_SPEC_SRCS`) |
+| lints and formatters        | `linter()` in a package; public `lint.<type>`, `format.<type>`  |
+| file types for linters      | `project.MODULE.bazel` (`workspace_sources(groups = ...)`)      |
 | Bazel module dependencies   | `project.MODULE.bazel`                                          |
 | Bazel flags                 | `project.bazelrc`                                               |
 | Python packages             | `third_party/python_project/` (hub `@project_pypi`)             |
 | CI checks                   | public tests in `project.bzl`; `//:ci` collects them            |
 
-Step by step, with examples: "Template lifecycle" → "How to extend" in the
+Template functionality comes only from `//tools/api` (`defs.bzl`:
+`public()`, `linter()`, `plantuml_diagram`, the pinned `TOOLS`;
+`repositories.bzl`: `workspace_sources`), the template's stable API;
+`//:docs.check` rejects project files that load other template files. Step
+by step, with examples: "Template lifecycle" → "How to extend" in the
 Repository chapter (`spec/repository/template.rst`).
 
 # Specification

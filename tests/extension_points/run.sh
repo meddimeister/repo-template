@@ -4,7 +4,9 @@
 #   1. render the template into a fresh repository;
 #   2. apply the fixture: a project package with a Python package from
 #      @project_pypi, public targets in project.bzl (so //:ci covers them), a
-#      module dependency, a Bazel flag and a spec input; run //:ci;
+#      module dependency, a Bazel flag, a spec input, and a project linter and
+#      formatter for its own file type (//:lint.greeting, //:format.greeting,
+#      through the template's API in tools/api); run //:ci, //:lint, //:format;
 #   3. simulate a template update that changes the files holding the hooks
 #      (BUILD.bazel, MODULE.bazel, .bazelrc) and the template's copies of the
 #      project files, and update the example to it;
@@ -53,6 +55,14 @@ bazel test //:ci
 bazel query 'tests(//:ci.all)' | grep -qx '//hello:hello_test' \
   || fail "//:ci does not run the project's public test"
 bazel run //:hello
+bazel query 'tests(//:lint.all)' | grep -qx '//greeting:greeting' \
+  || fail "//:lint does not run the project's linter"
+echo "hello  from a project file" > greeting/new.greeting
+bazel test //:lint.greeting && fail "//:lint.greeting accepts a bad file"
+bazel run //:format
+[ "$(cat greeting/new.greeting)" = "Hello from a project file." ] \
+  || fail "//:format did not run the project's formatter"
+rm greeting/new.greeting
 
 step "Simulate a template update"
 (

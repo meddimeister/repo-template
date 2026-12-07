@@ -1,9 +1,11 @@
 """linter(): one kind of file, one test that checks it, one binary that fixes it.
 
-Every linter is declared the same way and runs through lint.py:
+Every linter is declared the same way and runs through lint.py, the
+template's in tools/lint/BUILD.bazel and the project's in its own packages
+(loaded from //tools/api:defs.bzl):
 
-  //tools/lint:<type>          test, public as //:lint.<type>
-  //tools/lint:<type>.format   binary (if it can fix), public as //:format.<type>
+  //<package>:<type>          test, public as //:lint.<type>
+  //<package>:<type>.format   binary (if it can fix), public as //:format.<type>
 
 Both read their settings (tools, commands, files) from <type>.lint.json, so
 they need no command-line arguments: //:format runs every formatter as is.
@@ -35,6 +37,7 @@ def platform_tools(names):  # buildifier: disable=unnamed-macro
         native.alias(
             name = name,
             actual = select({":" + p: pattern % p for p in _PLATFORMS}),
+            visibility = ["//visibility:public"],  # TOOLS in //tools/api:defs.bzl
         )
 
 def _rlocationpath(ctx, file):
@@ -78,16 +81,20 @@ _lint_settings = rule(
     },
 )
 
-def linter(name, srcs, check, fix = [], tools = {}):
+def linter(name, srcs, check, fix = [], tools = {}, visibility = ["//:__pkg__"]):
     """Declares the lint test of one file type and, with fix, its formatter.
 
     Args:
       name: the file type, e.g. "python".
-      srcs: the files: a filegroup of @workspace_sources (//tools/sources).
+      srcs: the files: a filegroup of @workspace_sources or of a project's
+        own workspace_sources repository (//tools/api:repositories.bzl).
       check: commands that check the files and fail on a finding.
       fix: commands that fix the files in place; empty if nothing can.
       tools: {placeholder: label} of the tools and config files the commands
-        use as {placeholder}.
+        use as {placeholder} (the template's pinned tools: TOOLS in
+        //tools/api:defs.bzl).
+      visibility: of the test and the formatter; the root package declares
+        them public.
     """
     _lint_settings(
         name = name + ".settings",
@@ -98,9 +105,10 @@ def linter(name, srcs, check, fix = [], tools = {}):
         tools = {label: placeholder for placeholder, label in tools.items()},
     )
     deps = [
-        ":lint",
-        "@rules_python//python/runfiles",
+        Label("//tools/lint:lint"),
+        Label("@rules_python//python/runfiles"),
     ]
+    settings = "_main/%s/%s.settings.lint.json" % (native.package_name(), name)
     for mode in ["check"] + (["fix"] if fix else []):
         main = "%s_%s.py" % (name, mode)
         write_file(
@@ -109,7 +117,7 @@ def linter(name, srcs, check, fix = [], tools = {}):
             content = [
                 "from tools.lint import lint",
                 "",
-                "lint.main(%r, %r)" % ("_main/tools/lint/%s.settings.lint.json" % name, mode),
+                "lint.main(%r, %r)" % (settings, mode),
                 "",
             ],
         )
@@ -120,7 +128,7 @@ def linter(name, srcs, check, fix = [], tools = {}):
             srcs = [main],
             data = [":%s.settings" % name],
             main = main,
-            visibility = ["//:__pkg__"],
+            visibility = visibility,
             deps = deps,
             **kwargs
         )

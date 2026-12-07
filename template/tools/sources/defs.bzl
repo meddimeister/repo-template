@@ -3,7 +3,9 @@
 A lint over every BUILD file cannot be an ordinary target: a package sees
 only its own files. This repository rule copies the workspace's source files
 that checks read into an external repository, one filegroup per kind, as
-@workspace_sources//:<group> (see _groups below; a file may be in several). It watches every directory and file it reads,
+@workspace_sources//:<group> (see _groups below; a file may be in several).
+A project declares its own instance with its own groups in
+project.MODULE.bazel (//tools/api:repositories.bzl). It watches every directory and file it reads,
 so Bazel re-runs it (and the checks) exactly when one of them changes.
 
 It skips .git, the bazel-* symlinks, the paths in .bazelignore, nested
@@ -43,8 +45,6 @@ _EXTENSIONS = {
 
 def _groups(rel, name):
     """The groups of the file at workspace path rel (basename name)."""
-    if name in ("user.bazelrc", ".copier-answers.yml"):
-        return []
     if (name in ("BUILD", "BUILD.bazel", "MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel") or
         name.endswith(".bzl") or name.endswith(".MODULE.bazel")):
         return ["starlark"]
@@ -62,6 +62,16 @@ def _groups(rel, name):
         return ["yaml", "github_actions"]
     return [group]
 
+def _custom_groups(groups, name):
+    """The groups of a file named name: {group: [".ext" or file name]}."""
+    found = []
+    for group, patterns in groups.items():
+        for pattern in patterns:
+            if (pattern.startswith(".") and name.endswith(pattern) and name != pattern) or name == pattern:
+                found.append(group)
+                break
+    return found
+
 def _ignored(rctx, root):
     ignore = root.get_child(".bazelignore")
     if not ignore.exists:
@@ -72,7 +82,8 @@ def _ignored(rctx, root):
 def _workspace_sources_impl(rctx):
     root = rctx.path(Label("@@//:MODULE.bazel")).dirname
     ignored = _ignored(rctx, root)
-    files = {group: [] for group in _GROUPS}
+    custom = rctx.attr.groups
+    files = {group: [] for group in (custom.keys() if custom else _GROUPS)}
     pending = [(root, "")]
 
     # Starlark has no recursion and no while loop: walk with a bounded loop.
@@ -89,7 +100,9 @@ def _workspace_sources_impl(rctx):
                     continue  # a nested workspace
                 pending.append((child, rel + "/"))
                 continue
-            groups = _groups(rel, child.basename)
+            if child.basename in ("user.bazelrc", ".copier-answers.yml"):
+                continue  # personal, or written by copier
+            groups = _custom_groups(custom, child.basename) if custom else _groups(rel, child.basename)
             if groups:
                 rctx.file("tree/%s.txt" % rel, rctx.read(child, watch = "yes"), executable = False)
                 for group in groups:
@@ -103,4 +116,9 @@ def _workspace_sources_impl(rctx):
 workspace_sources = repository_rule(
     implementation = _workspace_sources_impl,
     doc = "Copies the workspace's source files, by kind, for the lints and hermeticity checks.",
+    attrs = {
+        "groups": attr.string_list_dict(
+            doc = "{group: [\".ext\" or file name]}; empty for the template's own groups (_groups).",
+        ),
+    },
 )
