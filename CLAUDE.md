@@ -173,14 +173,17 @@ of making them.
 - **Traceability** with sphinx-needs; links go one way, the reverse is shown
   automatically:
 
-  | Directive   | ID                 | Fields and links                                   |
-  | ----------- | ------------------ | -------------------------------------------------- |
-  | `.. uc::`   | `UC-<n>`           | `:actor:`                                          |
-  | `.. req::`  | `REQ-<area>-<nnn>` | `:satisfies:` UCs, `:rationale:`, `:verification:` |
-  | `.. dec::`  | `DEC-<nnn>`        | `:status:`, `:affects:` REQs or UCs                |
-  | `.. test::` | `TEST-<name>`      | `:verifies:` REQs                                  |
+  | Directive   | ID                  | Fields and links                                   |
+  | ----------- | ------------------- | -------------------------------------------------- |
+  | `.. uc::`   | `UC-<NAME>`         | `:actor:`                                          |
+  | `.. req::`  | `REQ-<AREA>-<NAME>` | `:satisfies:` UCs, `:rationale:`, `:verification:` |
+  | `.. dec::`  | `DEC-<NAME>`        | `:status:`, `:affects:` REQs or UCs                |
+  | `.. test::` | `TEST-<NAME>`       | `:verifies:` REQs                                  |
 
-  IDs are never reused; reference a need with ``:need:`REQ-GEN-001` ``.
+  IDs carry meaning, not numbers: `<NAME>` is a few uppercase words saying
+  what the need is about (`UC-CHECK-CHANGES`, `REQ-CI-ONE-TARGET`,
+  `DEC-LOCAL-CI-FIRST`); `conf.py` enforces the form. IDs are never reused;
+  reference a need with ``:need:`REQ-CI-ONE-TARGET` ``.
   Requirements state *shall/should/may*; decisions follow the ADR form
   (Context, Decision, Alternatives, Consequences; *proposed*, *accepted* or
   *superseded*).

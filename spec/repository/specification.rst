@@ -59,19 +59,25 @@ trace table.
      - ID
      - Fields and links
    * - ``.. uc::``
-     - ``UC-<n>``
+     - ``UC-<NAME>``
      - ``:actor:``
    * - ``.. req::``
-     - ``REQ-<area>-<nnn>``
+     - ``REQ-<AREA>-<NAME>``
      - ``:satisfies:`` use cases, ``:rationale:``, ``:verification:``
    * - ``.. dec::``
-     - ``DEC-<nnn>``
+     - ``DEC-<NAME>``
      - ``:status:``, ``:affects:`` requirements or use cases
    * - ``.. test::``
-     - ``TEST-<name>``
+     - ``TEST-<NAME>``
      - ``:verifies:`` requirements
 
-Reference a need in text with ``:need:`REQ-GEN-001```; list needs with
+IDs carry meaning, not numbers: ``<NAME>`` is a few uppercase words saying
+what the need is about, e.g. ``UC-CHECK-CHANGES``, ``REQ-CI-ONE-TARGET``,
+``DEC-LOCAL-CI-FIRST``, ``TEST-HERMETICITY``. The ID patterns in
+``spec/conf.py`` enforce the form, so the build fails on a numbered ID. IDs
+are never reused.
+
+Reference a need in text with ``:need:`REQ-CI-ONE-TARGET```; list needs with
 ``.. needtable::`` or draw their links with ``.. needflow::``.
 
 Check the trace with ``bazel test //:traceability``. It reads

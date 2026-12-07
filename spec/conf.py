@@ -45,7 +45,7 @@ needs_types = [
         "prefix": "UC-",
         "color": "#E8F0FE",
         "style": "usecase",
-        "id_regex": r"^UC-\d+$",
+        "id_regex": r"^UC-[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$",
     },
     {
         "directive": "req",
@@ -53,7 +53,7 @@ needs_types = [
         "prefix": "REQ-",
         "color": "#FFF4D6",
         "style": "rectangle",
-        "id_regex": r"^REQ-[A-Z]+-\d{3}$",
+        "id_regex": r"^REQ-[A-Z]+-[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$",
     },
     {
         "directive": "dec",
@@ -61,7 +61,7 @@ needs_types = [
         "prefix": "DEC-",
         "color": "#E6F4EA",
         "style": "card",
-        "id_regex": r"^DEC-\d{3}$",
+        "id_regex": r"^DEC-[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$",
     },
     {
         "directive": "test",
@@ -69,7 +69,7 @@ needs_types = [
         "prefix": "TEST-",
         "color": "#F1F3F4",
         "style": "file",
-        "id_regex": r"^TEST-[A-Z0-9-]+$",
+        "id_regex": r"^TEST-[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$",
     },
 ]
 needs_id_required = True

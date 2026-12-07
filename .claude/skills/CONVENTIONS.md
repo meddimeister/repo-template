@@ -12,12 +12,12 @@ onto them.
   (term, then an indented one- or two-sentence definition). Domain terms
   only, no implementation details.
 - **Decisions (ADRs)**: `.. dec::` needs in `spec/chapters/decisions.rst`,
-  `:id: DEC-<nnn>` (next free number, never reused), `:status:` proposed,
+  `:id: DEC-<NAME>` (a few uppercase words saying what was decided, never reused), `:status:` proposed,
   accepted or superseded, `:affects:` the REQs or UCs. Body: **Context**,
   **Decision**, **Alternatives**, **Consequences**. A decision the owner has
   not explicitly accepted is `proposed`.
-- **Use cases and requirements**: `.. uc::` (`UC-<n>`) in `use_cases.rst`,
-  `.. req::` (`REQ-<area>-<nnn>`, `:satisfies:`, `:rationale:`,
+- **Use cases and requirements**: `.. uc::` (`UC-<NAME>`) in `use_cases.rst`,
+  `.. req::` (`REQ-<AREA>-<NAME>`, `:satisfies:`, `:rationale:`,
   `:verification:`) in `requirements.rst`. The vocabulary of tickets, tests
   and code follows the glossary and these IDs.
 - **Tests**: Bazel test targets in the project's packages, public in

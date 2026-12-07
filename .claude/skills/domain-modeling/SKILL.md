@@ -25,7 +25,7 @@ Stress-test domain relationships with specific scenarios. Invent scenarios that 
 
 ### Cross-reference with the spec and code
 
-When the user states how something works, check whether the use cases, requirements and code agree. Surface contradictions: "REQ-ORD-002 says entire orders are cancelled, but you just said partial cancellation is possible. Which is right?"
+When the user states how something works, check whether the use cases, requirements and code agree. Surface contradictions: "REQ-ORD-CANCEL-WHOLE says entire orders are cancelled, but you just said partial cancellation is possible. Which is right?"
 
 ### Update the glossary inline
 
