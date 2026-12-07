@@ -142,40 +142,37 @@ Development environment
 Continuous integration
 ----------------------
 
-.. req:: One workflow, two runners
+.. req:: CI is one Bazel target
    :id: REQ-CI-001
    :satisfies: UC-4
-   :rationale: Local results predict GitHub results; no paid CI is needed.
-   :verification: Test
+   :rationale: Local results predict GitHub results exactly; no paid CI is
+      needed, and every check follows the hermetic build rules.
+   :verification: Test (bazel test //:docs.check checks ci.yml)
 
-   CI shall be defined once in GitHub Actions format and run both on GitHub
-   and locally.
+   CI shall be a single Bazel target, ``bazel test //:ci``, run unchanged
+   locally and on GitHub. It shall pass when every public target builds and
+   every public test passes. The CI workflow shall do nothing besides
+   setting up Bazel and running it.
 
-.. req:: Spec only when changed
+.. req:: Only what changed is rebuilt
    :id: REQ-CI-002
    :satisfies: UC-4
-   :rationale: Faster feedback for changes that do not touch the spec.
-   :verification: Test
-
-   CI shall build the specification only when its inputs changed.
-
-.. req:: Background runs
-   :id: REQ-CI-003
-   :satisfies: UC-4
-   :rationale: Work continues while CI runs.
+   :rationale: Fast feedback for changes that do not touch, for example, the
+      specification.
    :verification: Demonstration
 
-   Local CI shall run in the background and report its status on request.
+   CI shall rebuild and retest only what a change affects, decided by
+   Bazel's dependency graph and cache, not by a hand-kept list of paths.
 
-.. req:: Elected GitHub jobs
+.. req:: Elected GitHub runs
    :id: REQ-CI-004
    :satisfies: UC-4
    :rationale: Local CI costs nothing; GitHub minutes are spent only where
       the owner decides they are worth it.
    :verification: Test
 
-   On GitHub, CI shall run only the jobs the repository owner elected, by
-   default none; locally it shall run all jobs.
+   On GitHub, CI shall run only when the repository owner elected it, by
+   default not at all.
 
 Updates
 -------
@@ -208,7 +205,7 @@ Updates
       is updated)
 
    A repository shall extend the build and CI with its own public targets,
-   module dependencies, Bazel flags, Python packages, CI jobs and
+   module dependencies, Bazel flags, Python packages, CI checks and
    specification inputs without changing a template-owned file. A template
    update shall not change these project-owned files.
 

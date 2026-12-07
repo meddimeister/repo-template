@@ -28,7 +28,7 @@ p_copier --> copier
 trace --> spec : needs.json
 spec --> sphinx
 sphinx --> plantuml
-sphinx --> docs : public targets,\nCI pipeline
+sphinx --> docs : public targets
 sphinx --> py
 copier --> py
 @enduml

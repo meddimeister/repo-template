@@ -7,8 +7,5 @@ __pycache__/
 user.bazelrc
 
 
-# Local CI runs (bazel run //:ci)
-/.ci/
-
 # Claude Code: personal settings (shared skills in .claude/skills/ are versioned)
 .claude/settings.local.json

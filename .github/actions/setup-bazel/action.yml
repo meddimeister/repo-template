@@ -19,13 +19,20 @@ runs:
         sudo=""; [ "$(id -u)" -eq 0 ] || sudo=sudo
         $sudo install -m 0755 "$tmp" /usr/local/bin/bazel
         rm -f "$tmp"
-    - name: Configure shared caches
+    - name: Restore the Bazel caches
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ci
+        key: bazel-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock') }}-${{ github.sha }}
+        restore-keys: |
+          bazel-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock') }}-
+          bazel-${{ runner.os }}-${{ runner.arch }}-
+    - name: Configure the caches
       shell: bash
       run: |
         set -euo pipefail
-        # Downloads and action results are shared between jobs (and, locally,
-        # between runs via a Docker volume); both caches are safe for
-        # concurrent use. Each job keeps its own output base.
+        # Downloads and action results persist between runs (actions/cache
+        # above), so Bazel rebuilds and retests only what changed.
         cache="$HOME/.cache/ci"
         mkdir -p "$cache"
         echo "BAZELISK_HOME=$cache/bazelisk" >> "$GITHUB_ENV"

@@ -1,16 +1,17 @@
-# CI for this repository. Runs locally with act:
-#   bazel run //:ci
+# CI for this repository: one Bazel target. Locally the same command:
+#   bazel test //:ci
 #
-# On GitHub, jobs run only when elected, so nothing is spent by default:
-# * on push and pull request: the jobs listed in the repository variable
-#   CI_JOBS (space-separated job names, or "all"), e.g.
-#     gh variable set CI_JOBS --body "build spec"
-# * by hand ("Run workflow", or gh workflow run ci.yml -f spec=true): the jobs
-#   ticked in the form.
-# The local runner sets CI_JOBS=all.
+# The job only sets up Bazel and runs `bazel test //:ci`; everything CI checks
+# is a Bazel target (bazel test //:docs.check enforces this). Bazel's cache
+# decides what needs rebuilding, so unchanged inputs cost nothing.
 #
-# This file is generic and owned by the copier template; keep project-specific
-# jobs in a separate workflow file.
+# On GitHub the job runs only when elected, so nothing is spent by default:
+# on push and pull request when the repository variable CI_JOBS is "ci" or
+# "all" (gh variable set CI_JOBS --body ci), or by hand ("Run workflow", or
+# gh workflow run ci.yml).
+#
+# This file is owned by the copier template; a project adds checks as public
+# test targets (project.bzl), not here.
 name: CI
 
 on:
@@ -18,112 +19,22 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      build:
-        description: Build and test everything except the specification
-        type: boolean
-        default: true
-      spec:
-        description: Build the specification
-        type: boolean
-        default: true
 
 permissions:
   contents: read
 
 jobs:
-  # Decides what needs to run, based on the files changed since the base
-  # commit (previous push, pull request base, or last local CI success).
-  # Runs when any job that needs it is elected.
-  changes:
-    name: Detect changes
+  ci:
+    name: bazel test //:ci
     if: >-
-      github.event_name == 'workflow_dispatch' && (inputs.build || inputs.spec)
-      || github.event_name != 'workflow_dispatch'
-      && (vars.CI_JOBS == 'all'
-          || contains(format(' {0} ', vars.CI_JOBS), ' build ')
-          || contains(format(' {0} ', vars.CI_JOBS), ' spec '))
-    runs-on: ubuntu-latest
-    outputs:
-      spec: ${{ steps.detect.outputs.spec }}
-    steps:
-      - name: Check out
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - name: Detect changes
-        id: detect
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          # Files that affect the specification build. The project adds its
-          # own patterns (one extended regex per line) in the optional
-          # .github/project-spec-paths.
-          SPEC_PATHS: '^(spec/|tools/(sphinx|plantuml|docs)/|third_party/python/|\.github/workflows/(ci|project)\.yml$|BUILD\.bazel$|project\.(bzl|MODULE\.bazel|bazelrc)$|MODULE\.bazel|\.bazelrc$|\.bazelversion$)'
-        run: |
-          set -euo pipefail
-          if [ -f .github/project-spec-paths ]; then
-            extra="$(grep -vE '^[[:space:]]*(#|$)' .github/project-spec-paths | paste -sd '|' || true)"
-            if [ -n "$extra" ]; then SPEC_PATHS="$SPEC_PATHS|$extra"; fi
-          fi
-          if [ -z "${BASE:-}" ] || ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
-            echo "No usable base commit: running everything."
-            spec=true
-          else
-            # Working tree vs base, plus untracked files: on GitHub the tree is
-            # the pushed commit, locally it includes uncommitted changes.
-            changed="$( { git diff --name-only "$BASE"; git ls-files --others --exclude-standard; } | sort -u)"
-            echo "Changed since ${BASE:0:12}:"
-            echo "${changed:-  (nothing)}" | sed 's/^/  /'
-            if grep -qE "$SPEC_PATHS" <<< "$changed"; then spec=true; else spec=false; fi
-          fi
-          echo "Spec changed: $spec"
-          echo "spec=$spec" >> "$GITHUB_OUTPUT"
-
-  # Everything except the specification.
-  build:
-    name: Build and test
-    needs: changes
-    if: >-
-      github.event_name == 'workflow_dispatch' && inputs.build
-      || github.event_name != 'workflow_dispatch'
-      && (vars.CI_JOBS == 'all' || contains(format(' {0} ', vars.CI_JOBS), ' build '))
+      github.event_name == 'workflow_dispatch'
+      || vars.CI_JOBS == 'all'
+      || contains(format(' {0} ', vars.CI_JOBS), ' ci ')
     runs-on: ubuntu-latest
     steps:
       - name: Check out
         uses: actions/checkout@v5
       - name: Set up Bazel
         uses: ./.github/actions/setup-bazel
-      - name: Build
-        run: bazel build -- //... -//spec/...
-      - name: Test
-        run: bazel test -- //... -//spec/...
-
-  # The specification (HTML, PDF, diagrams), only when spec inputs changed.
-  spec:
-    name: Specification (when affected)
-    needs: changes
-    if: >-
-      needs.changes.outputs.spec == 'true'
-      && (
-        github.event_name == 'workflow_dispatch' && inputs.spec
-        || github.event_name != 'workflow_dispatch'
-        && (vars.CI_JOBS == 'all' || contains(format(' {0} ', vars.CI_JOBS), ' spec '))
-      )
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out
-        uses: actions/checkout@v5
-      - name: Set up Bazel
-        uses: ./.github/actions/setup-bazel
-      - name: Build the specification
-        run: |
-          bazel build //spec/...
-          mkdir -p dist
-          cp -rL bazel-bin/spec/spec dist/html
-          cp -L bazel-bin/spec/*.pdf dist/
-      - name: Upload the specification
-        if: ${{ !env.ACT }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: spec
-          path: dist/
+      - name: CI
+        run: bazel test //:ci

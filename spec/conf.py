@@ -13,7 +13,7 @@ extensions = [
     "plantuml_images",  # //tools/sphinx: diagrams for the PDF build
     "reproducible_pdf",  # //tools/sphinx: fixed PDF timestamp
     "needs_compat",  # //tools/sphinx: sphinx-needs, reproducible and printable
-    "sphinx_extension",  # //tools/docs: .. public-targets::, .. ci-pipeline::
+    "sphinx_extension",  # //tools/docs: .. public-targets::
     "typsphinx",
 ]
 

@@ -56,7 +56,7 @@ Decisions
 
 .. dec:: Local CI first, elected jobs on GitHub
    :id: DEC-003
-   :status: accepted
+   :status: superseded
    :affects: REQ-CI-004
 
    **Context.** CI ran on GitHub on every push and pull request. For private
@@ -176,4 +176,37 @@ Decisions
    **Consequences.** Upstream improvements arrive only when the template is
    updated by hand (diff upstream since the recorded commit). The skills are
    template-owned; a project changes them through the template.
+
+.. dec:: CI is one Bazel target
+   :id: DEC-007
+   :status: accepted
+   :affects: REQ-CI-001, REQ-CI-002, REQ-CI-004
+
+   **Context.** CI was a GitHub Actions workflow with several jobs, each
+   running Bazel commands, run locally with act in Docker by a background
+   runner. Change detection was a hand-kept list of paths (``SPEC_PATHS``)
+   duplicating Bazel's dependency graph, and the workflow, the runner and
+   the pipeline rendering were the least Bazel-like, most complex part of
+   the repository.
+
+   **Decision.** CI is the test suite ``//:ci``: every public target builds,
+   every public test passes. ``ci_suite()`` collects the targets that
+   ``public()`` generated, so new public targets join by themselves. The
+   workflow has one job: check out, set up Bazel (with a persistent cache),
+   ``bazel test //:ci``; ``//:docs.check`` rejects anything else. Locally CI
+   is the same command, in the foreground. The election of GitHub runs from
+   DEC-003 carries over (``CI_JOBS`` is ``ci`` or ``all``); DEC-003 is
+   superseded.
+
+   **Alternatives.** Keep the multi-job workflow and act: runs the workflow
+   file itself locally, but duplicates the dependency graph and needs
+   Docker. A ``//:ci`` target next to the workflow jobs: two truths.
+
+   **Consequences.** act, the background runner, Docker in the dev
+   container, ``SPEC_PATHS``, the generated pipeline and the ``project.yml``
+   and ``project-spec-paths`` extension points are gone; the spec artifact is
+   no longer uploaded (it builds locally). A check that cannot be a hermetic
+   Bazel test is not part of CI. A test counts for CI only when reachable
+   from a public test. Local runs see uncommitted files; a clean-checkout
+   mode is open.
 

@@ -121,7 +121,6 @@ jobs:
       - name: Build and test
         working-directory: ${{ runner.temp }}/example-idea
         run: |
-          bazel build //...
-          bazel test //...
+          bazel test //:ci
       - name: Project extension points survive a template update
         run: tests/extension_points/run.sh "$RUNNER_TEMP/extension-points"

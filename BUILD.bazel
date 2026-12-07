@@ -1,4 +1,5 @@
 load("//:project.bzl", "project_public_targets")
+load("//tools/ci:defs.bzl", "ci_suite")
 load("//tools/docs:defs.bzl", "public")
 
 # Root package: the public targets, and only those.
@@ -41,7 +42,7 @@ public(
     name = "docs.check",
     actual = "//tools/docs:check",
     command = "test",
-    doc = "README.md, CLAUDE.md and the spec show the current public targets and CI pipeline, and call no private target",
+    doc = "README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci`",
 )
 
 public(
@@ -54,17 +55,10 @@ public(
 # --- Tasks ------------------------------------------------------------------------
 
 public(
-    name = "ci",
-    actual = "//tools/ci:local",
-    command = "run",
-    doc = "Runs the CI pipeline locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all`",
-)
-
-public(
     name = "docs",
     actual = "//tools/docs:update",
     command = "run",
-    doc = "Renders the public targets (README.md, CLAUDE.md) and the CI pipeline (README.md)",
+    doc = "Renders the public targets into README.md and CLAUDE.md",
 )
 
 public(
@@ -78,6 +72,21 @@ public(
 # --- The project's public targets (project.bzl) ----------------------------------------
 
 project_public_targets()
+
+# --- CI: every public target above builds, every public test passes -----------
+
+# Collects the public targets declared so far (keep it after them).
+ci_suite(
+    name = "ci.all",
+    extra_builds = ["//spec:diagrams"],
+)
+
+public(
+    name = "ci",
+    actual = ":ci.all",
+    command = "test",
+    doc = "The whole CI, locally and on GitHub: every public target builds, every public test passes",
+)
 
 # --- Inputs of private targets ------------------------------------------------------
 
@@ -102,8 +111,7 @@ filegroup(
     visibility = ["//tools/docs:__pkg__"],
 )
 
-# The GitHub Actions workflows: checked by //:ci.lint, run by //:ci, rendered
-# into the documentation.
+# The GitHub Actions workflows: checked by //:ci.lint and //:docs.check.
 filegroup(
     name = "github_workflows",
     srcs = glob([".github/workflows/*.yml"]),

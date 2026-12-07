@@ -1,126 +1,88 @@
 Continuous integration
 ======================
 
-CI is defined once, in GitHub Actions format, in ``.github/workflows/ci.yml``
-(the template's) and, for the project's own jobs, in the optional
-``.github/workflows/project.yml``. The same files run locally and, for the
-jobs the owner elects, on GitHub.
+CI is one Bazel target:
 
-Pipeline
---------
+.. code-block:: sh
 
-The diagram and the table are generated from ``.github/workflows/ci.yml`` and
-the public targets: each job with its steps, and the public targets its
-Bazel commands run (a wildcard such as ``//...`` stands for every public
-target it covers). ``README.md`` contains the same table. If
-the project has a ``project.yml``, its jobs follow as a second diagram and
-table.
+   bazel test //:ci
 
-.. ci-pipeline::
+It passes when **every public target builds and every public test passes**.
+The same command runs locally and on GitHub; there is nothing else in CI.
 
-Every job runs in a fresh container and installs Bazel through the shared
-``setup-bazel`` action (pinned Bazelisk, shared download and action caches),
-so every check is the same Bazel command a developer runs.
+What ``//:ci`` contains
+-----------------------
 
-* **changes** lists the files changed since the base commit (previous push,
-  pull request base, or last local CI success; locally including uncommitted
-  and untracked files). The specification counts as affected when a changed
-  file matches ``SPEC_PATHS`` in the workflow (``spec/``, ``tools/sphinx/``,
-  ``tools/plantuml/``, ``tools/docs/``, ``third_party/python/``, the
-  workflows, the root ``BUILD.bazel`` and ``project.bzl``, Bazel
-  configuration, plus the project's patterns in ``.github/project-spec-paths``),
-  or when there is no usable base commit (first push, run by hand, ``--all``).
-* **build** builds and tests everything except the specification documents.
-  Bazel finds the tests itself, so a new test target joins the pipeline
-  without a workflow change. The trace is checked here, on every change, not
-  only when the specification changed: code and tests will be traced too.
-* **spec** builds HTML, PDF, standalone diagrams and ``needs.json`` without a
-  single Sphinx or PlantUML warning, and on GitHub uploads HTML and PDF as the
-  ``spec`` artifact.
+``ci_suite()`` (``tools/ci/defs.bzl``) is called in the root ``BUILD.bazel``
+after all public targets, the template's and the project's
+(``project.bzl``). It collects them through their ``public`` tag:
 
-Project workflow
-----------------
+* every public **test** (``public(command = "test")``) runs: today
+  ``//:traceability``, ``//:docs.check``, ``//:ci.lint`` and the project's
+  public tests;
+* every public **build** and **run** target must build: the specification
+  (HTML and PDF), the documentation renderer, copier, and the project's
+  public targets; the standalone diagrams are added explicitly.
 
-The project's own jobs (deployment, end-to-end tests, ...) go into
-``.github/workflows/project.yml``, never into ``ci.yml``, so template updates
-do not touch them. The template does not create the file. ``bazel run //:ci``
-runs it together with ``ci.yml``, the documentation renders it, and the same
-rules apply: every job carries the ``CI_JOBS`` gate and a ``name:``, and calls
-public targets or wildcards only.
+A new public target therefore joins CI without any further change. A test
+counts for CI when it is reachable from a public test: a project declares
+its tests public in ``project.bzl``, e.g. one public test suite per package.
+
+.. uml::
+   :caption: What ``bazel test //:ci`` runs
+   :align: center
+
+   @startuml
+   rectangle "~//:ci" as ci #E8F0FE
+   rectangle "public tests\n(traceability, docs.check,\nci.lint, project tests)" as tests
+   rectangle "public build and run targets\n(spec, spec.pdf, docs, copier,\nproject targets) + diagrams" as builds
+   ci --> tests : run
+   ci --> builds : must build
+   @enduml
+
+Why one target
+--------------
+
+* **One truth.** Local CI and GitHub CI are the same command, so a green
+  ``bazel test //:ci`` before pushing means a green CI.
+* **Bazel decides what changed.** Unchanged inputs come from the cache; only
+  what a change affects is rebuilt and retested. There is no hand-kept list
+  of paths that trigger the specification build.
+* **Hermetic by construction.** Every check is a Bazel target under the
+  ground rules: pinned tools, no host programs, no network inside actions.
+  ``bazel test //:docs.check`` fails if ``.github/workflows/ci.yml`` does
+  anything but check out, set up Bazel and run ``bazel test //:ci``; a check
+  that cannot be a Bazel target does not belong in CI.
+
+On GitHub
+---------
+
+``.github/workflows/ci.yml`` has one job: check out, set up Bazel through the
+shared ``setup-bazel`` action (pinned Bazelisk; the download and action
+caches persist between runs with ``actions/cache``), ``bazel test //:ci``.
+
+Local CI is the default; GitHub runs the job only when it is elected, so a
+new repository spends nothing on GitHub until its owner decides otherwise.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 65
+
+   * - Trigger
+     - Runs
+   * - Push to ``main``, pull request
+     - When the repository variable ``CI_JOBS`` is ``ci`` or ``all``;
+       unset: nothing
+   * - By hand: "Run workflow", or ``gh workflow run ci.yml``
+     - Always
+
+Set the variable in the repository settings (Secrets and variables →
+Actions → Variables) or with ``gh variable set CI_JOBS --body ci``.
 
 Template workflow
 -----------------
 
 ``.github/workflows/template.yml`` comes with the template and is not part of
-the pipeline above. In a repository created with "Use this template" its
-``init`` job renders the template on the first run and commits the result;
-after that it does nothing and may be deleted. In the template repository its
-``test`` job checks that the root is in sync with ``template/`` and that a
-freshly rendered example builds and passes its tests; it runs when
-``CI_JOBS`` lists ``template``, or by hand.
-
-Running on GitHub
------------------
-
-Local CI is the default; GitHub runs a job only when it is elected, so a new
-repository spends nothing on GitHub until its owner decides otherwise.
-
-.. list-table::
-   :header-rows: 1
-   :widths: 30 70
-
-   * - Trigger
-     - Jobs that run
-   * - Push to ``main``, pull request
-     - Those listed in the repository variable ``CI_JOBS``: job names
-       separated by spaces (``build spec``), or ``all``. Unset: none.
-   * - By hand: "Run workflow", or ``gh workflow run ci.yml -f spec=true``
-     - Those ticked in the form
-   * - Local CI
-     - All (the runner sets ``CI_JOBS=all``)
-
-Set the variable in the repository settings (Secrets and variables →
-Actions → Variables) or with ``gh variable set CI_JOBS --body "build"``.
-Every job carries the same condition; ``changes`` runs when a job that needs
-it is elected.
-
-Local CI
---------
-
-``bazel run //:ci`` runs the workflow on the developer's machine
-with `act <https://github.com/nektos/act>`_, at no cost and in the
-background, while work continues.
-
-.. uml:: diagrams/ci_local.puml
-   :caption: A local CI run
-   :align: center
-
-.. list-table::
-   :header-rows: 1
-   :widths: 25 37 38
-
-   * - Aspect
-     - GitHub
-     - Local
-   * - Base commit
-     - previous push or pull request base
-     - last commit that passed local CI, else the merge base with origin
-   * - Code under test
-     - the pushed commit
-     - the working tree, including uncommitted changes
-   * - Job image
-     - GitHub's ``ubuntu-latest``
-     - ``catthehacker/ubuntu:act-24.04``, pinned by digest
-   * - Jobs
-     - those elected (``CI_JOBS`` or by hand)
-     - all
-   * - Caches
-     - per job
-     - Docker volume shared by all runs
-   * - Results
-     - GitHub UI, spec artifact
-     - ``status`` and ``logs`` commands, log files in ``.ci/``
-
-Commands: ``bazel run //:ci -- status``, ``-- logs``, ``-- stop``;
-``-- --foreground`` runs in the terminal, ``-- --all`` ignores change
-detection.
+CI. In a repository created with "Use this template" its ``init`` job renders
+the template on the first run and commits the result; after that it does
+nothing and may be deleted.

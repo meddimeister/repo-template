@@ -20,13 +20,14 @@ onto them.
   `.. req::` (`REQ-<area>-<nnn>`, `:satisfies:`, `:rationale:`,
   `:verification:`) in `requirements.rst`. The vocabulary of tickets, tests
   and code follows the glossary and these IDs.
-- **Tests**: Bazel test targets in the project's packages, run with
-  `bazel test //...`. A test that verifies a requirement gets a `.. test::`
+- **Tests**: Bazel test targets in the project's packages, public in
+  `project.bzl` so `bazel test //:ci` runs them. A test that verifies a requirement gets a `.. test::`
   need (`TEST-<NAME>`, `:verifies:` the REQ IDs) in the spec;
   `bazel test //:traceability` lists requirements still without one.
-- **Checks**: `bazel build //...` and `bazel test //...` must pass;
-  `bazel run //:ci` runs the whole CI pipeline locally before larger pushes.
-  There is no separate lint or typecheck command: they are Bazel tests.
+- **Checks**: `bazel test //:ci` is the whole CI (every public target
+  builds, every public test passes), locally and on GitHub. There is no
+  separate lint or typecheck command: they are Bazel tests, and a new check
+  joins CI by being a public test in `project.bzl`.
 - **Coding standards**: the ground rules in `CLAUDE.md` (hermetic builds,
   generic changes go to the template, public and private targets) and the
   conventions of the "Repository" chapter (`spec/repository/`).

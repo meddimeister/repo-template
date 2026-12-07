@@ -1,5 +1,8 @@
-load("@rules_python//python:py_binary.bzl", "py_binary")
 load("@rules_python//python:py_test.bzl", "py_test")
+
+# The CI target (defs.bzl: ci_suite, public as //:ci) and the workflow lint.
+
+exports_files(["defs.bzl"])
 
 # --- Platform-specific prebuilt binaries (pinned in MODULE.bazel) -------------
 
@@ -29,26 +32,8 @@ _PLATFORMS = [
 ]
 
 alias(
-    name = "act",
-    actual = select({":" + p: "@act_%s//:act" % p for p in _PLATFORMS}),
-)
-
-alias(
     name = "actionlint",
     actual = select({":" + p: "@actionlint_%s//:actionlint" % p for p in _PLATFORMS}),
-)
-
-# --- Local CI ------------------------------------------------------------------
-# Runs .github/workflows/ci.yml with act in Docker, in the background.
-# Public as //:ci
-py_binary(
-    name = "local",
-    srcs = ["local_ci.py"],
-    args = ["--act=$(rlocationpath :act)"],
-    data = [":act"],
-    main = "local_ci.py",
-    visibility = ["//:__pkg__"],
-    deps = ["@rules_python//python/runfiles"],
 )
 
 # --- Workflow lint ----------------------------------------------------------------

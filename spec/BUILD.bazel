@@ -8,7 +8,7 @@ package(default_visibility = ["//:__pkg__"])
 
 # Everything the Sphinx build reads besides conf.py: the documents, the root
 # BUILD.bazel, project.bzl and the workflows, which the Repository chapter
-# renders (.. public-targets::, .. ci-pipeline::), and the project's further
+# renders (.. public-targets::), and the project's further
 # inputs (PROJECT_SPEC_SRCS in project.bzl).
 filegroup(
     name = "spec_srcs",
@@ -67,7 +67,7 @@ plantuml_diagram(
         "repository/diagrams/*.puml",
     ]),
     includes = glob(["diagrams/*.iuml"]),
-    visibility = ["//visibility:private"],
+    visibility = ["//:__pkg__"],  # built by //:ci
 )
 
 # The Repository chapter, whose commands //:docs.check checks.

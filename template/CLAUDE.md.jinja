@@ -45,8 +45,9 @@ fetches and pins itself. Concretely:
 - **CI is one Bazel target.** `bazel test //:ci` is the whole CI, locally
   and on GitHub; the workflow runs nothing else. A check that cannot be a
   hermetic Bazel test does not belong in CI.
-- **Verify.** A change is done when `bazel test //:ci` passes. If a tool cannot be made hermetic, stop and discuss it instead of
-  working around this rule.
+- **Verify.** A change is done when `bazel test //:ci` passes. If a tool
+  cannot be made hermetic, stop and discuss it instead of working around
+  this rule.
 
 ## 2. Generic changes belong in the template
 

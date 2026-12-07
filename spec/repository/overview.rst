@@ -5,13 +5,12 @@ Principles
 ----------
 
 * **Everything is a Bazel target.** Building the spec, running checks and
-  starting the local CI all go through ``bazel build``, ``bazel test`` or
-  ``bazel run``.
+  CI itself (``bazel test //:ci``) go through ``bazel build``,
+  ``bazel test`` or ``bazel run``.
 * **Hermetic builds.** Bazel downloads and pins every tool (Python, Java,
-  PlantUML, Typst, CI tools). The host only needs Bazelisk, and Docker for
-  the local CI.
-* **One environment everywhere.** The dev container, GitHub Actions and the
-  local CI runner use the same pinned tools and the same workflow file.
+  PlantUML, Typst, CI tools). The host only needs Bazelisk.
+* **One environment everywhere.** The dev container and GitHub Actions run
+  the same pinned tools and the same CI command.
 * **Template-driven.** Generic tooling lives in the template and reaches
   every repository through ``copier update``; repositories hold only
   project content.
@@ -49,7 +48,7 @@ Folder structure
    ├── third_party/python/   the template's Python packages (requirements.in + lock file)
    ├── third_party/python_project/  the project's Python packages  (project-owned)
    └── tools/                private targets, one package per tool
-       ├── ci/               local CI runner (act) and workflow lint (actionlint)
+       ├── ci/               the //:ci suite (ci_suite) and workflow lint (actionlint)
        ├── copier/           pinned copier, for template updates
        ├── docs/             public() macro; renders public targets and CI into the docs
        ├── plantuml/         PlantUML rule and binary

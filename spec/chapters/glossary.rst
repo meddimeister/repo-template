@@ -23,4 +23,5 @@ Glossary
       object with a fixed ID that links to others (sphinx-needs).
 
    Local CI
-      The CI workflow run on the developer's machine with act and Docker.
+      ``bazel test //:ci`` on the developer's machine: the same command as CI
+      on GitHub.

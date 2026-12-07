@@ -11,20 +11,19 @@ generated repo has:
   proposed back to this template
 * the spec's "Repository" chapter documents the generated repository itself
   (folder structure, Bazel, dev container, CI, template lifecycle)
-* CI in GitHub Actions format (`.github/workflows/ci.yml`) that runs locally
-  with act: `bazel run //:ci`, in the background; the spec job only
-  runs when spec inputs changed. On GitHub, jobs run only when elected (the
-  `CI_JOBS` repository variable, or by hand), so nothing is spent by default
+* CI is one Bazel target: `bazel test //:ci` builds every public target and
+  runs every public test, locally and on GitHub. On GitHub it runs only when
+  elected (the `CI_JOBS` repository variable, or by hand), so nothing is
+  spent by default
 * projects extend the build and CI only through files of their own
   (`project.bzl` for public targets, `project.MODULE.bazel`, `project.bazelrc`,
-  `third_party/python_project/`, `.github/workflows/project.yml`), which
+  `third_party/python_project/`), which
   template updates never touch
 * AI agents that report at manager level, with skills adapted from Matt
   Pocock's set (`.claude/skills/`: grilling, tickets, TDD, review, ...),
   matched to the spec, Bazel and GitHub
 * dev container with Bazelisk, buildifier, Live Preview, a PDF viewer,
-  Claude Code (persistent sessions and shell history), the GitHub CLI and
-  Docker for the local CI
+  Claude Code (persistent sessions and shell history) and the GitHub CLI
 
 The template lives in [`template/`](template/); [`copier.yml`](copier.yml)
 defines the questions. Everything else at the root is this repository's own
@@ -68,14 +67,14 @@ template's) and `project.bzl` (the project's):
 | `bazel build //:spec` | HTML specification: `bazel-bin/spec/spec/index.html` |
 | `bazel build //:spec.pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
 | `bazel test //:traceability` | Checks the trace (fails on gaps) and lists open ends |
-| `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and CI pipeline, and call no private target |
+| `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci` |
 | `bazel test //:ci.lint` | The GitHub Actions workflows are valid (actionlint) |
-| `bazel run //:ci` | Runs the CI pipeline locally with act, in the background; `-- status`, `-- logs`, `-- stop`, `-- --foreground`, `-- --all` |
-| `bazel run //:docs` | Renders the public targets (README.md, CLAUDE.md) and the CI pipeline (README.md) |
+| `bazel test //:ci` | The whole CI, locally and on GitHub: every public target builds, every public test passes |
+| `bazel run //:docs` | Renders the public targets into README.md and CLAUDE.md |
 | `bazel run //:copier -- update` | Merges template changes into the repository |
 <!-- end generated: public targets -->
 
-`bazel test //...` runs every check at once.
+`bazel test //:ci` is the whole CI; run it before pushing.
 
 The specification in `spec/chapters/` defines how the template behaves; the
 "Repository" chapter (`spec/repository/`) is rendered from the template like
@@ -96,24 +95,16 @@ To change the template:
 
    ```sh
    bazel run //:copier -- copy --vcs-ref HEAD --defaults --data project_name=try-it . /tmp/try-it
-   cd /tmp/try-it && bazel build //... && bazel test //...
+   cd /tmp/try-it && bazel test //:ci
    ```
 
 ## CI
 
-CI runs locally (`bazel run //:ci`); GitHub runs only the jobs listed in the
-`CI_JOBS` repository variable, or started by hand. The pipeline, generated
-from `.github/workflows/ci.yml` (the "Continuous integration" page of the spec
-has it as a diagram):
+`bazel test //:ci` is this repository's CI, as in every generated repo; on
+GitHub it runs when the `CI_JOBS` repository variable is `ci` or `all`, or by
+hand.
 
-<!-- begin generated: CI pipeline (bazel run //:docs; do not edit) -->
-| Job | Runs after | Steps | Public targets |
-| --- | --- | --- | --- |
-| **Detect changes** (`changes`) | - | Check out<br>Detect changes | none |
-| **Build and test** (`build`) | changes | Check out<br>Set up Bazel<br>Build: `bazel build -- //... -//spec/...`<br>Test: `bazel test -- //... -//spec/...` | `//:traceability`, `//:docs.check`, `//:ci.lint` |
-| **Specification (when affected)** (`spec`) | changes | Check out<br>Set up Bazel<br>Build the specification: `bazel build //spec/...`<br>Upload the specification | `//:spec`, `//:spec.pdf` |
-<!-- end generated: CI pipeline -->
-
-In addition, `template.yml` checks that the root is in sync with `template/`
-and that a freshly rendered example builds. On GitHub it runs only when
-`CI_JOBS` lists `template` (or is `all`), or when started by hand.
+In addition, `template.yml` checks that the root is in sync with `template/`,
+that a freshly rendered example passes `bazel test //:ci`, and that the
+project extension points survive a template update. On GitHub it runs only
+when `CI_JOBS` lists `template` (or is `all`), or when started by hand.
