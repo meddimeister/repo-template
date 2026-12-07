@@ -14,7 +14,7 @@ Open questions
      - Open
    * - OQ-2
      - Should GitHub CI cache Bazel downloads between runs?
-     - Resolved: yes, with ``actions/cache`` (:need:`DEC-007`)
+     - Resolved: yes, with ``actions/cache`` (:need:`DEC-ONE-CI-TARGET`)
    * - OQ-3
      - rules_python reserves the pip hub name ``pypi``; rename the hub before
        the next rules_python upgrade.

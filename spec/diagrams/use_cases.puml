@@ -7,21 +7,21 @@ actor "AI assistant" as ai
 actor "Reader" as reader
 
 rectangle "repo-template" {
-  usecase "UC-1\nCreate a repository\non GitHub" as UC1
-  usecase "UC-2\nCreate a repository\nlocally" as UC2
-  usecase "UC-3\nWork on the concept" as UC3
-  usecase "UC-4\nCheck changes with CI" as UC4
-  usecase "UC-5\nUpdate a repository\nfrom the template" as UC5
-  usecase "UC-6\nEvolve the template" as UC6
+  usecase "Create a repository\non GitHub" as create_on_github
+  usecase "Create a repository\nlocally" as create_locally
+  usecase "Work on the concept" as work_on_concept
+  usecase "Check changes with CI" as check_changes
+  usecase "Update a repository\nfrom the template" as update_from_template
+  usecase "Evolve the template" as evolve_template
 }
 
-owner --> UC1
-owner --> UC2
-owner --> UC3
-owner --> UC4
-owner --> UC5
-owner --> UC6
-ai --> UC3
-ai --> UC6
-reader --> UC3
+owner --> create_on_github
+owner --> create_locally
+owner --> work_on_concept
+owner --> check_changes
+owner --> update_from_template
+owner --> evolve_template
+ai --> work_on_concept
+ai --> evolve_template
+reader --> work_on_concept
 @enduml

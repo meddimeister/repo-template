@@ -3,17 +3,19 @@ Requirements
 
 .. note::
    Requirements use the keywords *shall* (mandatory), *should* (recommended)
-   and *may* (optional). Each has a stable ID of the form
-   ``REQ-<area>-<number>`` that is never reused, a statement, a rationale, a
-   verification method (Test, Inspection, Analysis, Demonstration) and the use
-   cases it satisfies. Reference one with ``:need:`REQ-GEN-001```.
+   and *may* (optional). Each has a stable ID
+   ``REQ-<AREA>-<NAME>``: the area and a few uppercase words saying what it
+   requires (e.g. ``REQ-CI-ONE-TARGET``), never reused. Each has a statement,
+   a rationale, a verification method (Test, Inspection, Analysis,
+   Demonstration) and the use cases it satisfies. Reference one with
+   ``:need:`REQ-CI-ONE-TARGET```.
 
 Generation
 ----------
 
 .. req:: Create on GitHub
-   :id: REQ-GEN-001
-   :satisfies: UC-1
+   :id: REQ-GEN-ON-GITHUB
+   :satisfies: UC-CREATE-ON-GITHUB
    :rationale: Starting an idea takes one click.
    :verification: Demonstration
 
@@ -21,8 +23,8 @@ Generation
    automatically, using its name and description as the template answers.
 
 .. req:: Create locally
-   :id: REQ-GEN-002
-   :satisfies: UC-2
+   :id: REQ-GEN-LOCALLY
+   :satisfies: UC-CREATE-LOCALLY
    :rationale: Works without GitHub.
    :verification: Test
 
@@ -30,8 +32,8 @@ Generation
    repository.
 
 .. req:: Works out of the box
-   :id: REQ-GEN-003
-   :satisfies: UC-1, UC-2
+   :id: REQ-GEN-OUT-OF-THE-BOX
+   :satisfies: UC-CREATE-ON-GITHUB, UC-CREATE-LOCALLY
    :rationale: The first commit of an idea is already green.
    :verification: Test (template CI renders and builds an example)
 
@@ -42,8 +44,8 @@ Build
 -----
 
 .. req:: Hermetic builds
-   :id: REQ-BLD-001
-   :satisfies: UC-3
+   :id: REQ-BLD-HERMETIC
+   :satisfies: UC-WORK-ON-CONCEPT
    :rationale: Identical results on every machine and in CI.
    :verification: Inspection, Test (bazel test //:hermeticity)
 
@@ -51,16 +53,16 @@ Build
    nothing is taken from the host.
 
 .. req:: Minimal prerequisites
-   :id: REQ-BLD-002
-   :satisfies: UC-3
+   :id: REQ-BLD-PREREQUISITES
+   :satisfies: UC-WORK-ON-CONCEPT
    :rationale: Nothing to install or keep up to date by hand.
    :verification: Demonstration
 
    Building and running CI shall require only Bazelisk.
 
 .. req:: Public targets in one place
-   :id: REQ-BLD-003
-   :satisfies: UC-3, UC-4
+   :id: REQ-BLD-PUBLIC-TARGETS
+   :satisfies: UC-WORK-ON-CONCEPT, UC-CHECK-CHANGES
    :rationale: One place shows everything a person or CI can call; the
       documentation cannot drift from what actually exists.
    :verification: Test (bazel test //:docs.check)
@@ -73,8 +75,8 @@ Build
    these files.
 
 .. req:: No network in actions
-   :id: REQ-BLD-004
-   :satisfies: UC-3
+   :id: REQ-BLD-NO-NETWORK
+   :satisfies: UC-WORK-ON-CONCEPT
    :rationale: A build that downloads while it runs depends on what the
       network serves at that moment; pinned downloads are fetched once and
       cached.
@@ -84,8 +86,8 @@ Build
    happen only when Bazel fetches external repositories.
 
 .. req:: Reproducible outputs
-   :id: REQ-BLD-005
-   :satisfies: UC-3, UC-4
+   :id: REQ-BLD-REPRODUCIBLE
+   :satisfies: UC-WORK-ON-CONCEPT, UC-CHECK-CHANGES
    :rationale: Identical results everywhere, and Bazel's cache can reuse an
       output and everything built from it only when the same inputs give the
       same bytes.
@@ -95,7 +97,7 @@ Build
 
 .. test:: The build is hermetic
    :id: TEST-HERMETICITY
-   :verifies: REQ-BLD-001, REQ-BLD-004, REQ-BLD-005
+   :verifies: REQ-BLD-HERMETIC, REQ-BLD-NO-NETWORK, REQ-BLD-REPRODUCIBLE
 
    ``bazel test //:hermeticity``, part of ``//:ci``: checks the ``.bazelrc``,
    BUILD, ``.bzl``, ``MODULE`` and lock files against the hermeticity rules,
@@ -108,8 +110,8 @@ Specification
 -------------
 
 .. req:: Specification outputs
-   :id: REQ-SPC-001
-   :satisfies: UC-3
+   :id: REQ-SPC-OUTPUTS
+   :satisfies: UC-WORK-ON-CONCEPT
    :rationale: Concepts are versioned text, readable on screen and paper.
    :verification: Test
 
@@ -117,8 +119,8 @@ Specification
    PlantUML diagrams, built into HTML and PDF.
 
 .. req:: Shared repository documentation
-   :id: REQ-SPC-002
-   :satisfies: UC-3
+   :id: REQ-SPC-REPO-DOCS
+   :satisfies: UC-WORK-ON-CONCEPT
    :rationale: Every repository explains itself without duplicated effort.
    :verification: Inspection
 
@@ -126,8 +128,8 @@ Specification
    repository structure and tooling, maintained in the template.
 
 .. req:: Common structure
-   :id: REQ-SPC-003
-   :satisfies: UC-3
+   :id: REQ-SPC-STRUCTURE
+   :satisfies: UC-WORK-ON-CONCEPT
    :rationale: Every idea is written down the same way, so ideas are easy to
       read, compare and pick up again.
    :verification: Inspection
@@ -138,8 +140,8 @@ Specification
    chapter.
 
 .. req:: Traceability
-   :id: REQ-SPC-004
-   :satisfies: UC-3
+   :id: REQ-SPC-TRACEABILITY
+   :satisfies: UC-WORK-ON-CONCEPT
    :rationale: Links between use cases, requirements, decisions and tests are
       kept by a tool instead of by hand, so they stay correct.
    :verification: Test (bazel test //:traceability)
@@ -152,8 +154,8 @@ Development environment
 -----------------------
 
 .. req:: Dev container
-   :id: REQ-DEV-001
-   :satisfies: UC-3
+   :id: REQ-DEV-CONTAINER
+   :satisfies: UC-WORK-ON-CONCEPT
    :rationale: One environment for everyone.
    :verification: Demonstration
 
@@ -162,8 +164,8 @@ Development environment
    locally and work with Claude Code.
 
 .. req:: Persistent state
-   :id: REQ-DEV-002
-   :satisfies: UC-3
+   :id: REQ-DEV-PERSISTENT-STATE
+   :satisfies: UC-WORK-ON-CONCEPT
    :rationale: Rebuilds are cheap and lose no work.
    :verification: Demonstration
 
@@ -174,8 +176,8 @@ Continuous integration
 ----------------------
 
 .. req:: CI is one Bazel target
-   :id: REQ-CI-001
-   :satisfies: UC-4
+   :id: REQ-CI-ONE-TARGET
+   :satisfies: UC-CHECK-CHANGES
    :rationale: Local results predict GitHub results exactly; no paid CI is
       needed, and every check follows the hermetic build rules.
    :verification: Test (bazel test //:docs.check checks ci.yml)
@@ -186,8 +188,8 @@ Continuous integration
    setting up Bazel and running it.
 
 .. req:: Only what changed is rebuilt
-   :id: REQ-CI-002
-   :satisfies: UC-4
+   :id: REQ-CI-INCREMENTAL
+   :satisfies: UC-CHECK-CHANGES
    :rationale: Fast feedback for changes that do not touch, for example, the
       specification.
    :verification: Demonstration
@@ -196,8 +198,8 @@ Continuous integration
    Bazel's dependency graph and cache, not by a hand-kept list of paths.
 
 .. req:: Elected GitHub runs
-   :id: REQ-CI-004
-   :satisfies: UC-4
+   :id: REQ-CI-ELECTED-RUNS
+   :satisfies: UC-CHECK-CHANGES
    :rationale: Local CI costs nothing; GitHub minutes are spent only where
       the owner decides they are worth it.
    :verification: Test
@@ -206,8 +208,8 @@ Continuous integration
    default not at all.
 
 .. req:: CI before every push
-   :id: REQ-CI-005
-   :satisfies: UC-4
+   :id: REQ-CI-PRE-PUSH
+   :satisfies: UC-CHECK-CHANGES
    :rationale: A broken change is caught locally, at no cost, before it
       reaches GitHub.
    :verification: Demonstration
@@ -216,8 +218,8 @@ Continuous integration
    it fails. The dev container shall activate it.
 
 .. req:: One command for all lints
-   :id: REQ-CI-006
-   :satisfies: UC-4
+   :id: REQ-CI-LINT-FORMAT
+   :satisfies: UC-CHECK-CHANGES
    :rationale: One command answers "is the code clean?", and a project's own
       linter joins it without a template change.
    :verification: Test (bazel test //:lint)
@@ -231,8 +233,8 @@ Updates
 -------
 
 .. req:: Update from the template
-   :id: REQ-UPD-001
-   :satisfies: UC-5
+   :id: REQ-UPD-FROM-TEMPLATE
+   :satisfies: UC-UPDATE-FROM-TEMPLATE
    :rationale: Template improvements reach existing ideas.
    :verification: Test
 
@@ -240,8 +242,8 @@ Updates
    changes, without installing tools.
 
 .. req:: Template uses itself
-   :id: REQ-UPD-002
-   :satisfies: UC-6
+   :id: REQ-UPD-SELF-HOSTED
+   :satisfies: UC-EVOLVE-TEMPLATE
    :rationale: The template gets the same tooling it provides, and its
       tooling is exercised on every change.
    :verification: Test
@@ -250,8 +252,8 @@ Updates
    shall fail when it is out of sync.
 
 .. req:: Project extension points
-   :id: REQ-UPD-003
-   :satisfies: UC-5
+   :id: REQ-UPD-EXTENSION-POINTS
+   :satisfies: UC-UPDATE-FROM-TEMPLATE
    :rationale: Template updates merge without conflicts, and template files
       stay free of project content.
    :verification: Test (a rendered example uses every extension point and
@@ -264,7 +266,7 @@ Updates
 
 .. test:: Extension points survive a template update
    :id: TEST-EXTENSION-POINTS
-   :verifies: REQ-UPD-003
+   :verifies: REQ-UPD-EXTENSION-POINTS
 
    ``tests/extension_points/run.sh``, run by the ``test`` job of
    ``template.yml``: renders an example, uses every extension point
@@ -278,8 +280,8 @@ AI assistance
 -------------
 
 .. req:: Ground rules
-   :id: REQ-AI-001
-   :satisfies: UC-6
+   :id: REQ-AI-GROUND-RULES
+   :satisfies: UC-EVOLVE-TEMPLATE
    :rationale: AI assistants follow the same rules as humans.
    :verification: Inspection
 
@@ -287,8 +289,8 @@ AI assistance
    repository's name, and a place for project-specific notes.
 
 .. req:: Generic changes go to the template
-   :id: REQ-AI-002
-   :satisfies: UC-6
+   :id: REQ-AI-GENERIC-TO-TEMPLATE
+   :satisfies: UC-EVOLVE-TEMPLATE
    :rationale: Improvements are made once and shared.
    :verification: Inspection
 
@@ -296,8 +298,8 @@ AI assistance
    as generic solutions for the template.
 
 .. req:: Human-maintained specification
-   :id: REQ-AI-003
-   :satisfies: UC-3
+   :id: REQ-AI-HUMAN-SPEC
+   :satisfies: UC-WORK-ON-CONCEPT
    :rationale: The specification is where an idea is understood; its meaning
       must come from people.
    :verification: Inspection
@@ -315,8 +317,8 @@ Overview
    :style: table
 
 .. req:: Manager-level communication
-   :id: REQ-AI-004
-   :satisfies: UC-3
+   :id: REQ-AI-MANAGER-LEVEL
+   :satisfies: UC-WORK-ON-CONCEPT
    :rationale: The idea owner steers; details cost attention and tokens.
    :verification: Inspection
 
@@ -326,8 +328,8 @@ Overview
    pointers; the reference belongs in the specification.
 
 .. req:: Shared agent skills
-   :id: REQ-AI-005
-   :satisfies: UC-3, UC-6
+   :id: REQ-AI-SKILLS
+   :satisfies: UC-WORK-ON-CONCEPT, UC-EVOLVE-TEMPLATE
    :rationale: Every idea is shaped, planned, built and reviewed the same
       way, with skills that know the repository's conventions.
    :verification: Test (bazel test //:docs.check checks the skills'
@@ -338,4 +340,16 @@ Overview
    review, adapted to its conventions: the glossary and decisions in the
    specification, tests as Bazel targets traced to requirements, GitHub as
    issue tracker.
+
+.. req:: Spec and code stay consistent
+   :id: REQ-AI-SPEC-CODE-SYNC
+   :satisfies: UC-WORK-ON-CONCEPT
+   :rationale: The specification is only worth reading if it describes what
+      the code does.
+   :verification: Inspection
+
+   When AI agents change code, they shall check the specification against
+   the change and update it, propose the change to the owner, or state that
+   it is unaffected; a hook shall stop an agent that changed code but not
+   the specification until it has done so.
 

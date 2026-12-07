@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests the project extension points (REQ-UPD-003) on a rendered example:
+# Tests the project extension points (REQ-UPD-EXTENSION-POINTS) on a rendered example:
 #
 #   1. render the template into a fresh repository;
 #   2. apply the fixture: a project package with a Python package from

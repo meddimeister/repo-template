@@ -38,5 +38,5 @@ specification (HTML and PDF), dev container, local CI and template updates
 work, and the template repository is an instance of itself.
 
 In progress: the structure of the specification and its traceability with
-sphinx-needs (:need:`DEC-001`, :need:`DEC-002`). Next: linking code and tests
+sphinx-needs (:need:`DEC-CHAPTER-STRUCTURE`, :need:`DEC-SPHINX-NEEDS`). Next: linking code and tests
 to requirements (OQ-5).

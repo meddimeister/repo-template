@@ -22,61 +22,61 @@ Overview
    :caption: Use cases
    :align: center
 
-UC-1: Create a repository on GitHub
------------------------------------
+Create a repository on GitHub
+-----------------------------
 
 .. uc:: Create a repository on GitHub
-   :id: UC-1
+   :id: UC-CREATE-ON-GITHUB
    :actor: Idea owner
 
    The idea owner clicks "Use this template". The new repository is
    initialized with its name and description and is ready to build.
 
-UC-2: Create a repository locally
----------------------------------
+Create a repository locally
+---------------------------
 
 .. uc:: Create a repository locally
-   :id: UC-2
+   :id: UC-CREATE-LOCALLY
    :actor: Idea owner
 
    The idea owner generates a repository with copier from the command line.
 
-UC-3: Work on the concept
--------------------------
+Work on the concept
+-------------------
 
 .. uc:: Work on the concept
-   :id: UC-3
+   :id: UC-WORK-ON-CONCEPT
    :actor: Idea owner, AI assistant, Reader
 
    The idea owner writes the specification in the dev container, with an AI
    assistant correcting language and drawing diagrams, and builds HTML and
    PDF for readers.
 
-UC-4: Check changes with CI
----------------------------
+Check changes with CI
+---------------------
 
 .. uc:: Check changes with CI
-   :id: UC-4
+   :id: UC-CHECK-CHANGES
    :actor: Idea owner
 
    CI runs locally at no cost, as one command and before every push. The
    idea owner elects whether it also runs on GitHub.
 
-UC-5: Update a repository from the template
--------------------------------------------
+Update a repository from the template
+-------------------------------------
 
 .. uc:: Update a repository from the template
-   :id: UC-5
+   :id: UC-UPDATE-FROM-TEMPLATE
    :actor: Idea owner
 
    Improvements to the template are merged into an existing repository,
    keeping its own content.
 
-UC-6: Evolve the template
--------------------------
+Evolve the template
+-------------------
 
 .. uc:: Evolve the template
-   :id: UC-6
+   :id: UC-EVOLVE-TEMPLATE
    :actor: Idea owner, AI assistant
 
    A generic change is noticed in an idea repository, made in the template

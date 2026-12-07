@@ -4,15 +4,17 @@ Decisions
 .. note::
    One entry per design decision, in the order they were made: the context
    that called for it, the decision itself, the alternatives considered and
-   its consequences. Each has a stable ID ``DEC-<number>``, a status
+   its consequences. Each has a stable ID ``DEC-<NAME>``,
+   a few uppercase words saying what was decided (e.g.
+   ``DEC-LOCAL-CI-FIRST``) and never reused, a status
    (*proposed*, *accepted*, *superseded*) and links to the requirements or use
    cases it affects. A superseded decision stays; the new one says which it
    replaces.
 
 .. dec:: Common chapter structure for every idea
-   :id: DEC-001
+   :id: DEC-CHAPTER-STRUCTURE
    :status: accepted
-   :affects: REQ-SPC-003
+   :affects: REQ-SPC-STRUCTURE
 
    **Context.** The specification is where an idea is understood, and it is
    written by people. The first skeleton followed a classic requirements
@@ -33,9 +35,9 @@ Decisions
    ``copier update``.
 
 .. dec:: Traceability with sphinx-needs
-   :id: DEC-002
+   :id: DEC-SPHINX-NEEDS
    :status: accepted
-   :affects: REQ-SPC-004
+   :affects: REQ-SPC-TRACEABILITY
 
    **Context.** Requirements were traced to use cases by a hand-written
    table, which goes stale. Tracing shall eventually cover specification,
@@ -55,9 +57,9 @@ Decisions
    is still open (OQ-5).
 
 .. dec:: Local CI first, elected jobs on GitHub
-   :id: DEC-003
+   :id: DEC-LOCAL-CI-FIRST
    :status: superseded
-   :affects: REQ-CI-004
+   :affects: REQ-CI-ELECTED-RUNS
 
    **Context.** CI ran on GitHub on every push and pull request. For private
    repositories each job costs minutes, billed per started minute, while the
@@ -79,9 +81,9 @@ Decisions
    condition.
 
 .. dec:: Public targets in the root BUILD.bazel, rendered into the docs
-   :id: DEC-004
+   :id: DEC-PUBLIC-TARGETS
    :status: accepted
-   :affects: REQ-BLD-003
+   :affects: REQ-BLD-PUBLIC-TARGETS
 
    **Context.** Commands were spread over packages (``//tools/ci:local``,
    ``//third_party/python:requirements.update``, ``//traceability``) and
@@ -113,9 +115,9 @@ Decisions
    private and no longer part of ``bazel test //...``.
 
 .. dec:: Project extension points in files the template never changes
-   :id: DEC-005
+   :id: DEC-EXTENSION-POINTS
    :status: accepted
-   :affects: REQ-UPD-003, REQ-BLD-003
+   :affects: REQ-UPD-EXTENSION-POINTS, REQ-BLD-PUBLIC-TARGETS
 
    **Context.** A project that needed its own public target, Bazel
    dependency, Bazel flag, Python package or CI job had to edit a
@@ -151,9 +153,9 @@ Decisions
    repository carries an empty ``@project_pypi`` hub until it adds packages.
 
 .. dec:: Agent skills copied into the template and adapted
-   :id: DEC-006
+   :id: DEC-SKILLS-IN-TEMPLATE
    :status: accepted
-   :affects: REQ-AI-005
+   :affects: REQ-AI-SKILLS
 
    **Context.** Matt Pocock's skills give agents a proven workflow (grilling
    an idea, tracer-bullet tickets, TDD, two-axis review). Out of the box
@@ -178,9 +180,9 @@ Decisions
    template-owned; a project changes them through the template.
 
 .. dec:: CI is one Bazel target
-   :id: DEC-007
+   :id: DEC-ONE-CI-TARGET
    :status: accepted
-   :affects: REQ-CI-001, REQ-CI-002, REQ-CI-004
+   :affects: REQ-CI-ONE-TARGET, REQ-CI-INCREMENTAL, REQ-CI-ELECTED-RUNS
 
    **Context.** CI was a GitHub Actions workflow with several jobs, each
    running Bazel commands, run locally with act in Docker by a background
@@ -195,10 +197,10 @@ Decisions
    workflow has one job: check out, set up Bazel (with a persistent cache),
    ``bazel test //:ci``; ``//:docs.check`` rejects anything else. Locally CI
    is the same command, in the foreground. This replaces the rendering of
-   the CI pipeline from :need:`DEC-004` and the ``project.yml`` and
-   ``project-spec-paths`` extension points from :need:`DEC-005`; the rest of
+   the CI pipeline from :need:`DEC-PUBLIC-TARGETS` and the ``project.yml`` and
+   ``project-spec-paths`` extension points from :need:`DEC-EXTENSION-POINTS`; the rest of
    both stays. The election of GitHub runs from
-   DEC-003 carries over (``CI_JOBS`` is ``ci`` or ``all``); DEC-003 is
+   DEC-LOCAL-CI-FIRST carries over (``CI_JOBS`` is ``ci`` or ``all``); DEC-LOCAL-CI-FIRST is
    superseded.
 
    **Alternatives.** Keep the multi-job workflow and act: runs the workflow
