@@ -194,7 +194,10 @@ Decisions
    ``public()`` generated, so new public targets join by themselves. The
    workflow has one job: check out, set up Bazel (with a persistent cache),
    ``bazel test //:ci``; ``//:docs.check`` rejects anything else. Locally CI
-   is the same command, in the foreground. The election of GitHub runs from
+   is the same command, in the foreground. This replaces the rendering of
+   the CI pipeline from :need:`DEC-004` and the ``project.yml`` and
+   ``project-spec-paths`` extension points from :need:`DEC-005`; the rest of
+   both stays. The election of GitHub runs from
    DEC-003 carries over (``CI_JOBS`` is ``ci`` or ``all``); DEC-003 is
    superseded.
 

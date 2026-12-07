@@ -1,9 +1,11 @@
 # One workflow for both roles of this repository:
 #
 # * In the template repository itself it checks that the root (a project
-#   rendered from template/) is in sync with template/, and renders an example
-#   project with another name and builds it. The root's own build and spec are
-#   checked by ci.yml like in every generated repository.
+#   rendered from template/) is in sync with template/, that an example
+#   project with another name passes bazel test //:ci, and that the project
+#   extension points survive a template update. These checks need git,
+#   network and nested Bazel runs, so they are not part of //:ci (OQ-7). The
+#   root's own CI is ci.yml, as in every generated repository.
 # * In a repository created with "Use this template" it renders the copier
 #   template once (repo name + description as answers), replacing the
 #   template sources with the generated project.
@@ -32,6 +34,7 @@ permissions:
 
 jobs:
   detect:
+    name: Detect the repository's role
     if: >-
       github.run_number == 1
       || github.event_name == 'workflow_dispatch'
@@ -60,6 +63,7 @@ jobs:
           echo "Repository role: $role"
 
   init:
+    name: Initialize from the template
     needs: detect
     if: needs.detect.outputs.role == 'fresh'
     runs-on: ubuntu-latest
@@ -72,7 +76,7 @@ jobs:
           REPO_NAME: ${{ github.event.repository.name }}
         run: |
           description="$(gh api "repos/$GITHUB_REPOSITORY" --jq '.description // ""')"
-          # Same copier version as the pinned //tools/copier.
+          # Same copier version as the pinned copier (//:copier).
           copier_version="$(sed -n 's/^copier==\([^ ]*\).*/\1/p' third_party/python/requirements_lock.txt)"
           # Remove the template sources; keep git metadata and workflows
           # (the default token may not modify workflow files).
@@ -92,6 +96,7 @@ jobs:
           git push
 
   test:
+    name: Test the template
     needs: detect
     if: needs.detect.outputs.role == 'template'
     runs-on: ubuntu-latest

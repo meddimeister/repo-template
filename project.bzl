@@ -20,8 +20,7 @@ Example:
 load("//tools/docs:defs.bzl", "public")  # buildifier: disable=load
 
 # Further inputs of the specification (labels), e.g. code shown with
-# literalinclude; spec/BUILD.bazel adds them to the Sphinx build. Also add
-# their paths to .github/project-spec-paths, so CI rebuilds the spec.
+# literalinclude; spec/BUILD.bazel adds them to the Sphinx build.
 PROJECT_SPEC_SRCS = []
 
 def project_public_targets():

@@ -7,7 +7,7 @@ actor "AI assistant" as ai
 rectangle "repo-template" as tmpl #E8F0FE
 collections "Idea repositories" as repos
 node "GitHub" as gh
-node "Local machine\n(dev container, Docker)" as local
+node "Local machine\n(dev container)" as local
 
 owner --> tmpl : evolves
 owner --> repos : works on ideas

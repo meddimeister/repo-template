@@ -56,8 +56,7 @@ Build
    :rationale: Nothing to install or keep up to date by hand.
    :verification: Demonstration
 
-   Building shall require only Bazelisk; running CI locally shall
-   additionally require only Docker.
+   Building and running CI shall require only Bazelisk.
 
 .. req:: Public targets in one place
    :id: REQ-BLD-003
@@ -66,12 +65,12 @@ Build
       documentation cannot drift from what actually exists.
    :verification: Test (bazel test //:docs.check)
 
-   Every target a person or CI calls shall be public: declared in the root
-   ``BUILD.bazel`` and called as ``//:<name>``. All other targets shall be
-   private, in a fixed place. ``README.md``, ``CLAUDE.md`` and the
-   specification shall show the public targets and the CI pipeline as
-   generated from the root ``BUILD.bazel`` and ``ci.yml``, and CI shall call
-   public targets or wildcards only.
+   Every target a person or CI calls shall be public: declared with
+   ``public()`` in the root ``BUILD.bazel`` (the template's) or
+   ``project.bzl`` (the project's) and called as ``//:<name>``. All other
+   targets shall be private, in a fixed place. ``README.md``, ``CLAUDE.md``
+   and the specification shall show the public targets as generated from
+   these files.
 
 Specification
 -------------
