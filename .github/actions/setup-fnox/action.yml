@@ -1,0 +1,26 @@
+name: Set up fnox
+description: >-
+  Installs the pinned fnox, for workflows that need secrets (fnox.toml). Pass
+  the CI key to the steps that use them: env FNOX_AGE_KEY from the secret
+  FNOX_AGE_KEY. Not used by ci.yml: //:ci needs no secrets.
+runs:
+  using: composite
+  steps:
+    - name: Install fnox
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Keep the version in step with .devcontainer/devcontainer.json.
+        v=1.51.0
+        case "$(uname -m)" in
+          x86_64)  arch=x86_64; sha=8035a2284187a7bdeb357128edabf455bbb685145ed3dca6b4f3264f3a4d88fa ;;
+          aarch64) arch=aarch64; sha=a0f772d47161c885ca19ba143b3273ccea2dc9390668fc85a4fd9d708dbd49f9 ;;
+          *) echo "unsupported architecture $(uname -m)"; exit 1 ;;
+        esac
+        tmp="$(mktemp -d)"
+        curl -fsSL -o "$tmp/fnox.tar.gz" "https://github.com/jdx/fnox/releases/download/v$v/fnox-$arch-unknown-linux-musl.tar.gz"
+        echo "$sha  $tmp/fnox.tar.gz" | sha256sum -c -
+        tar -xzf "$tmp/fnox.tar.gz" -C "$tmp" fnox
+        sudo=""; [ "$(id -u)" -eq 0 ] || sudo=sudo
+        $sudo install -m 0755 "$tmp/fnox" /usr/local/bin/fnox
+        rm -rf "$tmp"

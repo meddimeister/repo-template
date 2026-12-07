@@ -29,7 +29,8 @@ Folder structure
 
    .
    ├── .claude/skills/       agent skills, adapted from Matt Pocock's set
-   ├── .claude/settings.json agent hooks: the spec check (.claude/hooks/)
+   ├── .claude/settings.json agent hooks (spec check) and permissions (no direct fnox)
+   ├── .mcp.json             MCP servers for agents: fnox, for secrets
    ├── .copier-answers.yml   template version and answers (copier update)
    ├── .githooks/pre-push    runs bazel test //:ci before every push
    ├── .bazelrc              Bazel flags (hermetic environment, toolchains)
@@ -40,8 +41,9 @@ Folder structure
    ├── project.bzl           the project's public targets          (project-owned)
    ├── project.MODULE.bazel  the project's module dependencies     (project-owned)
    ├── project.bazelrc       the project's Bazel flags             (project-owned)
-   ├── .devcontainer/        dev container definition and feature lock file
-   ├── .github/              CI workflow and the shared setup-bazel action
+   ├── fnox.toml             the project's encrypted secrets       (project-owned)
+   ├── .devcontainer/        dev container definition, feature lock, fnox key setup
+   ├── .github/              CI workflow; setup-bazel and setup-fnox actions
    ├── CLAUDE.md             ground rules for humans and AI assistants
    ├── spec/                 the specification
    │   ├── chapters/         the project's concept            (project-owned)

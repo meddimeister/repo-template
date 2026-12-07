@@ -20,6 +20,9 @@ generated repo has:
   (`project.bzl` for public targets, `project.MODULE.bazel`, `project.bazelrc`,
   `third_party/python_project/`), which
   template updates never touch
+- secrets (access tokens) for the dev container, CI and AI agents in one
+  way: fnox with an encrypted `fnox.toml`; agents use them only through
+  fnox's MCP server
 - AI agents that report at manager level, with skills adapted from Matt
   Pocock's set (`.claude/skills/`: grilling, tickets, TDD, review, ...),
   matched to the spec, Bazel and GitHub

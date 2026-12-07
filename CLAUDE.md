@@ -159,6 +159,7 @@ template updates never change:
 | Bazel flags                 | `project.bazelrc`                                               |
 | Python packages             | `third_party/python_project/` (hub `@project_pypi`)             |
 | CI checks                   | public tests in `project.bzl`; `//:ci` collects them            |
+| secrets (tokens, keys)      | `fnox.toml` (encrypted; see "Secrets")                          |
 
 Template functionality comes only from `//tools/api` (`defs.bzl`:
 `public()`, `linter()`, `plantuml_diagram`, the pinned `TOOLS`;
@@ -211,6 +212,17 @@ and runs that command (`//:docs.check` enforces it). GitHub runs it only when
 the repository variable `CI_JOBS` is `ci` or `all`, or by hand. Locally the
 pre-push hook (`.githooks/pre-push`) runs it before every push.
 
+# Secrets
+
+Credentials reach the dev container, CI and AI agents one way: fnox with the
+encrypted `fnox.toml` (Repository chapter, "Secrets"). People run
+`fnox exec -- <command>` with their key from the `devcontainer-fnox` volume;
+CI workflows use the `setup-fnox` action and the GitHub secret
+`FNOX_AGE_KEY`. **AI agents** use secrets only through the `fnox` MCP server
+(`.mcp.json`; its `exec` tool, limited to the secrets listed under `[mcp]`),
+never the `fnox` command or the key. Secrets never reach Bazel actions;
+`//:ci` needs none. Never print, log or commit a secret value.
+
 # Agent skills
 
 `.claude/skills/` holds skills adapted from Matt Pocock's set (see its
@@ -241,7 +253,7 @@ when they fit: `tdd`, `diagnosing-bugs`, `review`, `prototype`, `research`,
   `style.iuml`) specify the template's behavior; `README.md` documents how to
   use the template; this section.
 - **Project files are written once.** Copier never updates `project.bzl`,
-  `project.MODULE.bazel`, `project.bazelrc` or the project's Python lock in
+  `project.MODULE.bazel`, `project.bazelrc`, `fnox.toml` or the project's Python lock in
   existing repos. Never make a template file depend on something new in
   them (e.g. a new symbol loaded from `project.bzl`); existing repos would
   break. `tests/extension_points/run.sh` checks the update path.
