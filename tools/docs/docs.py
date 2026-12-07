@@ -6,7 +6,8 @@ check (bazel test //:docs.check)
   * every `bazel build|test|run` command shown in README.md, CLAUDE.md, the
     Repository chapter of the spec, the agent skills and the workflows calls
     a public target (//:<name>) or a wildcard (//...), never a private one;
-  * .github/workflows/ci.yml does nothing but check out, set up Bazel and run
+  * .github/workflows/ci.yml runs only when elected (vars.CI_JOBS) and does
+    nothing but check out, set up Bazel and run
     `bazel test //:ci`: everything CI checks is a Bazel target;
   * the project's Starlark files (project.bzl, project.MODULE.bazel, its
     packages) load template code only from //tools/api, the template's
@@ -30,6 +31,8 @@ from tools.sources import tree
 
 BUILD_FILES = ("BUILD.bazel", "project.bzl")
 CI_WORKFLOW = ".github/workflows/ci.yml"
+# Every CI job runs on GitHub only when the owner elects it (repository variable).
+ELECTED = "vars.CI_JOBS"
 CI_COMMAND = "bazel test //:ci"
 # Steps CI may contain besides CI_COMMAND: infrastructure only.
 CI_SETUP = ("actions/checkout@", "./.github/actions/setup-bazel")
@@ -66,6 +69,11 @@ def ci_workflow_errors(path, text):
     """ci.yml may only check out, set up Bazel and run `bazel test //:ci`."""
     errors, ran = [], False
     for job_id, job in (yaml.safe_load(text).get("jobs") or {}).items():
+        if ELECTED not in str(job.get("if", "")):
+            errors.append(
+                f"{path}: job {job_id}: runs without being elected; its `if:` must test `{ELECTED}`"
+                " so CI runs on GitHub only when the owner elects it"
+            )
         for step in job.get("steps") or []:
             uses, run = step.get("uses", ""), (step.get("run") or "").strip()
             if run == CI_COMMAND and not uses:

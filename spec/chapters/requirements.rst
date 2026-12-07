@@ -40,6 +40,13 @@ Generation
    A freshly generated repository shall build and pass its tests without any
    edits.
 
+.. test:: An example renders and passes CI
+   :id: TEST-EXAMPLE-PROJECT
+   :verifies: REQ-GEN-LOCALLY, REQ-GEN-OUT-OF-THE-BOX
+
+   The ``test`` job of ``template.yml``: renders an example repository with
+   ``copier copy`` and runs ``bazel test //:ci`` in it, without any edits.
+
 Build
 -----
 
@@ -150,6 +157,20 @@ Specification
    the build shall fail on a dead link, a malformed ID or a requirement that
    satisfies no use case.
 
+.. test:: The specification builds
+   :id: TEST-SPEC-BUILDS
+   :verifies: REQ-SPC-OUTPUTS
+
+   ``bazel test //:ci`` builds ``//:spec`` (HTML) and ``//:spec.pdf`` with
+   the diagrams; a Sphinx warning fails the build.
+
+.. test:: The trace is complete
+   :id: TEST-TRACEABILITY
+   :verifies: REQ-SPC-TRACEABILITY
+
+   ``bazel test //:traceability`` and the spec build: fail on a dead link, a
+   malformed ID or a requirement that satisfies no use case.
+
 Development environment
 -----------------------
 
@@ -241,6 +262,22 @@ Continuous integration
    ``lint.<type>`` and, where its tools can fix, one public run target
    ``format.<type>``.
 
+.. test:: The documentation and CI match the sources
+   :id: TEST-DOCS-CHECK
+   :verifies: REQ-BLD-PUBLIC-TARGETS, REQ-CI-ONE-TARGET, REQ-CI-ELECTED-RUNS, REQ-AI-SKILLS
+
+   ``bazel test //:docs.check``: the docs and skills show the current public
+   targets and call no private target; every job of ``ci.yml`` runs only when
+   elected (``vars.CI_JOBS``) and does nothing but run ``bazel test //:ci``.
+
+.. test:: Every lint runs in one command
+   :id: TEST-LINT
+   :verifies: REQ-CI-LINT-FORMAT
+
+   ``bazel test //:lint`` runs every ``lint.<type>``; the extension points
+   test (:need:`TEST-EXTENSION-POINTS`) adds a project linter and checks that
+   ``//:lint`` and ``//:format`` pick it up.
+
 Updates
 -------
 
@@ -280,7 +317,7 @@ Updates
 
 .. test:: Extension points survive a template update
    :id: TEST-EXTENSION-POINTS
-   :verifies: REQ-UPD-EXTENSION-POINTS
+   :verifies: REQ-UPD-EXTENSION-POINTS, REQ-UPD-FROM-TEMPLATE
 
    ``tests/extension_points/run.sh``, run by the ``test`` job of
    ``template.yml``: renders an example, uses every extension point
@@ -289,6 +326,13 @@ Updates
    template's copies of the project files. It fails if the template change
    does not arrive, a project file changes, a conflict remains, or the
    example no longer builds and passes its tests.
+
+.. test:: The root is in sync with the template
+   :id: TEST-ROOT-IN-SYNC
+   :verifies: REQ-UPD-SELF-HOSTED
+
+   The ``test`` job of ``template.yml``: updates the root from its own
+   ``template/`` and fails if anything changes.
 
 AI assistance
 -------------
