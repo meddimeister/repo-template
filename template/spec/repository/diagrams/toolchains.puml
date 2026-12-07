@@ -6,9 +6,9 @@ file ".bazelrc" as rc
 component "rules_python" as rp
 component "rules_java" as rj
 component "http_jar / http_archive" as http
-rectangle "Python 3.13" as py
+rectangle "Python 3.15" as py
 rectangle "@tools_pypi wheels\n(Sphinx, Typst, ...)" as pypi
-rectangle "JDK 21" as jdk
+rectangle "JDK 25" as jdk
 rectangle "PlantUML jar" as puml
 rectangle "actionlint, buildifier" as citools
 file "requirements_lock.txt" as lock

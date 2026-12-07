@@ -17,7 +17,7 @@ Toolchains
 
    * - Tool
      - Source and pinning
-   * - Python 3.13
+   * - Python 3.15
      - rules_python's hermetic interpreter (``MODULE.bazel``)
    * - Sphinx, sphinx-needs, themes, Typst, copier
      - Python wheels, hash-pinned in ``third_party/python/requirements_lock.txt``
@@ -28,7 +28,7 @@ Toolchains
    * - The project's Python packages
      - Wheels, hash-pinned in ``third_party/python_project/requirements_lock.txt``
        (hub ``@project_pypi``)
-   * - JDK 21
+   * - JDK 25
      - rules_java remote JDK (``.bazelrc``)
    * - PlantUML
      - Maven Central jar, ``sha256``-pinned (``MODULE.bazel``)
