@@ -336,9 +336,10 @@ Overview
    :rationale: The idea owner steers; details cost attention and tokens.
    :verification: Inspection
 
-   AI agents shall report to the owner concisely and at a medium to high
-   level, ask only for decisions (each with a recommendation), and give
-   details only on request. ``CLAUDE.md`` shall hold ground rules and
+   AI agents shall report to the owner short and outcome first: what is now
+   true, then only the decisions (each with a recommendation) and blockers
+   that need the owner, in about 100 words. They shall give details only on
+   request. ``CLAUDE.md`` shall hold ground rules and
    pointers; the reference belongs in the specification.
 
 .. req:: Shared agent skills
