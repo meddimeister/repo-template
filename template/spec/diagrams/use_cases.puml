@@ -5,8 +5,8 @@ left to right direction
 actor "Actor" as actor
 
 rectangle "System" {
-  usecase "UC-1\n<name>" as UC1
+  usecase "<name>" as example
 }
 
-actor --> UC1
+actor --> example
 @enduml
