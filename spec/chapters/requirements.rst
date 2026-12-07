@@ -109,7 +109,8 @@ Build
    ``bazel test //:hermeticity``, part of ``//:ci``: checks the ``.bazelrc``,
    BUILD, ``.bzl``, ``MODULE`` and lock files against the hermeticity rules,
    checks that no action of ``//:ci`` runs the host shell or leaves the
-   sandbox, that a test in the sandbox has no network, and that every public
+   sandbox, that a test in the sandbox has no network and sees empty host
+   configuration and data folders, and that every public
    build output, built a second time in its own output directory, is
    byte-identical.
 
