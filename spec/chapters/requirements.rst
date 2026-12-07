@@ -222,8 +222,10 @@ Continuous integration
       linter joins it without a template change.
    :verification: Test (bazel test //:lint)
 
-   ``bazel test //:lint`` shall run every lint; each linter shall be a public
-   test named ``lint.<linter>``.
+   ``bazel test //:lint`` shall run every lint and ``bazel run //:format``
+   every formatter; each file type shall have one public test
+   ``lint.<type>`` and, where its tools can fix, one public run target
+   ``format.<type>``.
 
 Updates
 -------
