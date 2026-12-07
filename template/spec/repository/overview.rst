@@ -29,6 +29,7 @@ Folder structure
 
    .
    ├── .claude/skills/       agent skills, adapted from Matt Pocock's set
+   ├── .claude/settings.json agent hooks: the spec check (.claude/hooks/)
    ├── .copier-answers.yml   template version and answers (copier update)
    ├── .githooks/pre-push    runs bazel test //:ci before every push
    ├── .bazelrc              Bazel flags (hermetic environment, toolchains)
