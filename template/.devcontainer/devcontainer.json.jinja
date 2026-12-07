@@ -9,8 +9,18 @@
     },
     // Fonts for PlantUML: the Bazel-managed JDK measures diagram text with
     // the system's fontconfig, which the slim base image does not ship.
+    // age-keygen creates the personal fnox key (.devcontainer/secrets-setup.sh).
     "ghcr.io/devcontainers-extra/features/apt-packages:1": {
-      "packages": "fontconfig,fonts-dejavu-core"
+      "packages": "fontconfig,fonts-dejavu-core,age"
+    },
+    // fnox: secrets for the dev container, CI and AI agents (fnox.toml). There
+    // is no fnox feature; gh-release installs the pinned release binary. Keep
+    // the version in step with .github/actions/setup-fnox.
+    "ghcr.io/devcontainers-extra/features/gh-release:1": {
+      "repo": "jdx/fnox",
+      "binaryNames": "fnox",
+      "version": "1.51.0",
+      "assetRegex": "^fnox-[^-]+-unknown-linux-musl\\.tar\\.gz$"
     },
     // Claude Code CLI + VS Code extension (needs Node). Node is pinned: the
     // default "lts" floats to each new release, and nvm falls back to
@@ -33,19 +43,24 @@
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
     // gh login on a volume shared by all repositories' containers: log in once.
-    "GH_CONFIG_DIR": "/home/vscode/.gh"
+    "GH_CONFIG_DIR": "/home/vscode/.gh",
+    // The personal fnox key, on a volume shared by all repositories' containers.
+    "FNOX_AGE_KEY_FILE": "/home/vscode/.config/fnox/age.txt"
   },
   // Volumes survive container rebuilds: ~/.cache (Bazel + Bazelisk downloads
-  // and build cache), Claude Code's state and the gh login. Docker creates volume roots as
-  // root, so hand them to the vscode user before anything else runs.
+  // and build cache), Claude Code's state, the gh login and the personal fnox key.
+  // Docker creates volume roots (and missing parents) as root, so hand them to
+  // the vscode user before anything else runs.
   "mounts": [
     "source={{ project_name }}-cache,target=/home/vscode/.cache,type=volume",
     "source={{ project_name }}-claude-${devcontainerId},target=/home/vscode/.claude,type=volume",
-    "source=devcontainer-gh-config,target=/home/vscode/.gh,type=volume"
+    "source=devcontainer-gh-config,target=/home/vscode/.gh,type=volume",
+    "source=devcontainer-fnox,target=/home/vscode/.config/fnox,type=volume"
   ],
-  "onCreateCommand": "sudo chown vscode:vscode /home/vscode/.cache /home/vscode/.claude /home/vscode/.gh",
-  // Versioned git hooks: pre-push runs bazel test //:ci.
-  "postCreateCommand": "git config core.hooksPath .githooks",
+  "onCreateCommand": "sudo chown vscode:vscode /home/vscode/.cache /home/vscode/.claude /home/vscode/.gh /home/vscode/.config /home/vscode/.config/fnox",
+  // Versioned git hooks (pre-push runs bazel test //:ci) and the one-time
+  // setup of the personal fnox key.
+  "postCreateCommand": "git config core.hooksPath .githooks && .devcontainer/secrets-setup.sh",
   "customizations": {
     "vscode": {
       "extensions": [

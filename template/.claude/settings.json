@@ -1,4 +1,10 @@
 {
+  "permissions": {
+    "deny": [
+      "Bash(fnox:*)",
+      "Read(~/.config/fnox/**)"
+    ]
+  },
   "hooks": {
     "Stop": [
       {

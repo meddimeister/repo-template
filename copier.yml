@@ -13,6 +13,7 @@ _skip_if_exists:
   - project.bazelrc
   - third_party/python_project/requirements.in
   - third_party/python_project/requirements_lock.txt
+  - fnox.toml
 
 project_name:
   type: str

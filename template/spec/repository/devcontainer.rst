@@ -46,6 +46,9 @@ Rebuilding the container keeps everything that lives on Docker volumes:
    * - ``~/.gh``
      - GitHub CLI login (``GH_CONFIG_DIR``), shared by the containers of all
        repositories: ``gh auth login`` once
+   * - ``~/.config/fnox``
+     - The personal fnox key (``FNOX_AGE_KEY_FILE``), shared by the containers
+       of all repositories: created once (see :doc:`secrets`)
    * - shell history
      - bash/zsh/fish history
 

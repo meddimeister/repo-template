@@ -1,0 +1,29 @@
+# Secrets for the dev container, CI and AI agents, managed with fnox
+# (https://fnox.jdx.dev). See the "Secrets" page of the Repository chapter.
+#
+# This file belongs to the project: the template creates it once and never
+# changes it again. Values are encrypted with age; whoever holds a key listed
+# in recipients can decrypt them:
+#   - each person: the personal key on the devcontainer-fnox volume
+#     (.devcontainer/secrets-setup.sh prints its public key);
+#   - CI: a key of its own, stored as the GitHub secret FNOX_AGE_KEY.
+# After changing recipients, run `fnox reencrypt -p age`.
+#
+#   fnox set NAME              store a secret (prompts, hidden input)
+#   fnox exec -- <command>     run a command with the secrets in its environment
+#
+# Secrets never reach Bazel actions: builds and //:ci stay hermetic.
+default_provider = "age"
+
+[providers.age]
+type = "age"
+recipients = []
+
+# AI agents use secrets only through fnox's MCP server (.mcp.json): its exec
+# tool runs a command with the secrets and replaces their values in the
+# output. List the secrets agents may use; none by default.
+[mcp]
+tools = ["exec"]
+secrets = []
+
+[secrets]

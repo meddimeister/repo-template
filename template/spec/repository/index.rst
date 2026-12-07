@@ -15,5 +15,6 @@ Repository
    build
    devcontainer
    ci
+   secrets
    agents
    template
