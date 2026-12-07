@@ -4,36 +4,69 @@ module(
 )
 
 bazel_dep(name = "bazel_skylib", version = "1.8.2")
+bazel_dep(name = "buildifier_prebuilt", version = "10.2.0")
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "rules_java", version = "9.9.0")
 bazel_dep(name = "rules_python", version = "2.5.2")
 
 # --- Python ------------------------------------------------------------------
 # Hermetic interpreter, downloaded and pinned by rules_python.
+_PYTHON_VERSION = "3.13"
+
 python = use_extension("@rules_python//python/extensions:python.bzl", "python")
 python.toolchain(
     is_default = True,
-    python_version = "3.13",
+    python_version = _PYTHON_VERSION,
 )
 
-# Sphinx and extensions, pinned with hashes in requirements_lock.txt.
-# Regenerate with the private target //third_party/python:requirements.update.
+# Python packages, pinned with hashes in requirements_lock.txt and fetched by
+# Bazel's downloader. download_only: prebuilt wheels only. Building an sdist
+# would run pip and the package's build backend at fetch time, with build
+# dependencies taken unpinned from PyPI. A package without wheels is pinned
+# as an archive instead (see sphinxcontrib-plantuml below).
 pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+
+# Sphinx and extensions, copier. Re-pin with the private target
+# //third_party/python:requirements.update.
 pip.parse(
-    hub_name = "pypi",
-    python_version = "3.13",
+    download_only = True,
+    hub_name = "tools_pypi",
+    python_version = _PYTHON_VERSION,
     requirements_lock = "//third_party/python:requirements_lock.txt",
 )
-use_repo(pip, "pypi")
+use_repo(pip, "tools_pypi")
 
 # The project's own Python packages (third_party/python_project/, owned by
 # the project): deps = ["@project_pypi//<name>"].
 pip.parse(
+    download_only = True,
     hub_name = "project_pypi",
-    python_version = "3.13",
+    python_version = _PYTHON_VERSION,
     requirements_lock = "//third_party/python_project:requirements_lock.txt",
 )
 use_repo(pip, "project_pypi")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+# sphinxcontrib-plantuml is published as an sdist only: one pure-Python
+# module, used as is.
+http_archive(
+    name = "sphinxcontrib_plantuml",
+    build_file_content = """
+load("@rules_python//python:py_library.bzl", "py_library")
+
+py_library(
+    name = "sphinxcontrib_plantuml",
+    srcs = ["sphinxcontrib/plantuml.py"],
+    imports = ["."],
+    visibility = ["//visibility:public"],
+    deps = ["@tools_pypi//sphinx"],
+)
+""",
+    integrity = "sha256-/XR1L46gcOZBw/ikAvzPodSkBW4JZ7VgM9KnYoLZ+VY=",
+    strip_prefix = "sphinxcontrib_plantuml-0.31",
+    urls = ["https://files.pythonhosted.org/packages/08/8f/f26dd61b92176c4cba6b7898ca2875e7dfc29263d8e1b3b63d6acf81434f/sphinxcontrib_plantuml-0.31.tar.gz"],
+)
 
 # --- Java / PlantUML -----------------------------------------------------------
 # PlantUML runs on the hermetic remote JDK from rules_java (see .bazelrc).
@@ -45,11 +78,18 @@ http_jar(
     urls = ["https://repo1.maven.org/maven2/net/sourceforge/plantuml/plantuml/1.2026.10/plantuml-1.2026.10.jar"],
 )
 
-# --- CI tools ------------------------------------------------------------------
-# actionlint checks the workflows (bazel test //:ci.lint).
-# Prebuilt release binaries per platform, pinned to the published checksums.
-http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+# --- Checks --------------------------------------------------------------------
+# The repository's own BUILD, .bzl, MODULE, .bazelrc and lock files, for the
+# lints and hermeticity checks (re-read whenever one of them changes).
+workspace_sources = use_repo_rule("//tools/sources:defs.bzl", "workspace_sources")
 
+workspace_sources(name = "workspace_sources")
+
+# buildifier (bazel test //:lint.buildifier, bazel run //:format) comes with
+# the buildifier_prebuilt module above.
+
+# actionlint checks the workflows (bazel test //:lint.actionlint).
+# Prebuilt release binaries per platform, pinned to the published checksums.
 _ACTIONLINT_VERSION = "1.7.12"
 
 [

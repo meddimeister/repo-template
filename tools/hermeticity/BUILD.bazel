@@ -1,0 +1,110 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_test.bzl", "py_test")
+load(":defs.bzl", "hermeticity_report", "reproducibility_report")
+
+# Ground rule 1 as tests: the build is hermetic, has no network and gives the
+# same outputs every time. Public as //:hermeticity (the suite at the end).
+
+bzl_library(
+    name = "defs",
+    srcs = ["defs.bzl"],
+)
+
+# --- The sources: .bazelrc, BUILD, .bzl, MODULE files and Python locks ----------
+
+py_test(
+    name = "sources",
+    size = "small",
+    srcs = ["sources_check.py"],
+    args = [
+        "--starlark",
+        "$(rlocationpaths @workspace_sources//:starlark)",
+        "--bazelrc",
+        "$(rlocationpaths @workspace_sources//:bazelrc)",
+        "--python-locks",
+        "$(rlocationpaths @workspace_sources//:python_locks)",
+    ],
+    data = [
+        "@workspace_sources//:bazelrc",
+        "@workspace_sources//:python_locks",
+        "@workspace_sources//:starlark",
+    ],
+    main = "sources_check.py",
+    deps = ["//tools/sources:tree"],
+)
+
+# --- The actions: everything //:ci builds and tests ------------------------------
+
+hermeticity_report(
+    name = "actions_report",
+    testonly = True,
+    targets = ["//:ci.graph"],
+)
+
+py_test(
+    name = "actions",
+    size = "small",
+    srcs = ["check_report.py"],
+    args = [
+        "'Actions of //:ci'",
+        "$(rlocationpath :actions_report)",
+    ],
+    data = [":actions_report"],
+    main = "check_report.py",
+    deps = ["@rules_python//python/runfiles"],
+)
+
+# --- The network: tests (and so actions) run without it --------------------------
+
+py_test(
+    name = "network",
+    size = "small",
+    srcs = ["network_test.py"],
+    main = "network_test.py",
+)
+
+# --- Reproducibility: every public build output, built twice, is identical -------
+
+# Set only by the second build (defs.bzl): gives it its own output directory.
+bool_flag(
+    name = "rebuild",
+    build_setting_default = False,
+)
+
+py_binary(
+    name = "compare",
+    srcs = ["compare.py"],
+    main = "compare.py",
+)
+
+reproducibility_report(
+    name = "outputs_report",
+    targets = ["//:ci.outputs"],
+)
+
+py_test(
+    name = "reproducible",
+    size = "small",
+    srcs = ["check_report.py"],
+    args = [
+        "'Outputs of the public build targets'",
+        "$(rlocationpath :outputs_report)",
+    ],
+    data = [":outputs_report"],
+    main = "check_report.py",
+    deps = ["@rules_python//python/runfiles"],
+)
+
+# Public as //:hermeticity
+test_suite(
+    name = "hermeticity",
+    tests = [
+        ":actions",
+        ":network",
+        ":reproducible",
+        ":sources",
+    ],
+    visibility = ["//:__pkg__"],
+)

@@ -7,7 +7,7 @@ rectangle "Dev container" as dc {
   component "Claude Code" as claude
 }
 rectangle "Bazel" as bazel #E8F0FE
-rectangle "Pinned tools\n(Python, JDK, PlantUML,\nTypst, actionlint)" as tools
+rectangle "Pinned tools\n(Python, JDK, PlantUML,\nTypst, actionlint,\nbuildifier)" as tools
 rectangle "Outputs\n(HTML, PDF, SVG)" as out
 rectangle "~//:ci\n(every public target builds,\nevery public test passes)" as ci
 node "GitHub Actions" as gh

@@ -26,24 +26,26 @@ Every build and test runs through Bazel and depends only on inputs that Bazel
 fetches and pins itself. Concretely:
 
 - **No host tools.** Actions never rely on programs from the host `PATH`
-  (no `use_default_shell_env`, no `--action_env` passthrough). Every tool is a
+  (no `run_shell`, `genrule` or `sh_*`, no `use_default_shell_env`, no
+  `--action_env` passthrough). Every tool is a
   Bazel target: pinned Python packages in `third_party/python/`, the
   rules_java remote JDK, jars and archives via `http_*` rules with a `sha256`.
 - **Everything pinned.** New dependencies get an exact version and an
   integrity hash (Bazel module versions in `MODULE.bazel`, Python packages via
-  the lock file in `third_party/python/`, downloads with
-  `sha256`). Never "latest".
+  the lock file in `third_party/python/`, prebuilt wheels only, downloads
+  with `sha256`). Never "latest".
 - **No network inside actions.** Downloads happen in repository rules or
   module extensions, never at build time (e.g. no tool fetching its own
-  packages).
+  packages); the sandbox blocks the network.
 - **Reproducible outputs.** No timestamps, absolute paths or random values in
-  outputs; pin them (see `tools/sphinx/reproducible_pdf.py`).
+  outputs; pin them (see `tools/sphinx/reproducible_pdf.py`). Only then can
+  Bazel's cache reuse what is built from them.
 - **CI is one Bazel target.** `bazel test //:ci` is the whole CI, locally
   and on GitHub; the workflow runs nothing else. A check that cannot be a
   hermetic Bazel test does not belong in CI.
-- **Verify.** A change is done when `bazel test //:ci` passes. If a tool
-  cannot be made hermetic, stop and discuss it instead of working around
-  this rule.
+- **Verify.** A change is done when `bazel test //:ci` passes;
+  `bazel test //:hermeticity` checks this rule. If a tool cannot be made
+  hermetic, stop and discuss it instead of working around this rule.
 
 ## 2. Generic changes belong in the template
 
@@ -59,7 +61,8 @@ specific to this project, for example:
 - spec tooling and layout: `spec/conf.py` settings, `spec/_typst/`, diagram
   styles, the chapter skeleton
 - the dev container
-- CI: `.github/` and `tools/ci/`
+- CI and checks: `.github/`, `tools/public/`, `tools/lint/`,
+  `tools/hermeticity/`
 - the "Repository" chapter of the spec: `spec/repository/`
 - the agent skills: `.claude/skills/`
 - this file
@@ -100,9 +103,13 @@ that calls a private target. After adding a public target, run
 | `bazel build //:spec.pdf` | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf` |
 | `bazel test //:traceability` | Checks the trace (fails on gaps) and lists open ends |
 | `bazel test //:docs.check` | README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci` |
-| `bazel test //:ci.lint` | The GitHub Actions workflows are valid (actionlint) |
+| `bazel test //:hermeticity` | The build is hermetic: no host tools or environment in actions, no network, pinned downloads, reproducible outputs |
+| `bazel test //:lint.actionlint` | The GitHub Actions workflows are valid (actionlint) |
+| `bazel test //:lint.buildifier` | Every BUILD, .bzl and MODULE file is formatted and free of lint warnings (buildifier) |
+| `bazel test //:lint` | Every lint: each public test `lint.<linter>` |
 | `bazel test //:ci` | The whole CI, locally and on GitHub: every public target builds, every public test passes |
 | `bazel run //:docs` | Renders the public targets into README.md and CLAUDE.md |
+| `bazel run //:format` | Formats every BUILD, .bzl and MODULE file and fixes lint warnings where possible (buildifier) |
 | `bazel run //:copier -- update` | Merges template changes into the repository |
 <!-- end generated: public targets -->
 
@@ -155,9 +162,11 @@ of making them.
 # Continuous integration
 
 `bazel test //:ci` is the whole CI: every public target builds, every public
-test passes (`ci_suite()` in `tools/ci/defs.bzl` collects them). A new public
-target joins CI by itself; a project's tests count once they are reachable
-from a public test. `.github/workflows/ci.yml` only checks out, sets up Bazel
+test passes (`public_suites()` in `tools/public/defs.bzl` collects them). A
+new public target joins CI by itself; a project's tests count once they are
+reachable from a public test. `bazel test //:lint` runs every linter: each
+public test named `lint.<linter>`, the project's too; `bazel run //:format`
+fixes the BUILD and .bzl files. `.github/workflows/ci.yml` only checks out, sets up Bazel
 and runs that command (`//:docs.check` enforces it). GitHub runs it only when
 the repository variable `CI_JOBS` is `ci` or `all`, or by hand. Locally the
 pre-push hook (`.githooks/pre-push`) runs it before every push.

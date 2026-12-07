@@ -13,27 +13,21 @@ def _plantuml_diagram_impl(ctx):
         name = src.basename[:-len("." + src.extension)]
         out = ctx.actions.declare_file("%s/%s.%s" % (ctx.label.name, name, ctx.attr.format))
         outs.append(out)
-        ctx.actions.run_shell(
-            inputs = [src] + ctx.files.includes,
+        args = ctx.actions.args()
+        args.add("--plantuml", ctx.executable._plantuml)
+        args.add("--src", src)
+        args.add("--out", out)
+        args.add("--")
+        args.add_all(PLANTUML_FLAGS)
+        args.add("-t" + ctx.attr.format)
+        ctx.actions.run(
+            executable = ctx.executable._render,
+            arguments = [args],
+            inputs = depset([src], transitive = [depset(ctx.files.includes)]),
             outputs = [out],
             tools = [ctx.attr._plantuml[DefaultInfo].files_to_run],
-            command = """
-set -euo pipefail
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-export HOME="$work"
-# Render into a scratch dir so !include paths stay relative to the diagram.
-"{plantuml}" {flags} -t{fmt} -o "$work/out" "{src}"
-mv "$work"/out/*.{fmt} "{out}"
-""".format(
-                plantuml = ctx.executable._plantuml.path,
-                flags = " ".join(PLANTUML_FLAGS),
-                fmt = ctx.attr.format,
-                src = src.path,
-                out = out.path,
-            ),
             mnemonic = "PlantUML",
-            progress_message = "Rendering %s" % src.short_path,
+            progress_message = "Rendering %{input}",
         )
     return [DefaultInfo(files = depset(outs))]
 
@@ -49,6 +43,11 @@ plantuml_diagram = rule(
         "format": attr.string(default = "svg", values = ["svg", "png"]),
         "_plantuml": attr.label(
             default = "//tools/plantuml",
+            executable = True,
+            cfg = "exec",
+        ),
+        "_render": attr.label(
+            default = "//tools/plantuml:render",
             executable = True,
             cfg = "exec",
         ),

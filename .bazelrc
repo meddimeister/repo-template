@@ -1,5 +1,8 @@
-# Fully hermetic: actions must not depend on tools from the host PATH.
+# Hermetic actions (ground rule 1; bazel test //:hermeticity checks this file):
+# a fixed PATH instead of the host's, no host environment, and no network.
+# Downloads happen only in repository rules, never in actions.
 common --incompatible_strict_action_env
+common --sandbox_default_allow_network=false
 
 # Opt in to upcoming rules_python behaviour (no implicit __init__.py files).
 common --incompatible_default_to_explicit_init_py
@@ -16,6 +19,9 @@ common --java_language_version=21
 common --tool_java_language_version=21
 
 build --verbose_failures
+
+# Show a failing test's log (on CI the log files are gone after the run).
+test --test_output=errors
 
 # The project's own flags (a file the template never changes).
 try-import %workspace%/project.bazelrc

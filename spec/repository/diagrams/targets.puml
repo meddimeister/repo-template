@@ -5,7 +5,8 @@ package "Public targets (root BUILD.bazel)" {
   rectangle "~//:spec   ~//:spec.pdf" as p_spec #E8F0FE
   rectangle "~//:traceability" as p_trace #E8F0FE
   rectangle "~//:docs   ~//:docs.check" as p_docs #E8F0FE
-  rectangle "~//:ci   ~//:ci.lint" as p_ci #E8F0FE
+  rectangle "~//:ci   ~//:hermeticity" as p_ci #E8F0FE
+  rectangle "~//:lint   ~//:lint.<linter>   ~//:format" as p_lint #E8F0FE
   rectangle "~//:copier" as p_copier #E8F0FE
 }
 
@@ -15,7 +16,10 @@ package "Private targets" {
   component "tools/docs" as docs
   component "tools/sphinx" as sphinx
   component "tools/plantuml" as plantuml
-  component "tools/ci" as ci
+  component "tools/public" as public
+  component "tools/hermeticity" as hermeticity
+  component "tools/lint" as lint
+  component "tools/sources" as sources
   component "tools/copier" as copier
   folder "third_party/python" as py
 }
@@ -23,7 +27,11 @@ package "Private targets" {
 p_spec --> spec
 p_trace --> trace
 p_docs --> docs
-p_ci --> ci
+p_ci --> public
+p_ci --> hermeticity
+p_lint --> lint
+lint --> sources
+hermeticity --> sources
 p_copier --> copier
 trace --> spec : needs.json
 spec --> sphinx

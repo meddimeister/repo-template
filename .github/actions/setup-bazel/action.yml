@@ -36,8 +36,12 @@ runs:
         cache="$HOME/.cache/ci"
         mkdir -p "$cache"
         echo "BAZELISK_HOME=$cache/bazelisk" >> "$GITHUB_ENV"
+        # CI also fails when MODULE.bazel.lock is out of date, and keeps the
+        # disk cache small enough to restore quickly.
         {
           echo "common --repository_cache=$cache/repository"
           echo "common --disk_cache=$cache/disk"
+          echo "common --experimental_disk_cache_gc_max_size=2G"
+          echo "common --lockfile_mode=error"
         } >> user.bazelrc
         BAZELISK_HOME="$cache/bazelisk" bazel --version
