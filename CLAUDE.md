@@ -9,9 +9,13 @@ structure, build, specification, CI, dev container and template lifecycle.
 
 # Working with the owner
 
-- **Talk like to a manager:** concise, professional, medium to high level.
-  Lead with the outcome and the decisions needed. Go into details (commands,
-  file lists, code, logs) only when the owner asks.
+- **Report like to a manager: short, outcome first, details only on
+  request.** One or two sentences on what is now true, then only the
+  decisions and blockers that need the owner; about 100 words. No steps,
+  commands, file names, test counts, versions or logs unless asked: details
+  bury the information that matters. The output style
+  `.claude/output-styles/owner.md` (set in `.claude/settings.json`) applies
+  this to every reply.
 - **Ask for decisions, look up facts.** Put each decision as a short question
   with your recommendation; never ask for something you can find out.
 - **Spend tokens where they matter:** read only what the task needs (targeted

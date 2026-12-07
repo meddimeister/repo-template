@@ -8,9 +8,12 @@ This page describes how they work with the owner and which skills they use.
 Working with the owner
 ----------------------
 
-* **Manager level.** Agents report concisely and professionally, at a medium
-  to high level: the outcome and the decisions needed. Details (commands,
-  file lists, code, logs) only when the owner asks.
+* **Manager level.** Agents report short and outcome first: what is now
+  true, then only the decisions and blockers that need the owner, in about
+  100 words. Details (steps, commands, file names, test counts, logs) only
+  when the owner asks. A Claude Code output style
+  (``.claude/output-styles/owner.md``, set in ``.claude/settings.json``)
+  applies this to every reply, more firmly than ``CLAUDE.md`` can.
 * **Decisions, not facts.** Agents ask the owner only for decisions, each as
   a short question with a recommendation; facts they look up themselves.
 * **Token economy.** ``CLAUDE.md`` is loaded into every conversation, so it
