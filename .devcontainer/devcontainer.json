@@ -44,6 +44,8 @@
     "source=devcontainer-gh-config,target=/home/vscode/.gh,type=volume"
   ],
   "onCreateCommand": "sudo chown vscode:vscode /home/vscode/.cache /home/vscode/.claude /home/vscode/.gh",
+  // Versioned git hooks: pre-push runs bazel test //:ci.
+  "postCreateCommand": "git config core.hooksPath .githooks",
   "customizations": {
     "vscode": {
       "extensions": [

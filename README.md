@@ -12,7 +12,8 @@ generated repo has:
 * the spec's "Repository" chapter documents the generated repository itself
   (folder structure, Bazel, dev container, CI, template lifecycle)
 * CI is one Bazel target: `bazel test //:ci` builds every public target and
-  runs every public test, locally and on GitHub. On GitHub it runs only when
+  runs every public test, locally (also as a git pre-push hook) and on
+  GitHub. On GitHub it runs only when
   elected (the `CI_JOBS` repository variable, or by hand), so nothing is
   spent by default
 * projects extend the build and CI only through files of their own

@@ -159,7 +159,8 @@ test passes (`ci_suite()` in `tools/ci/defs.bzl` collects them). A new public
 target joins CI by itself; a project's tests count once they are reachable
 from a public test. `.github/workflows/ci.yml` only checks out, sets up Bazel
 and runs that command (`//:docs.check` enforces it). GitHub runs it only when
-the repository variable `CI_JOBS` is `ci` or `all`, or by hand.
+the repository variable `CI_JOBS` is `ci` or `all`, or by hand. Locally the
+pre-push hook (`.githooks/pre-push`) runs it before every push.
 
 # Agent skills
 

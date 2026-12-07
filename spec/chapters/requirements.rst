@@ -174,6 +174,16 @@ Continuous integration
    On GitHub, CI shall run only when the repository owner elected it, by
    default not at all.
 
+.. req:: CI before every push
+   :id: REQ-CI-005
+   :satisfies: UC-4
+   :rationale: A broken change is caught locally, at no cost, before it
+      reaches GitHub.
+   :verification: Demonstration
+
+   A git pre-push hook shall run ``bazel test //:ci`` and stop the push when
+   it fails. The dev container shall activate it.
+
 Updates
 -------
 
