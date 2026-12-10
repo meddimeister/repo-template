@@ -111,6 +111,10 @@ Bazel rules
   (``tools/plantuml/defs.bzl``) renders standalone ``.puml`` files to SVG or
   PNG, one diagram per file. PlantUML runs on the Bazel-managed JDK with its
   built-in Smetana layout engine, so Graphviz is not needed.
+* ``platform_files(name, srcs, platform, compilation_mode)``
+  (``tools/platform/defs.bzl``) builds ``srcs`` for another platform than the
+  host's, for example WebAssembly or a server's CPU, optionally in another
+  compilation mode (``"opt"`` for a release).
 * Sphinx extensions in ``tools/sphinx/``: ``plantuml_images.py`` makes
   diagrams work in the PDF builder, ``reproducible_pdf.py`` pins the PDF
   timestamp, ``needs_compat.py`` makes sphinx-needs output reproducible and

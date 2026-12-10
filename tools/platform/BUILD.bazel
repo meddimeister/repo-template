@@ -1,0 +1,10 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+
+# Builds targets for another platform than the host's: platform_files
+# (defs.bzl), offered to the project by //tools/api:defs.bzl.
+
+bzl_library(
+    name = "defs",
+    srcs = ["defs.bzl"],
+    visibility = ["//tools/api:__pkg__"],
+)

@@ -10,6 +10,7 @@ bzl_library(
     deps = [
         "//tools/lint:defs",
         "//tools/plantuml:defs",
+        "//tools/platform:defs",
         "//tools/public:defs",
     ],
 )
