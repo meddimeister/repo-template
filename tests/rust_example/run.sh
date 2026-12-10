@@ -12,7 +12,8 @@
 #      changes arrive, the project files stay as they were and //:ci passes;
 #   4. break the example once per check (a test without trace tag, an open
 #      failure mode, a missing attack vector category, a function above the
-#      complexity limit, an untested function, an unwrap) and check that each
+#      complexity limit, an untested function, an offered function only its
+#      unit tests call, an unwrap) and check that each
 #      fails; then put the component in development and check that the same
 #      faults are reported but do not fail.
 #
@@ -128,6 +129,9 @@ pub fn untested(v: u32) -> bool {
 }
 RUST
 expect_failure coverage "a function no unit test calls"
+sed -i 's|^#\[cfg(test)\]$|/// The tighter of two bounds.\n#[must_use]\npub fn tighter(a: u32, b: u32) -> u32 {\n    a.min(b)\n}\n\n#[cfg(test)]|' demo/src/limit.rs
+sed -i 's|^    fn bounds() {$|    fn bounds() {\n        assert_eq!(super::tighter(1, 2), 1);|' demo/src/limit.rs
+expect_failure coverage "an offered function no component or integration test calls"
 cat >>demo/src/limit.rs <<'RUST'
 
 /// The first value; panics on none.

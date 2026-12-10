@@ -25,6 +25,9 @@
 # multi-unit = 0
 # component = 0
 # integration = 0
+# Lowest share of the functions a component offers other crates (pub) that
+# its component tests or the integration tests call (default 100).
+# interface = 100
 
 [security]
 # Attack vector categories each component's threat analysis must cover, in

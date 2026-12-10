@@ -42,7 +42,10 @@ CATEGORIES = [
 
 DEFAULTS = {
     "complexity": {"function": 10, "unit": 50, "unit_lines": 400, "low": 5},
-    "coverage": {"unit": 100, "multi-unit": 0, "component": 0, "integration": 0},
+    # Per level: lowest branch and function coverage. interface: lowest share
+    # of the functions a component offers other crates that its component
+    # tests or the integration tests call.
+    "coverage": {"unit": 100, "multi-unit": 0, "component": 0, "integration": 0, "interface": 100},
 }
 
 LEVELS = ["unit", "multi-unit", "component", "integration"]
@@ -81,7 +84,7 @@ def load_config(path, findings):
             config["complexity"][key] = value
     for key, value in data.get("coverage", {}).items():
         if key not in config["coverage"]:
-            findings.add(None, f"project.rust.toml: unknown coverage level {key}")
+            findings.add(None, f"project.rust.toml: unknown coverage limit {key}")
         elif value < DEFAULTS["coverage"][key]:
             default = DEFAULTS["coverage"][key]
             findings.add(None, f"project.rust.toml: coverage {key} = {value} is looser than the template's {default}")
@@ -390,7 +393,39 @@ def check_coverage(ctx, findings):
                             f"{target}: {level} {kind} coverage {value:.1f} % < {thresholds[level]} % "
                             f"({measures[kind]['covered']}/{measures[kind]['count']})",
                         )
-    print("Rust coverage thresholds: " + ", ".join(f"{level} {thresholds[level]} %" for level in LEVELS))
+    check_interface(ctx, findings, thresholds["interface"])
+    print(
+        "Rust coverage thresholds: "
+        + ", ".join(f"{level} {thresholds[level]} %" for level in LEVELS)
+        + f", interface {thresholds['interface']} %"
+    )
+
+
+def check_interface(ctx, findings, threshold):
+    """Every function a component offers other crates is called by its
+    component tests or by the integration tests."""
+    offered, missed, reached = {}, {}, {}
+    for result in ctx.coverage:
+        levels = result["levels"]
+        for target, measures in levels.get("component", {}).items():
+            interface = measures.get("interface", {"count": 0, "missed": []})
+            offered[target] = interface["count"]
+            missed[target] = set(interface["missed"])
+        for target, measures in levels.get("integration", {}).items():
+            interface = measures.get("interface", {"missed": []})
+            reached.setdefault(target, []).append(set(interface["missed"]))
+    for target in sorted(offered):
+        uncalled = set(missed[target])
+        for integration_missed in reached.get(target, []):
+            uncalled &= integration_missed
+        count = offered[target]
+        value = 100.0 if count == 0 else 100.0 * (count - len(uncalled)) / count
+        if value < threshold:
+            findings.add(
+                ctx.owner_of_target(target),
+                f"{target}: interface coverage {value:.1f} % < {threshold} %, "
+                f"not called by component or integration tests: {', '.join(sorted(uncalled))}",
+            )
 
 
 # --- clippy ----------------------------------------------------------------------------------

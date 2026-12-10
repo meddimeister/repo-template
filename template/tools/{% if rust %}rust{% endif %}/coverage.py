@@ -15,6 +15,10 @@ The binaries are built with branch coverage (coverage.bzl). Per level:
   integration  every integration test binary; counts every unit of every
                component in --code, and the programs
 
+Each level also records the interface: the functions a unit offers outside
+its crate (pub, in pub modules or inherent impls) and which of them its
+tests did not call.
+
 Results are keyed by unit (UNIT-...), a program by its file. A unit is the
 functions its Unit tags give it, in whichever files; a branch counts for the
 innermost function around it. Test code and functions with a Coverage-exempt
@@ -84,7 +88,7 @@ def measure_part(exported, path, functions, counted):
                 continue
             branches += 2
             covered += (branch[4] > 0) + (branch[5] > 0)
-    hit = set()
+    hit = set()  # names of the counted functions that ran
     for function in exported["functions"]:
         files = function.get("filenames", [])
         if not files or not files[0].endswith(path) or not function.get("regions") or function["count"] <= 0:
@@ -92,19 +96,25 @@ def measure_part(exported, path, functions, counted):
         owner = innermost(functions, function["regions"][0][0])
         if owner is not None and owner["name"] in names:
             hit.add(owner["name"])
-    return branches, covered, len(names), len(hit)
+    missed = sorted(f["name"] for f in counted if f.get("public") and f["name"] not in hit)
+    offered = sum(1 for f in counted if f.get("public"))
+    return branches, covered, len(names), len(hit), offered, missed
 
 
 def measure(exported, targets):
-    """Branch and function coverage per target: {key: [(path, functions, counted)]}."""
+    """Coverage per target: {key: [(path, functions, counted)]}. Interface:
+    the functions offered outside the crate, and those not called."""
     result = {}
     for key, parts in targets.items():
-        totals = [0, 0, 0, 0]
+        totals, missed = [0, 0, 0, 0, 0], []
         for path, functions, counted in parts:
-            totals = [a + b for a, b in zip(totals, measure_part(exported, path, functions, counted), strict=True)]
+            *numbers, part_missed = measure_part(exported, path, functions, counted)
+            totals = [a + b for a, b in zip(totals, numbers, strict=True)]
+            missed += [f"{path}:{name}" for name in part_missed]
         result[key] = {
             "branches": {"count": totals[0], "covered": totals[1]},
             "functions": {"count": totals[2], "covered": totals[3]},
+            "interface": {"count": totals[4], "covered": totals[4] - len(missed), "missed": missed},
         }
     return result
 

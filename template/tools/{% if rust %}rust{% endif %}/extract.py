@@ -181,6 +181,11 @@ def module_path(path, root):
     return "::".join(parts)
 
 
+def is_pub(node):
+    """Whether an item is offered outside its crate: plain pub, not pub(crate)."""
+    return any(c.type == "visibility_modifier" and text(c) == "pub" for c in node.children)
+
+
 class FileReader:
     """Walks one parsed file and collects its functions, tests and attributes."""
 
@@ -205,7 +210,9 @@ class FileReader:
         self.tagged.append((line, node.end_point[0] + 1, named[0]))
         return named[0]
 
-    def walk(self, node, mods, in_test, unit):
+    def walk(self, node, mods, in_test, unit, public=True):
+        """Collects the items under node; public: whether node's items can
+        be reached from outside the crate (every enclosing module is pub)."""
         for child in node.named_children:
             if child.type in ("attribute_item", "inner_attribute_item"):
                 self.attribute(child)
@@ -217,14 +224,17 @@ class FileReader:
                     self.test_ranges.append((child.start_point[0] + 1, child.end_point[0] + 1))
                 child_unit = self.item_unit(child, test_mod, unit)
                 if body is not None:
-                    self.walk(body, [*mods, name], test_mod, child_unit)
+                    self.walk(body, [*mods, name], test_mod, child_unit, public and is_pub(child))
             elif child.type == "function_item":
-                self.function(child, mods, in_test, self.item_unit(child, in_test, unit))
+                self.function(child, mods, in_test, self.item_unit(child, in_test, unit), public and is_pub(child))
             elif child.type in ("impl_item", "trait_item"):
                 body = child.child_by_field_name("body")
                 child_unit = self.item_unit(child, in_test, unit)
                 if body is not None:
-                    self.walk(body, mods, in_test, child_unit)
+                    # Methods of an inherent impl are offered when pub; trait
+                    # methods are reached through the trait, not counted here.
+                    inherent = child.type == "impl_item" and child.child_by_field_name("trait") is None
+                    self.walk(body, mods, in_test, child_unit, public and inherent)
             else:
                 self.item_unit(child, in_test, unit)
 
@@ -242,7 +252,7 @@ class FileReader:
                 }
             )
 
-    def function(self, node, mods, in_test, unit):
+    def function(self, node, mods, in_test, unit, public=False):
         name = text(node.child_by_field_name("name"))
         found = tags(doc_lines(node))
         attrs = attributes(node)
@@ -268,10 +278,11 @@ class FileReader:
                 "unit": unit,
                 "implements": found.get("Implements", []),
                 "coverage_exempt": found.get("Coverage-exempt", []),
+                "public": public,
             }
         )
         if body is not None:
-            self.walk(body, mods, in_test, unit)  # nested functions
+            self.walk(body, mods, in_test, unit, public=False)  # nested functions
 
 
 def read_file(path, role, root, parser):

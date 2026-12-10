@@ -274,7 +274,8 @@ Before writing Rust code:
 - **Test at the right level:** unit tests in the unit's file, multi-unit
   tests in `src/multi_unit_tests/`, component tests in `tests/`, integration
   tests in their own package. Every unit reaches 100 % branch and function
-  coverage from its own unit tests.
+  coverage from its own unit tests; every function a component offers other
+  crates is called by its component tests or the integration tests.
 - **Quality level:** each component's package has `quality.toml`
   (`level = "development"` or `"production"`); in development the checks
   only report. New code aims at production; never move a component back to

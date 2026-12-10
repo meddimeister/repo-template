@@ -182,7 +182,11 @@ production:
   a threat neither controlled (implemented, tested) nor not applicable.
 * **coverage**: branch or function coverage of a level below its threshold:
   by default 100 % for each unit by its own unit tests; the other levels are
-  measured and reported.
+  measured and reported. Above the unit level, tests show that the units work
+  together, as ISO 26262-6 asks of integration tests with function and call
+  coverage: every function a component offers other crates (``pub``) is
+  called by its component tests or the integration tests (``interface``,
+  by default 100 %).
 * **clippy**: a finding of the rule set for safe Rust
   (``tools/rust/lints.bzl``: no panics, unchecked arithmetic, lossy casts,
   wildcard matches or undocumented items; derived from the MISRA guidance for
