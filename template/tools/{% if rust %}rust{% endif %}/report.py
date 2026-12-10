@@ -4,8 +4,8 @@ report.py --needs <needs.json> --config <project.rust.toml> --model <model.json>
           --html <report.html> [--code <code.json>]... [--coverage <coverage.json>]...
 
 model.json is the specification's needs.json (with the code's needs, which
-it imports) plus the results: on each code need its coverage per test level,
-on each test need its outcome. One file in one standardized format, for
+it imports) plus the results: on each unit need and each program's code need
+its coverage per test level, on each test need its outcome. One file in one standardized format, for
 queries (REQ-RUST-ONE-FORMAT). report.html shows it for people: the checks'
 findings, then per component its units, tests, coverage and analyses.
 """
@@ -49,13 +49,20 @@ def run_checks(args):
     return results
 
 
-def coverage_by_file(coverage):
+def coverage_by_target(coverage):
+    """{unit or program file: {level: measures}}."""
     result = {}
     for data in coverage:
-        for level, files in data["levels"].items():
-            for path, measures in files.items():
-                result.setdefault(path, {})[level] = measures
+        for level, targets in data["levels"].items():
+            for target, measures in targets.items():
+                result.setdefault(target, {})[level] = measures
     return result
+
+
+def add_coverage(need, measured):
+    for level, measures in measured.items():
+        for kind in ("branches", "functions"):
+            need[f"coverage_{level.replace('-', '_')}_{kind}"] = round(check.percent(measures[kind]), 1)
 
 
 def outcomes(coverage):
@@ -75,15 +82,16 @@ def binary_of(model, code_file):
 
 
 def enrich(needs, models, covered, results):
-    """Adds the results to the needs: coverage on code needs, outcomes on tests."""
+    """Adds the results to the needs: coverage on units and programs, outcomes on tests."""
+    for target, measured in covered.items():
+        if target in needs:
+            add_coverage(needs[target], measured)
     for model in models:
         for code_file in model["files"]:
-            if model["kind"] == "component" and code_file["role"] in ("unit", "program"):
+            if model["kind"] == "component" and code_file["role"] == "program":
                 need = needs.get(code_need_id(model, code_file))
                 if need is not None:
-                    for level, measures in covered.get(code_file["path"], {}).items():
-                        for kind in ("branches", "functions"):
-                            need[f"coverage_{level.replace('-', '_')}_{kind}"] = round(check.percent(measures[kind]), 1)
+                    add_coverage(need, covered.get(code_file["path"], {}))
             for test in code_file["tests"]:
                 need = needs.get(test_need_id(model, code_file, test))
                 if need is not None:
@@ -117,25 +125,30 @@ def render(ctx, findings, covered, thresholds):
             f"<p>Crate <code>{esc(model['crate'])}</code> ({esc(model['label'])}); satisfies "
             f"{esc(', '.join(comp.get('satisfies', [])) or 'nothing')}.</p>"
         )
-        out.append("<table><tr><th>Unit</th><th>File</th><th>Complexity (max / sum)</th><th>Lines</th>")
+        out.append("<table><tr><th>Unit</th><th>Files</th><th>Complexity (max / sum)</th><th>Lines</th>")
         out.extend(f"<th>{level} %<br>branch / fn</th>" for level in check.LEVELS)
         out.append("<th>Failure modes</th></tr>")
+        rows = []
         for code_file in model["files"]:
-            if code_file["role"] not in ("unit", "program"):
-                continue
-            maximum = max([f["complexity"] for f in code_file["functions"]] or [0])
-            unit = code_file["unit"] or code_file["role"]
+            if code_file["role"] == "program":
+                rows.append(("program", [code_file["path"]], code_file["functions"], code_file["lines"], code_file["path"]))
+        measures = ctx.unit_measures()
+        own = sorted({u for f in ctx.units(model) for u in f["units"]})
+        rows = [(u, measures[u]["files"], measures[u]["functions"], measures[u]["lines"], u) for u in own] + rows
+        for unit, files, functions, lines, target in rows:
+            complexities = [f["complexity"] for f in functions]
             fms = [n["id"] for n in ctx.back(ctx.needs.get(unit, {}), "affects") if n["type"] == "fm"]
+            paths = "<br>".join(f"<code>{esc(p)}</code>" for p in files)
             out.append(
-                f"<tr><td>{esc(unit)}</td><td><code>{esc(code_file['path'])}</code></td>"
-                f"<td class='num'>{maximum} / {code_file['complexity']}</td><td class='num'>{code_file['lines']}</td>"
+                f"<tr><td>{esc(unit)}</td><td>{paths}</td>"
+                f"<td class='num'>{max(complexities or [0])} / {sum(complexities)}</td><td class='num'>{lines}</td>"
             )
             for level in check.LEVELS:
-                measures = covered.get(code_file["path"], {}).get(level)
-                if measures is None:
+                measured = covered.get(target, {}).get(level)
+                if measured is None:
                     out.append('<td class="num na">–</td>')
                     continue
-                branch, function = check.percent(measures["branches"]), check.percent(measures["functions"])
+                branch, function = check.percent(measured["branches"]), check.percent(measured["functions"])
                 css = "fail" if min(branch, function) < thresholds[level] else "ok"
                 out.append(f'<td class="num {css}">{branch:.0f} / {function:.0f}</td>')
             out.append(f"<td>{esc(', '.join(fms) or '–')}</td></tr>")
@@ -173,7 +186,7 @@ def main(argv):
 
     findings = run_checks(SimpleNamespace(**vars(args)))
     ctx = check.Context(args, [])
-    covered = coverage_by_file(ctx.coverage)
+    covered = coverage_by_target(ctx.coverage)
     data = json.loads(Path(args.needs).read_text(encoding="utf-8"))
     needs = data["versions"][data["current_version"]]["needs"]
     enrich(needs, ctx.models, covered, outcomes(ctx.coverage))

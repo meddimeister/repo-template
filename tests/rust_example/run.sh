@@ -93,6 +93,10 @@ expect_failure() {
 step "Break the example once per check"
 sed -i 's|/// Verifies: UNIT-DEMO-PARSER, CTRL-DEMO-INPUT|/// Checks parsing.|' demo/src/parser.rs
 expect_failure trace "a test without a Verifies tag"
+sed -i 's|/// Verifies: UNIT-DEMO-NORMALIZE|/// Verifies: CTRL-DEMO-INPUT|' demo/src/parser.rs
+expect_failure trace "a unit test that does not name its unit"
+sed -i '/^\/\/! Unit: UNIT-DEMO-PARSER$/d' demo/src/parser.rs
+expect_failure trace "a function no Unit comment assigns to a unit"
 sed -i '/^   :argument: One comparison/,+1d' spec/chapters/software.rst
 expect_failure safety "a failure mode without mitigation or argument"
 sed -i 's|^   :category: repudiation$|   :category: spoofing|' spec/chapters/software.rst

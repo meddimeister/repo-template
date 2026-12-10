@@ -424,20 +424,25 @@ component or unit in the specification.
    design item with a stable ID. A unit's design item shall name the
    component it belongs to; a component's design item shall name the
    requirements it satisfies. Every Rust crate shall have a component design
-   item and every Rust source file a unit design item, and every design item
-   shall have its crate or file.
+   item and all Rust code outside tests shall belong to a unit design item,
+   and every design item shall have its crate or code.
 
-.. req:: One unit per file
-   :id: REQ-RUST-UNIT-FILE
+.. req:: Units named in the code
+   :id: REQ-RUST-UNIT-IN-CODE
    :satisfies: UC-RUST-QUALITY
-   :rationale: A fixed, visible boundary for a unit, like one file per class
-      in C++, makes traceability, complexity limits and unit tests
+   :rationale: The boundary of a unit is a design choice, not an accident of
+      file layout; a comment in the code states it where reviewers and tools
+      see it, which makes traceability, complexity limits and unit tests
       unambiguous.
    :verification: Test
 
-   Each Rust source file shall be one unit. Its module documentation shall
-   name the unit's design item ID, which is the trace link from the
-   implementation to the design.
+   Comments in the code shall state which unit each piece of code belongs
+   to, by the unit's design item ID: a file's module documentation for the
+   whole file, an item's documentation for that item and its contents. The
+   nearest such comment is the trace link from the implementation to the
+   design. A file may hold several units and a unit may span several files;
+   by default a file is one unit. CI shall fail on code outside tests that
+   belongs to no unit.
 
 .. req:: Test levels
    :id: REQ-RUST-TEST-LEVELS
@@ -464,8 +469,8 @@ component or unit in the specification.
       back up from every test.
    :verification: Test (bazel test //:traceability)
 
-   Every Rust test shall name what it verifies: a unit test its unit's
-   design item, a multi-unit or component test a component's design item, an
+   Every Rust test shall name what it verifies: a unit test the design item
+   of a unit implemented in its file, a multi-unit or component test a component's design item, an
    integration test a requirement. CI shall fail on a design item without a
    test at its level, on a test without a link, and on a link to an unknown
    ID.
@@ -586,7 +591,7 @@ component or unit in the specification.
 
 .. test:: The Rust quality process checks an example and rejects faults
    :id: TEST-RUST-EXAMPLE
-   :verifies: REQ-RUST-OPT-IN, REQ-RUST-DESIGN-ITEMS, REQ-RUST-UNIT-FILE,
+   :verifies: REQ-RUST-OPT-IN, REQ-RUST-DESIGN-ITEMS, REQ-RUST-UNIT-IN-CODE,
       REQ-RUST-TEST-LEVELS, REQ-RUST-TEST-TRACE, REQ-RUST-COMPLEXITY,
       REQ-RUST-SAFETY-ANALYSIS, REQ-RUST-SECURITY-ANALYSIS, REQ-RUST-API-DOCS,
       REQ-RUST-COVERAGE, REQ-RUST-STATIC-ANALYSIS, REQ-RUST-ONE-FORMAT,

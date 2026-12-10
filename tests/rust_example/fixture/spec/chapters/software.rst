@@ -35,6 +35,12 @@ Design
 
    Parses text into a number and checks it against a limit.
 
+.. unit:: Normalize
+   :id: UNIT-DEMO-NORMALIZE
+   :belongs_to: COMP-DEMO
+
+   Strips the whitespace around a number; it shares the parser's file.
+
 Safety analysis
 ---------------
 
@@ -65,6 +71,13 @@ Safety analysis
       own beyond the bound check.
 
    Text that is no number yields a number.
+
+.. fm:: Digits stripped
+   :id: FM-DEMO-STRIPPED
+   :affects: UNIT-DEMO-NORMALIZE
+   :argument: No decision of its own; the standard library trims.
+
+   Normalizing removes part of the number.
 
 Cybersecurity analysis
 ----------------------

@@ -1,6 +1,8 @@
 //! Parses text into bounded numbers.
 //!
 //! Unit: UNIT-DEMO-PARSER
+//!
+//! The file holds a second unit: `normalize` names its own.
 
 use crate::limit::Limit;
 
@@ -10,13 +12,27 @@ use crate::limit::Limit;
 /// Implements: CTRL-DEMO-INPUT
 #[must_use]
 pub fn parse(text: &str, limit: Limit) -> Option<u32> {
-    let value: u32 = text.trim().parse().ok()?;
+    let value: u32 = normalize(text).parse().ok()?;
     limit.allows(value).then_some(value)
+}
+
+/// Strips the whitespace around a number.
+///
+/// Unit: UNIT-DEMO-NORMALIZE
+#[must_use]
+pub fn normalize(text: &str) -> &str {
+    text.trim()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Limit, parse};
+    use super::{Limit, normalize, parse};
+
+    /// Verifies: UNIT-DEMO-NORMALIZE
+    #[test]
+    fn strips_whitespace() {
+        assert_eq!(normalize(" 4\n"), "4");
+    }
 
     /// Verifies: UNIT-DEMO-PARSER, CTRL-DEMO-INPUT
     #[test]

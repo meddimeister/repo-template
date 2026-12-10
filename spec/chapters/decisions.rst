@@ -242,32 +242,38 @@ Decisions
    on later is a ``copier update`` with the answer changed; template files
    shall not depend on anything new in project-owned files.
 
-.. dec:: A unit is one Rust file
-   :id: DEC-RUST-UNIT-IS-FILE
+.. dec:: Comments in the code define the units
+   :id: DEC-RUST-UNIT-BY-COMMENT
    :status: proposed
-   :affects: REQ-RUST-UNIT-FILE, REQ-RUST-DESIGN-ITEMS, REQ-RUST-TEST-LEVELS,
+   :affects: REQ-RUST-UNIT-IN-CODE, REQ-RUST-DESIGN-ITEMS, REQ-RUST-TEST-LEVELS,
       REQ-RUST-COMPLEXITY
 
    **Context.** Traceability, complexity limits and unit tests need a fixed
-   unit boundary. In C++ one file per unit, often one class, worked well.
+   unit boundary. In C++ one file per unit, often one class, worked well,
+   but a file name says nothing about the design.
 
-   **Decision.** A unit is one Rust source file with its functions and
-   types; a multi-unit is several units of one crate; a component is a
-   crate; integration is several crates or a built program. Complexity is
-   limited per function and per unit, which keeps files small.
+   **Decision.** A unit is the code its ``Unit:`` comments assign to it: the
+   file's module documentation for the whole file, an item's documentation
+   (function, type, impl block, module) for that item, the nearest comment
+   winning. Usually a file is one unit; a small helper may be its own unit
+   in a shared file, and a unit may span files. Unit tests name their unit
+   with ``Verifies:``. A multi-unit is several units of one crate; a
+   component is a crate; integration is several crates or a built program.
+   Complexity, size and coverage are measured per unit from these comments.
 
-   **Alternatives.** A function as the unit: too fine for design items and
-   traceability. A crate as the unit: too coarse to review or test in
+   **Alternatives.** The file as the unit by its name alone: rigid and
+   invisible in review. A function as the unit: too fine for design items
+   and traceability. A crate as the unit: too coarse to review or test in
    isolation.
 
-   **Consequences.** Big files are split into more units, each with a design
-   item. Rust's file-based modules make the boundary natural; unit tests sit
-   in the file they test.
+   **Consequences.** Every function outside tests is assigned to a unit, or
+   CI fails. Big units are split into more units, each with a design item.
+   Unit tests sit in the file of the unit they test.
 
 .. dec:: One trace model for spec, code and results
    :id: DEC-RUST-ONE-TRACE-MODEL
    :status: proposed
-   :affects: REQ-RUST-ONE-FORMAT, REQ-RUST-TEST-TRACE, REQ-RUST-UNIT-FILE,
+   :affects: REQ-RUST-ONE-FORMAT, REQ-RUST-TEST-TRACE, REQ-RUST-UNIT-IN-CODE,
       REQ-RUST-SAFETY-ANALYSIS, REQ-RUST-SECURITY-ANALYSIS
 
    **Context.** Requirements, design items, failure modes, threats, code,

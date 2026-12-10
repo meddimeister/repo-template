@@ -7,16 +7,18 @@ coverage.py --out <coverage.json> --profdata <llvm-profdata> --cov <llvm-cov>
 
 The binaries are built with branch coverage (coverage.bzl). Per level:
 
-  unit         the unit test binary, once per unit with that unit's tests
-               only; counts that unit's file
+  unit         the unit test binary, once per unit with the unit tests whose
+               Verifies tag names that unit; counts that unit's functions
   multi-unit   the unit test binary with the multi-unit tests; counts every
                unit of the component
   component    every component test binary; counts every unit of the component
   integration  every integration test binary; counts every unit of every
-               component in --code
+               component in --code, and the programs
 
-Branches and functions inside #[cfg(test)] modules or in functions with a
-Coverage-exempt tag are not counted. Test outcomes are recorded, not
+Results are keyed by unit (UNIT-...), a program by its file. A unit is the
+functions its Unit tags give it, in whichever files; a branch counts for the
+innermost function around it. Test code and functions with a Coverage-exempt
+tag are not counted. Test outcomes are recorded, not
 enforced (//:rust.test fails on a failing test), so the report shows them.
 """
 
@@ -63,52 +65,67 @@ def export(profiles, objects, tools, work):
     return {"files": data.get("files", []), "functions": data.get("functions", [])}
 
 
-def skipped_lines(code_file):
-    """Line ranges not counted in a unit file: test modules, exempt functions."""
-    ranges = [tuple(r) for r in code_file["test_ranges"]]
-    ranges += [(f["line"], f["end"]) for f in code_file["functions"] if f["coverage_exempt"]]
-    return ranges
+def innermost(functions, line):
+    """The innermost function around a line, or None."""
+    around = [f for f in functions if f["line"] <= line <= f["end"]]
+    return min(around, key=lambda f: f["end"] - f["line"]) if around else None
 
 
-def inside(line, ranges):
-    return any(start <= line <= end for start, end in ranges)
+def measure_part(exported, path, functions, counted):
+    """Branches and hit functions of one file, for the functions in counted."""
+    branches = covered = 0
+    names = {f["name"] for f in counted}
+    for entry in exported["files"]:
+        if not entry["filename"].endswith(path):
+            continue
+        for branch in entry.get("branches", []):
+            owner = innermost(functions, branch[0])
+            if owner is None or owner["name"] not in names:
+                continue
+            branches += 2
+            covered += (branch[4] > 0) + (branch[5] > 0)
+    hit = set()
+    for function in exported["functions"]:
+        files = function.get("filenames", [])
+        if not files or not files[0].endswith(path) or not function.get("regions") or function["count"] <= 0:
+            continue
+        owner = innermost(functions, function["regions"][0][0])
+        if owner is not None and owner["name"] in names:
+            hit.add(owner["name"])
+    return branches, covered, len(names), len(hit)
 
 
-def measure(exported, code_files):
-    """Branch and function coverage of each unit file, from llvm-cov's export."""
+def measure(exported, targets):
+    """Branch and function coverage per target: {key: [(path, functions, counted)]}."""
     result = {}
-    for code_file in code_files:
-        path, ranges = code_file["path"], skipped_lines(code_file)
-        branches = covered_branches = 0
-        for entry in exported["files"]:
-            if not entry["filename"].endswith(path):
-                continue
-            for branch in entry.get("branches", []):
-                if inside(branch[0], ranges):
-                    continue
-                branches += 2
-                covered_branches += (branch[4] > 0) + (branch[5] > 0)
-        counted = [f for f in code_file["functions"] if not f["coverage_exempt"]]
-        hit = set()
-        for function in exported["functions"]:
-            names = function.get("filenames", [])
-            if not names or not names[0].endswith(path) or not function.get("regions"):
-                continue
-            line = function["regions"][0][0]
-            for code_function in counted:
-                if code_function["line"] <= line <= code_function["end"] and function["count"] > 0:
-                    hit.add(code_function["name"])
-        functions = {f["name"]: f["name"] in hit for f in counted}
-        result[path] = {
-            "branches": {"count": branches, "covered": covered_branches},
-            "functions": {"count": len(functions), "covered": sum(functions.values())},
+    for key, parts in targets.items():
+        totals = [0, 0, 0, 0]
+        for path, functions, counted in parts:
+            totals = [a + b for a, b in zip(totals, measure_part(exported, path, functions, counted), strict=True)]
+        result[key] = {
+            "branches": {"count": totals[0], "covered": totals[1]},
+            "functions": {"count": totals[2], "covered": totals[3]},
         }
     return result
 
 
-def units_of(model, program=False):
-    """The files a level counts: the units, and at integration the program."""
-    return [f for f in model["files"] if f["role"] == "unit" or (program and f["role"] == "program")]
+def targets_of(model, program=False, only=None):
+    """What a level counts: per unit its functions; at integration each program file."""
+    targets = {}
+    for code_file in model["files"]:
+        functions = code_file["functions"]
+        counted = [f for f in functions if not f["coverage_exempt"]]
+        if code_file["role"] == "unit":
+            for unit in code_file["units"]:
+                if only is None or unit == only:
+                    mine = [f for f in counted if f["unit"] == unit]
+                    targets.setdefault(unit, []).append((code_file["path"], functions, mine))
+        elif program and code_file["role"] == "program":
+            targets[code_file["path"]] = [(code_file["path"], functions, counted)]
+    return targets
+
+
+NOTHING = {"files": [], "functions": []}
 
 
 def main():
@@ -140,28 +157,39 @@ def main():
             (work / name).mkdir(parents=True, exist_ok=True)
             return measure(export(profiles, objects, tools, work / name), files)
 
+        def unit_tests_of(model, unit):
+            return [
+                t["name"]
+                for f in model["files"]
+                for t in f["tests"]
+                if t["level"] == "unit" and unit in t["verifies"]
+            ]
+
         if tools.unit_binary:
             for model in components:
                 units = {}
-                for code_file in units_of(model):
-                    tests = [t["name"] for t in code_file["tests"] if t["level"] == "unit"]
+                for index, unit in enumerate(sorted(targets_of(model))):
+                    target = targets_of(model, only=unit)
+                    tests = unit_tests_of(model, unit)
                     if tests:
-                        units.update(level(f"unit-{len(units)}", [(tools.unit_binary, tests)], [code_file]))
+                        units.update(level(f"unit-{index}", [(tools.unit_binary, tests)], target))
                     else:
-                        units.update(measure({"files": [], "functions": []}, [code_file]))
+                        units.update(measure(NOTHING, target))
                 levels["unit"] = units
                 multi = [t["name"] for f in model["files"] for t in f["tests"] if t["level"] == "multi-unit"]
                 levels["multi-unit"] = (
-                    level("multi-unit", [(tools.unit_binary, multi)], units_of(model))
+                    level("multi-unit", [(tools.unit_binary, multi)], targets_of(model))
                     if multi
-                    else measure({"files": [], "functions": []}, units_of(model))
+                    else measure(NOTHING, targets_of(model))
                 )
                 levels["component"] = level(
-                    "component", [(b, []) for b in tools.component_binary], units_of(model)
-                ) or measure({"files": [], "functions": []}, units_of(model))
+                    "component", [(b, []) for b in tools.component_binary], targets_of(model)
+                ) or measure(NOTHING, targets_of(model))
         if tools.integration_binary:
-            files = [f for m in components for f in units_of(m, program=True)]
-            levels["integration"] = level("integration", [(b, []) for b in tools.integration_binary], files)
+            targets = {}
+            for model in components:
+                targets.update(targets_of(model, program=True))
+            levels["integration"] = level("integration", [(b, []) for b in tools.integration_binary], targets)
 
     with open(tools.out, "w", encoding="utf-8") as f:
         json.dump({"levels": levels, "tests": outcomes}, f, indent=1, sort_keys=True)

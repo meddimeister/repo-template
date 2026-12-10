@@ -16,9 +16,11 @@ Component
    One crate, declared with ``rust_component``: its design item
    (``.. comp::``) says what it does and which requirements it satisfies.
 Unit
-   One source file of a component with code in it (functions); its design
-   item (``.. unit::``) belongs to the component. A file with only module
-   declarations or re-exports is structural and needs none.
+   The code of a component that ``Unit:`` comments assign to one design item
+   (``.. unit::``, belonging to the component): usually one source file,
+   named in its module documentation; an item (function, type, impl block,
+   module) can name a unit of its own. A file with only module declarations
+   or re-exports is structural and needs none.
 Multi-unit
    Several units of one component working together.
 Integration
@@ -35,8 +37,9 @@ Test levels
      - Where
      - Verifies
    * - unit
-     - ``#[cfg(test)] mod tests`` in the unit's own file
-     - its unit (``UNIT-``), mitigations and controls it implements
+     - ``#[cfg(test)] mod tests`` in the unit's file
+     - its unit (``UNIT-``, required), mitigations and controls it
+       implements
    * - multi-unit
      - files under ``src/multi_unit_tests/`` of the component
        (``#[cfg(test)] mod multi_unit_tests;`` in the crate root)
@@ -65,6 +68,11 @@ build reads them with a Rust parser (tree-sitter), not as text:
    /// Implements: CTRL-DEMO-INPUT
    pub fn parse(text: &str, limit: Limit) -> Option<u32> { ... }
 
+   /// Strips the whitespace around a number.
+   ///
+   /// Unit: UNIT-DEMO-NORMALIZE
+   pub fn normalize(text: &str) -> &str { ... }
+
    #[cfg(test)]
    mod tests {
        /// Verifies: UNIT-DEMO-PARSER, CTRL-DEMO-INPUT
@@ -72,12 +80,20 @@ build reads them with a Rust parser (tree-sitter), not as text:
        fn parses_numbers_in_bounds() { ... }
    }
 
+Code belongs to the unit its nearest ``Unit:`` comment names: the item's
+own, an enclosing item's (impl block, module), else the file's. Here
+``parse`` belongs to ``UNIT-DEMO-PARSER`` and ``normalize`` to
+``UNIT-DEMO-NORMALIZE``. Every function outside tests must belong to a
+unit. A unit test names its unit with ``Verifies:``; that unit must be
+implemented in the test's file.
+
 ``Coverage-exempt: FM-...`` on a function leaves it out of coverage, as that
 failure mode's ``:argument:`` justifies. A lint is allowed only at the place
 of use with ``#[expect(<lint>, reason = "<ID>: ...")]`` naming a failure
 mode, mitigation, threat or control.
 
-Every unit and program file becomes a ``CODE-`` need, every test a
+Every file with unit code, and every program file, becomes a ``CODE-`` need
+that implements the units named in it; every test a
 ``TEST-`` need (:doc:`rust_code`), so the specification checks their links
 like any other and ``needs.json`` holds the whole trace.
 
@@ -123,10 +139,11 @@ The checks
 ``bazel test //:rust.quality`` fails on any of:
 
 * **trace**: a crate without its component design item or the reverse; a
-  unit file without exactly one ``Unit:`` tag of its component, or a unit
-  design item without its file; a component without requirements; a unit
+  function no ``Unit:`` comment assigns to a unit, a ``Unit:`` naming no
+  unit of its component, or a unit design item no code names; a component without requirements; a unit
   without a unit test, a component without a component test; a test without
-  ``Verifies:``, or verifying what its level may not; an unknown ID.
+  ``Verifies:``, a unit test not naming a unit of its file, or a test
+  verifying what its level may not; an unknown ID.
 * **complexity**: a function above cyclomatic complexity 10, a unit above a
   summed 50 or 400 lines of code (tests and comments not counted); every
   function of a program's main file within the low limit, 5.
@@ -212,8 +229,9 @@ How to add Rust code
           deps = ["@project_crates//:serde"],
       )
 
-3. Tag each file with its ``Unit:``, each test with ``Verifies:``, each
-   mitigation or control with ``Implements:``.
+3. Name the unit of each file (or item) with ``Unit:``, what each test
+   verifies with ``Verifies:``, and the mitigations and controls code
+   implements with ``Implements:``.
 4. Crates from crates.io go into ``third_party/rust_project/Cargo.toml``,
    re-pinned into ``Cargo.lock`` (see its ``BUILD.bazel``).
 5. Run ``bazel test //:rust.quality`` until it passes, then

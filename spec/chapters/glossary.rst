@@ -27,8 +27,9 @@ Glossary
       on GitHub.
 
    Unit
-      One Rust source file with its functions and types; the smallest item
-      with its own design item and unit tests.
+      The Rust code that ``Unit:`` comments assign to one design item,
+      usually one source file; the smallest item with its own design item
+      and unit tests.
 
    Multi-unit
       Several units of one component working together through internal

@@ -5,21 +5,29 @@ extract.py --out <code.json> --label <label> --crate <name> --design <COMP-ID>
            [--integration-test <file>]...
 
 The code model is what the checks, the specification and the report know
-about the code: per file its role, unit, size and complexity, its functions
-and its tests with their level and trace links. It is read with tree-sitter's
+about the code: per file its role, its units with their size and complexity,
+its functions and its tests with their level and trace links. It is read with tree-sitter's
 Rust grammar, so it sees the code as the compiler does, not as text.
 
 Trace tags are lines in documentation comments:
 
-  //! Unit: UNIT-<NAME>             a source file: the unit it implements
+  //! Unit: UNIT-<NAME>             a source file: the unit its code belongs to
+  /// Unit: UNIT-<NAME>             an item (fn, impl, struct, mod, ...): the
+                                    unit it and its contents belong to,
+                                    instead of the file's
   /// Verifies: <ID>[, <ID>]...     a test: what it verifies
   /// Implements: <ID>[, <ID>]...   any item: the mitigations or controls it
                                     implements (MIT-..., CTRL-...)
   /// Coverage-exempt: <FM-ID>      a function: left out of coverage, as the
                                     failure mode's argument justifies
 
-Roles of files: a source file with functions is a unit; one without (module
-declarations, re-exports) is structural; files under src/multi_unit_tests/
+Units come from these comments, not from file names: every function outside
+tests belongs to the unit its nearest Unit tag names (the item's own, an
+enclosing item's, else the file's). A file may hold several units, and a unit
+may span several files.
+
+Roles of files: a source file with functions or a Unit tag is a unit file; one
+without (module declarations, re-exports) is structural; files under src/multi_unit_tests/
 hold multi-unit tests; a program's main file is the program (thin glue,
 verified by integration tests); component and integration test files come
 from the Bazel macros (//tools/api:rust.bzl).
@@ -43,6 +51,21 @@ MULTI_UNIT_DIR = "multi_unit_tests"
 # Nodes that add a decision (cyclomatic complexity: decisions + 1). The `?`
 # operator is not counted, as in clippy's cognitive complexity.
 DECISIONS = {"if_expression", "while_expression", "for_expression"}
+
+# Items a /// Unit: tag can assign to a unit.
+UNIT_ITEMS = {
+    "function_item",
+    "impl_item",
+    "trait_item",
+    "mod_item",
+    "struct_item",
+    "enum_item",
+    "union_item",
+    "const_item",
+    "static_item",
+    "type_item",
+    "macro_definition",
+}
 
 
 def text(node):
@@ -128,17 +151,21 @@ def complexity(body):
     return count
 
 
-def code_lines(source, skip_ranges):
+def code_line_numbers(source, skip_ranges):
     """Lines of code: not blank, not only a comment, not in skip_ranges."""
-    count = 0
     for number, line in enumerate(source.splitlines(), start=1):
         stripped = line.strip()
         if not stripped or stripped.startswith(("//", "/*", "*")):
             continue
         if any(start <= number <= end for start, end in skip_ranges):
             continue
-        count += 1
-    return count
+        yield number
+
+
+def unit_of_line(number, tagged, file_unit):
+    """The unit a line belongs to: the innermost tagged item around it, else the file's."""
+    around = [(end - start, unit) for start, end, unit in tagged if start <= number <= end]
+    return min(around)[1] if around else file_unit
 
 
 def module_path(path, root):
@@ -157,10 +184,26 @@ class FileReader:
 
     def __init__(self, path, role, module, level):
         self.path, self.role, self.module, self.level = path, role, module, level
-        self.functions, self.tests, self.test_ranges = [], [], []
+        self.functions, self.tests, self.test_ranges, self.tagged = [], [], [], []
         self.expects, self.problems = [], []
 
-    def walk(self, node, mods, in_test):
+    def item_unit(self, node, in_test, unit):
+        """The unit of an item: its own /// Unit: tag, else the enclosing one."""
+        if node.type not in UNIT_ITEMS:
+            return unit
+        named = tags(doc_lines(node)).get("Unit", [])
+        line = node.start_point[0] + 1
+        if not named:
+            return unit
+        if in_test:
+            self.problems.append(f"{self.path}:{line}: Unit tag in test code; tests name units with Verifies")
+            return unit
+        if len(named) != 1:
+            self.problems.append(f"{self.path}:{line}: an item belongs to one unit, found {', '.join(named)}")
+        self.tagged.append((line, node.end_point[0] + 1, named[0]))
+        return named[0]
+
+    def walk(self, node, mods, in_test, unit):
         for child in node.named_children:
             if child.type in ("attribute_item", "inner_attribute_item"):
                 self.attribute(child)
@@ -170,14 +213,18 @@ class FileReader:
                 test_mod = in_test or is_cfg_test(attributes(child))
                 if test_mod:
                     self.test_ranges.append((child.start_point[0] + 1, child.end_point[0] + 1))
+                child_unit = self.item_unit(child, test_mod, unit)
                 if body is not None:
-                    self.walk(body, [*mods, name], test_mod)
+                    self.walk(body, [*mods, name], test_mod, child_unit)
             elif child.type == "function_item":
-                self.function(child, mods, in_test)
+                self.function(child, mods, in_test, self.item_unit(child, in_test, unit))
             elif child.type in ("impl_item", "trait_item"):
                 body = child.child_by_field_name("body")
+                child_unit = self.item_unit(child, in_test, unit)
                 if body is not None:
-                    self.walk(body, mods, in_test)
+                    self.walk(body, mods, in_test, child_unit)
+            else:
+                self.item_unit(child, in_test, unit)
 
     def attribute(self, node):
         content = text(node).replace(" ", "")
@@ -193,7 +240,7 @@ class FileReader:
                 }
             )
 
-    def function(self, node, mods, in_test):
+    def function(self, node, mods, in_test, unit):
         name = text(node.child_by_field_name("name"))
         found = tags(doc_lines(node))
         attrs = attributes(node)
@@ -216,12 +263,13 @@ class FileReader:
                 "line": start,
                 "end": end,
                 "complexity": complexity(body) if body is not None else 1,
+                "unit": unit,
                 "implements": found.get("Implements", []),
                 "coverage_exempt": found.get("Coverage-exempt", []),
             }
         )
         if body is not None:
-            self.walk(body, mods, in_test)  # nested functions
+            self.walk(body, mods, in_test, unit)  # nested functions
 
 
 def read_file(path, role, root, parser):
@@ -233,27 +281,44 @@ def read_file(path, role, root, parser):
         role
     )
     reader = FileReader(path, role, module, level)
-    reader.walk(tree.root_node, [], in_test)
     file_tags = tags(doc_lines(tree.root_node, inner=True))
-    units = file_tags.get("Unit", [])
+    named = file_tags.get("Unit", [])
+    if len(named) > 1:
+        reader.problems.append(f"{path}: a file names one unit (//! Unit: UNIT-...), found {', '.join(named)}")
+    file_unit = named[0] if named and role == "unit" else None
+    reader.walk(tree.root_node, [], in_test, file_unit)
     item_implements = sorted({i for f in reader.functions for i in f["implements"]})
     for item in tree.root_node.named_children:
         if item.type in ("struct_item", "enum_item", "trait_item", "impl_item", "const_item", "static_item"):
             item_implements = sorted(set(item_implements) | set(tags(doc_lines(item)).get("Implements", [])))
-    if role == "unit" and not reader.functions:
+    if role == "unit" and not reader.functions and not named and not reader.tagged:
         role = "structural"
-    if role == "unit" and len(units) != 1:
-        reader.problems.append(
-            f"{path}: a unit names exactly one design item (//! Unit: UNIT-...), found {units or 'none'}"
-        )
-    if role != "unit" and units:
-        reader.problems.append(f"{path}: {role.replace('_', ' ')} file names a unit; only files with code are units")
+    if role != "unit" and (named or reader.tagged):
+        reader.problems.append(f"{path}: {role.replace('_', ' ')} file names a unit; only code belongs to units")
+    units = {}
+    if role == "unit":
+        for function in reader.functions:
+            if function["unit"] is None:
+                reader.problems.append(
+                    f"{path}:{function['line']}: {function['name']} belongs to no unit "
+                    "(//! Unit: UNIT-... for the file, or /// Unit: UNIT-... on the item)"
+                )
+        for unit in sorted({file_unit, *(t[2] for t in reader.tagged)} - {None}):
+            units[unit] = {"lines": 0, "complexity": 0, "functions": []}
+        for function in reader.functions:
+            if function["unit"] in units:
+                units[function["unit"]]["complexity"] += function["complexity"]
+                units[function["unit"]]["functions"].append(function["name"])
+        for number in code_line_numbers(source, reader.test_ranges):
+            unit = unit_of_line(number, reader.tagged, file_unit)
+            if unit in units:
+                units[unit]["lines"] += 1
     return {
         "path": path,
         "role": role,
         "module": module,
-        "unit": units[0] if role == "unit" and len(units) == 1 else None,
-        "lines": code_lines(source, reader.test_ranges) if role in ("unit", "program") else 0,
+        "units": units,
+        "lines": sum(1 for _ in code_line_numbers(source, reader.test_ranges)) if role in ("unit", "program") else 0,
         "complexity": sum(f["complexity"] for f in reader.functions),
         "functions": reader.functions,
         "implements": item_implements,

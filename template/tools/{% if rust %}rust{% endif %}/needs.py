@@ -3,7 +3,8 @@
 needs.py --out <code_needs.json> <code.json>...
 
 Every unit and program file becomes a need of type impl (CODE-<CRATE>-<MODULE>)
-that implements its unit and the mitigations and controls tagged in it; every
+that implements the units its Unit tags name and the mitigations and controls
+tagged in it; every
 test becomes a need of type test (TEST-<CRATE>-<TEST PATH>) that verifies
 what its tags name. The specification imports them (sphinx_rust.py), so its
 links are checked like any other and needs.json holds the whole trace.
@@ -39,16 +40,17 @@ def needs_of(model):
     needs = {}
     for code_file in model["files"]:
         if code_file["role"] in ("unit", "program"):
-            implements = ([code_file["unit"]] if code_file["unit"] else []) + code_file["implements"]
+            implements = list(code_file["units"]) + code_file["implements"]
             functions = code_file["functions"]
             rows = "\n".join(
-                f"   * - ``{f['name']}``\n     - {f['complexity']}\n     - {', '.join(f['implements']) or ''}"
+                f"   * - ``{f['name']}``\n     - {f['unit'] or ''}\n     - {f['complexity']}\n"
+                f"     - {', '.join(f['implements']) or ''}"
                 for f in functions
             )
             content = (
                 f"``{code_file['path']}``: {len(functions)} functions.\n\n"
                 ".. list-table::\n   :header-rows: 1\n\n"
-                "   * - Function\n     - Complexity\n     - Implements\n" + rows
+                "   * - Function\n     - Unit\n     - Complexity\n     - Implements\n" + rows
             )
             nid = code_need_id(model, code_file)
             needs[nid] = {

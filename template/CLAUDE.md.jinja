@@ -261,14 +261,16 @@ Rust code meets an automotive-grade bar, enforced by
 `bazel test //:rust.quality` (Repository chapter, "Rust quality process").
 Before writing Rust code:
 
-- **Design first.** Every crate is a component (`.. comp::`), every source
-  file with code a unit (`.. unit::`), written in the spec before the code.
+- **Design first.** Every crate is a component (`.. comp::`), its code is
+  split into units (`.. unit::`, usually one per file), written in the spec
+  before the code.
   Declare crates only with `rust_component`; tests across crates with
   `rust_integration_test`.
-- **Trace everything.** Each file's module docs name its unit
-  (`//! Unit: UNIT-...`); each test names what it verifies
-  (`/// Verifies: ...`); code that implements a mitigation or control says
-  so (`/// Implements: MIT-...`).
+- **Trace everything.** Comments name the unit of all code: a file's
+  module docs (`//! Unit: UNIT-...`), or an item's docs (`/// Unit: ...`)
+  for an item of another unit; each test names what it verifies
+  (`/// Verifies: ...`), a unit test its unit; code that implements a
+  mitigation or control says so (`/// Implements: MIT-...`).
 - **Test at the right level:** unit tests in the unit's file, multi-unit
   tests in `src/multi_unit_tests/`, component tests in `tests/`, integration
   tests in their own package. Every unit reaches 100 % branch and function

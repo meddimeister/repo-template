@@ -6,7 +6,7 @@ check.py <check> --needs <needs.json> --config <project.rust.toml>
 <check> is one of:
 
   trace       components, units and tests trace to the specification and
-              back (REQ-RUST-DESIGN-ITEMS, -UNIT-FILE, -TEST-LEVELS, -TEST-TRACE)
+              back (REQ-RUST-DESIGN-ITEMS, -UNIT-IN-CODE, -TEST-LEVELS, -TEST-TRACE)
   complexity  functions and units stay within their limits (REQ-RUST-COMPLEXITY)
   safety      every component and unit has a closed failure-mode analysis
               (REQ-RUST-SAFETY-ANALYSIS)
@@ -100,6 +100,19 @@ class Context:
     def units(self, model):
         return [f for f in model["files"] if f["role"] == "unit"]
 
+    def unit_measures(self):
+        """{unit: {files, lines, complexity, functions}} over all components' unit files."""
+        result = {}
+        for model in self.components:
+            for code_file in self.units(model):
+                for unit, measures in code_file["units"].items():
+                    entry = result.setdefault(unit, {"files": [], "lines": 0, "complexity": 0, "functions": []})
+                    entry["files"].append(code_file["path"])
+                    entry["lines"] += measures["lines"]
+                    entry["complexity"] += measures["complexity"]
+                    entry["functions"] += [f for f in code_file["functions"] if f["unit"] == unit]
+        return result
+
 
 # --- trace ---------------------------------------------------------------------------
 
@@ -116,12 +129,12 @@ def check_trace(ctx, findings):
         if not ctx.needs[comp].get("satisfies"):
             findings.append(f"{comp}: satisfies no requirement")
         for code_file in ctx.units(model):
-            unit = code_file["unit"]
-            if unit and ctx.type_of(unit) != "unit":
-                findings.append(f"{code_file['path']}: Unit {unit} is not a unit design item (.. unit::)")
-            elif unit and comp not in ctx.needs[unit].get("belongs_to", []):
-                findings.append(f"{code_file['path']}: unit {unit} does not belong to the component's {comp}")
-        own = {comp} | {f["unit"] for f in ctx.units(model) if f["unit"]}
+            for unit in code_file["units"]:
+                if ctx.type_of(unit) != "unit":
+                    findings.append(f"{code_file['path']}: Unit {unit} is not a unit design item (.. unit::)")
+                elif comp not in ctx.needs[unit].get("belongs_to", []):
+                    findings.append(f"{code_file['path']}: unit {unit} does not belong to the component's {comp}")
+        own = {comp} | {u for f in ctx.units(model) for u in f["units"]}
         own |= {i for f in model["files"] for i in f["implements"]}
         for code_file in model["files"]:
             for test in code_file["tests"]:
@@ -144,18 +157,13 @@ def check_trace(ctx, findings):
                         f"{code_file['path']}:{expect['line']}: #[expect] reason must start with the ID of a "
                         "failure mode, mitigation, threat or control"
                     )
-    files_of_unit = {}
-    for model in ctx.components:
-        for code_file in ctx.units(model):
-            if code_file["unit"]:
-                files_of_unit.setdefault(code_file["unit"], []).append(code_file["path"])
+    measures = ctx.unit_measures()
     for need in ctx.of_type("comp"):
         if need["id"] not in designs:
             findings.append(f"{need['id']}: no Rust component (rust_component(design = ...)) implements it")
     for need in ctx.of_type("unit"):
-        files = files_of_unit.get(need["id"], [])
-        if len(files) != 1:
-            findings.append(f"{need['id']}: implemented by {len(files)} files ({', '.join(files) or 'none'}), not one")
+        if need["id"] not in measures:
+            findings.append(f"{need['id']}: no code names it (//! Unit: or /// Unit:)")
         if not any(t.get("level") == "unit" for t in ctx.back(need, "verifies")):
             findings.append(f"{need['id']}: no unit test verifies it")
     counts = {kind: len(ctx.of_type(kind)) for kind in ("comp", "unit", "impl", "test")}
@@ -166,6 +174,8 @@ def check_test(ctx, findings, code_file, test, own):
     where = f"{code_file['path']}:{test['line']}: test {test['function']}"
     if not test["verifies"]:
         findings.append(f"{where}: no Verifies tag")
+    if test["level"] == "unit" and not any(ctx.type_of(nid) == "unit" for nid in test["verifies"]):
+        findings.append(f"{where}: a unit test names the unit it tests (Verifies: UNIT-...)")
     allowed = {
         "unit": ("unit", "mit", "ctrl"),
         "multi-unit": ("comp", "unit", "mit", "ctrl"),
@@ -180,8 +190,9 @@ def check_test(ctx, findings, code_file, test, own):
             findings.append(f"{where}: a {test['level']} test cannot verify a {kind} ({nid})")
         elif own is not None and kind != "req" and nid not in own:
             findings.append(f"{where}: verifies {nid}, which is not part of this component")
-        elif test["level"] == "unit" and kind == "unit" and nid != code_file["unit"]:
-            findings.append(f"{where}: a unit test verifies its own unit only ({code_file['unit']}), not {nid}")
+        elif test["level"] == "unit" and kind == "unit" and nid not in code_file["units"]:
+            mine = ", ".join(code_file["units"]) or "none"
+            findings.append(f"{where}: a unit test verifies the units of its file only ({mine}), not {nid}")
 
 
 # --- complexity -------------------------------------------------------------------------
@@ -189,12 +200,10 @@ def check_test(ctx, findings, code_file, test, own):
 
 def check_complexity(ctx, findings):
     limits = ctx.config["complexity"]
-    measured = 0
     for model in ctx.components:
         for code_file in model["files"]:
             if code_file["role"] not in ("unit", "program"):
                 continue
-            measured += 1
             function_limit = limits["low"] if code_file["role"] == "program" else limits["function"]
             for function in code_file["functions"]:
                 if function["complexity"] > function_limit:
@@ -202,12 +211,15 @@ def check_complexity(ctx, findings):
                         f"{code_file['path']}:{function['line']}: {function['name']} has complexity "
                         f"{function['complexity']} > {function_limit}"
                     )
-            if code_file["complexity"] > limits["unit"]:
-                findings.append(f"{code_file['path']}: unit complexity {code_file['complexity']} > {limits['unit']}")
-            if code_file["lines"] > limits["unit_lines"]:
-                findings.append(f"{code_file['path']}: {code_file['lines']} lines of code > {limits['unit_lines']}")
+    measures = ctx.unit_measures()
+    for unit, measured in sorted(measures.items()):
+        where = f"{unit} ({', '.join(measured['files'])})"
+        if measured["complexity"] > limits["unit"]:
+            findings.append(f"{where}: unit complexity {measured['complexity']} > {limits['unit']}")
+        if measured["lines"] > limits["unit_lines"]:
+            findings.append(f"{where}: {measured['lines']} lines of code > {limits['unit_lines']}")
     print(
-        f"Rust complexity: {measured} files; limits: function {limits['function']}, unit {limits['unit']}, "
+        f"Rust complexity: {len(measures)} units; limits: function {limits['function']}, unit {limits['unit']}, "
         f"{limits['unit_lines']} lines, low {limits['low']}"
     )
 
@@ -226,11 +238,8 @@ def implemented_and_tested(ctx, need):
 def low_complexity(ctx, nid):
     """Whether a unit stays within the low complexity limit."""
     low = ctx.config["complexity"]["low"]
-    for model in ctx.components:
-        for code_file in ctx.units(model):
-            if code_file["unit"] == nid:
-                return all(f["complexity"] <= low for f in code_file["functions"])
-    return False
+    measured = ctx.unit_measures().get(nid)
+    return measured is not None and all(f["complexity"] <= low for f in measured["functions"])
 
 
 def check_safety(ctx, findings):
@@ -299,13 +308,13 @@ def percent(measure):
 def check_coverage(ctx, findings):
     thresholds = ctx.config["coverage"]
     for result in ctx.coverage:
-        for level, files in sorted(result["levels"].items()):
-            for path, measures in sorted(files.items()):
+        for level, targets in sorted(result["levels"].items()):
+            for target, measures in sorted(targets.items()):
                 for kind in ("branches", "functions"):
                     value = percent(measures[kind])
                     if value < thresholds[level]:
                         findings.append(
-                            f"{path}: {level} {kind} coverage {value:.1f} % < {thresholds[level]} % "
+                            f"{target}: {level} {kind} coverage {value:.1f} % < {thresholds[level]} % "
                             f"({measures[kind]['covered']}/{measures[kind]['count']})"
                         )
     print("Rust coverage thresholds: " + ", ".join(f"{level} {thresholds[level]} %" for level in LEVELS))
