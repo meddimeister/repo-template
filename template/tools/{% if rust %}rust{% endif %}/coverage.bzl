@@ -48,6 +48,12 @@ def _coverage_action(ctx, out, codes, unit_tests = None, component_tests = [], i
         tests.append(test)
     for target in objects:
         args.add("--object", _executable(target).executable)
+    for test in tests:
+        # The environment the test runs with (test_env), measured alike.
+        if RunEnvironmentInfo in test:
+            environment = test[RunEnvironmentInfo].environment
+            for key in sorted(environment):
+                args.add("--env", "%s=%s=%s" % (_executable(test).executable.path, key, environment[key]))
     ctx.actions.run(
         executable = ctx.executable._coverage,
         arguments = [args],

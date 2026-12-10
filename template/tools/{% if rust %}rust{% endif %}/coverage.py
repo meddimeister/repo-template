@@ -37,12 +37,17 @@ from pathlib import Path
 RESULT = re.compile(r"^test (\S+) \.\.\. (ok|FAILED|ignored)", re.M)
 
 
+ENVIRONMENTS = {}  # binary -> the environment its test runs with
+
+
 def run_tests(binary, filters, profile_dir, outcomes):
-    """Runs a test binary in its runfiles tree; returns its profile files."""
+    """Runs a test binary in its runfiles tree, in its test's environment;
+    returns its profile files."""
     runfiles = Path(binary + ".runfiles")
     cwd = runfiles / "_main" if (runfiles / "_main").is_dir() else Path.cwd()
     profile_dir.mkdir(parents=True, exist_ok=True)
     env = {
+        **ENVIRONMENTS.get(binary, {}),
         "LLVM_PROFILE_FILE": str(profile_dir.resolve() / "%p-%m.profraw"),
         "RUST_TEST_THREADS": "1",
     }
@@ -148,7 +153,11 @@ def main():
     parser.add_argument("--component-binary", action="append", default=[])
     parser.add_argument("--integration-binary", action="append", default=[])
     parser.add_argument("--object", action="append", default=[])
+    parser.add_argument("--env", action="append", default=[], help="BINARY=KEY=VALUE")
     tools = parser.parse_args()
+    for entry in tools.env:
+        binary, key, value = entry.split("=", 2)
+        ENVIRONMENTS.setdefault(binary, {})[key] = value
 
     models = [json.loads(Path(p).read_text(encoding="utf-8")) for p in tools.code]
     components = [m for m in models if m["kind"] == "component"]
