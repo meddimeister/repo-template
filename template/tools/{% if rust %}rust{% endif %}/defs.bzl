@@ -234,6 +234,7 @@ def rust_component(
         name = name + ".unit_tests",
         size = "small",
         crate = ":" + name,
+        data = data,
         env = test_env,
     )
     tests = []

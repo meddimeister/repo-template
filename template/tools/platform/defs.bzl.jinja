@@ -6,18 +6,46 @@ platform_files(name, srcs, platform, compilation_mode = "")
     optionally with another compilation mode ("opt" for releases).
 """
 
-def _platform_transition_impl(settings, attr):
-    return {
+{% if rust %}_RUSTC_FLAGS = "@rules_rust//rust/settings:extra_rustc_flags"
+_CHANNEL = "@rules_rust//rust/toolchain/channel"
+_COVERAGE = "-Cinstrument-coverage"
+
+{% endif %}def _platform_transition_impl(settings, attr):
+    out = {
         "//command_line_option:compilation_mode": attr.compilation_mode or settings["//command_line_option:compilation_mode"],
         "//command_line_option:platforms": str(attr.platform),
+{%- if rust %}
+        _RUSTC_FLAGS: settings[_RUSTC_FLAGS],
+        _CHANNEL: settings[_CHANNEL],
+{%- endif %}
     }
+{%- if rust %}
+
+    # Coverage instruments the host's tests (tools/rust/coverage.bzl); files
+    # for another platform, such as WebAssembly modules a test embeds, are
+    # built as in a release: the other platform may have no profiler.
+    if _COVERAGE in settings[_RUSTC_FLAGS]:
+        out[_RUSTC_FLAGS] = [f for f in settings[_RUSTC_FLAGS] if f != _COVERAGE and not f.startswith("-Zcoverage-options")]
+        out[_CHANNEL] = "stable"
+{%- endif %}
+    return out
 
 _platform_transition = transition(
     implementation = _platform_transition_impl,
-    inputs = ["//command_line_option:compilation_mode"],
+    inputs = [
+        "//command_line_option:compilation_mode",
+{%- if rust %}
+        _RUSTC_FLAGS,
+        _CHANNEL,
+{%- endif %}
+    ],
     outputs = [
         "//command_line_option:compilation_mode",
         "//command_line_option:platforms",
+{%- if rust %}
+        _RUSTC_FLAGS,
+        _CHANNEL,
+{%- endif %}
     ],
 )
 

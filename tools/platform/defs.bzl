@@ -7,14 +7,17 @@ platform_files(name, srcs, platform, compilation_mode = "")
 """
 
 def _platform_transition_impl(settings, attr):
-    return {
+    out = {
         "//command_line_option:compilation_mode": attr.compilation_mode or settings["//command_line_option:compilation_mode"],
         "//command_line_option:platforms": str(attr.platform),
     }
+    return out
 
 _platform_transition = transition(
     implementation = _platform_transition_impl,
-    inputs = ["//command_line_option:compilation_mode"],
+    inputs = [
+        "//command_line_option:compilation_mode",
+    ],
     outputs = [
         "//command_line_option:compilation_mode",
         "//command_line_option:platforms",

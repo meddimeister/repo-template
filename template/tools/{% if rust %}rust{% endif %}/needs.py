@@ -47,11 +47,12 @@ def needs_of(model):
                 f"     - {', '.join(f['implements']) or ''}"
                 for f in functions
             )
-            content = (
-                f"``{code_file['path']}``: {len(functions)} functions.\n\n"
-                ".. list-table::\n   :header-rows: 1\n\n"
-                "   * - Function\n     - Unit\n     - Complexity\n     - Implements\n" + rows
-            )
+            content = f"``{code_file['path']}``: {len(functions)} functions."
+            if rows:
+                content += (
+                    "\n\n.. list-table::\n   :header-rows: 1\n\n"
+                    "   * - Function\n     - Unit\n     - Complexity\n     - Implements\n" + rows
+                )
             nid = code_need_id(model, code_file)
             needs[nid] = {
                 "id": nid,
