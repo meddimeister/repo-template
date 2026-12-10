@@ -38,7 +38,10 @@ cd "$example"
 git init -q && git add -A && git_ci commit -qm "Render from the template"
 
 step "Switch Rust on"
-bazel run //:copier -- update --defaults --vcs-ref HEAD --data rust=true
+# With the template repository's copier: a Bazel run in the example would
+# leave its MODULE.bazel.lock behind, and copier refuses a dirty repository.
+(cd "$template_repo" && bazel run //:copier -- update --defaults --vcs-ref HEAD \
+  --data rust=true "$example")
 [ -e tools/rust ] && [ -e project.rust.toml ] || fail "the update did not add the Rust quality process"
 git add -A && git_ci commit -qm "Switch the Rust quality process on"
 
