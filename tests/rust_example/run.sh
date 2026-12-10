@@ -155,7 +155,7 @@ pub fn untested(v: u32) -> bool {
 }
 RUST
 bazel test //tools/rust:quality >/dev/null 2>&1 || fail "//:rust.quality fails on a component in development"
-bazel test //tools/rust:clippy --test_output=all 2>/dev/null | grep -q "^DEV .*unwrap" ||
+bazel test //tools/rust:clippy --test_output=all 2>&1 | grep -q "^DEV .*unwrap" ||
   fail "the clippy check does not report the development component's finding"
 echo "ok: a component in development passes and its findings are reported"
 git checkout -q -- .
