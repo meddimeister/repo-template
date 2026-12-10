@@ -40,12 +40,14 @@ _OPTIONS = {"rust_code_needs": "$(execpath %s)" % _RUST_CODE_NEEDS}
 # HTML: bazel-bin/spec/spec/index.html, and needs.json (see :needs).
 sphinx_docs(
     name = "spec",
+{%- if rust %}
     srcs = [
         ":spec_srcs",
-{%- if rust %}
         _RUST_CODE_NEEDS,
-{%- endif %}
     ],
+{%- else %}
+    srcs = [":spec_srcs"],
+{%- endif %}
     conf = "conf.py",
     needs_json = True,
 {%- if rust %}
@@ -58,12 +60,14 @@ sphinx_docs(
 #   -> bazel-bin/spec/{{ project_name }}-spec.pdf
 sphinx_docs(
     name = "pdf",
+{%- if rust %}
     srcs = [
         ":spec_srcs",
-{%- if rust %}
         _RUST_CODE_NEEDS,
-{%- endif %}
     ],
+{%- else %}
+    srcs = [":spec_srcs"],
+{%- endif %}
     out = "{{ project_name }}-spec.pdf",
     builder = "typstpdf",
     conf = "conf.py",
