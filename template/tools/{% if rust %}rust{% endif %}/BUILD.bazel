@@ -108,7 +108,7 @@ rust_quality_files(
 )
 
 rust_quality_files(
-    name = "clippy",
+    name = "clippy_outputs",
     testonly = True,
     field = "clippy",
     targets = _ALL,
@@ -146,13 +146,13 @@ test_suite(
             "$(rootpath :coverage_results)",
         ] if check == "coverage" else []) + ([
             "--clippy-manifest",
-            "$(rootpath :clippy)",
+            "$(rootpath :clippy_outputs)",
         ] if check == "clippy" else []),
         data = [
             ":code_models",
             "//:project.rust.toml",
             "//spec:needs",
-        ] + ([":coverage_results"] if check == "coverage" else []) + ([":clippy"] if check == "clippy" else []),
+        ] + ([":coverage_results"] if check == "coverage" else []) + ([":clippy_outputs"] if check == "clippy" else []),
         main = "check.py",
     )
     for check in [
@@ -205,7 +205,7 @@ test_suite(
 rust_report(
     name = "report",
     testonly = True,
-    clippy = ":clippy",
+    clippy = ":clippy_outputs",
     code = ":code_models",
     config = "//:project.rust.toml",
     coverage = ":coverage_results",
