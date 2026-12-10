@@ -122,7 +122,9 @@ def render(ctx, findings, covered, thresholds):
         state = f"<span class='fail'>{len(failing)} finding(s)</span>" if failing else "<span class='ok'>pass</span>"
         out.append(f"<tr><td>{esc(name)}</td><td>{state}</td><td class='num'>{len(items['development'])}</td></tr>")
     out.append("</table>")
-    levels = "".join(f"<tr><td>{esc(owner)}</td><td>{esc(level)}</td></tr>" for owner, level in sorted(ctx.levels.items()))
+    levels = "".join(
+        f"<tr><td>{esc(owner)}</td><td>{esc(level)}</td></tr>" for owner, level in sorted(ctx.levels.items())
+    )
     out.append(f"<table><tr><th>Component or integration test</th><th>Quality level</th></tr>{levels}</table>")
     for name, items in findings.items():
         for kind, title in (("failing", ""), ("development", " (in development, not failing)")):

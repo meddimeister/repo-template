@@ -82,10 +82,8 @@ def load_config(path, findings):
         if key not in config["coverage"]:
             findings.add(None, f"project.rust.toml: unknown coverage level {key}")
         elif value < DEFAULTS["coverage"][key]:
-            findings.add(
-                None,
-                f"project.rust.toml: coverage {key} = {value} is looser than the template's {DEFAULTS['coverage'][key]}"
-            )
+            default = DEFAULTS["coverage"][key]
+            findings.add(None, f"project.rust.toml: coverage {key} = {value} is looser than the template's {default}")
         else:
             config["coverage"][key] = value
     config["categories"] = CATEGORIES + list(data.get("security", {}).get("extra_categories", []))
@@ -219,7 +217,7 @@ def check_trace(ctx, findings):
                     findings.add(
                         owner,
                         f"{code_file['path']}:{expect['line']}: #[expect] reason must start with the ID of a "
-                        "failure mode, mitigation, threat or control"
+                        "failure mode, mitigation, threat or control",
                     )
     measures = ctx.unit_measures()
     for need in ctx.of_type("comp"):
@@ -275,7 +273,7 @@ def check_complexity(ctx, findings):
                     findings.add(
                         owner_key(model),
                         f"{code_file['path']}:{function['line']}: {function['name']} has complexity "
-                        f"{function['complexity']} > {function_limit}"
+                        f"{function['complexity']} > {function_limit}",
                     )
     measures = ctx.unit_measures()
     for unit, measured in sorted(measures.items()):
@@ -311,7 +309,10 @@ def low_complexity(ctx, nid):
 def check_safety(ctx, findings):
     for need in ctx.of_type("comp") + ctx.of_type("unit"):
         if not [n for n in ctx.back(need, "affects") if n["type"] == "fm"]:
-            findings.add(ctx.owner_of(need["id"]), f"{need['id']}: no failure mode analyzed (.. fm:: with :affects: {need['id']})")
+            findings.add(
+                ctx.owner_of(need["id"]),
+                f"{need['id']}: no failure mode analyzed (.. fm:: with :affects: {need['id']})",
+            )
     for fm in ctx.of_type("fm"):
         owner = ctx.owner_of(fm["id"])
         mitigations = [n for n in ctx.back(fm, "mitigates") if n["type"] == "mit"]
@@ -326,7 +327,7 @@ def check_safety(ctx, findings):
                     findings.add(
                         owner,
                         f"{fm['id']}: the low-complexity argument holds only for units within the low "
-                        f"limit ({ctx.config['complexity']['low']}); {nid} is not"
+                        f"limit ({ctx.config['complexity']['low']}); {nid} is not",
                     )
             continue
         findings.add(owner, f"{fm['id']}: open: neither a mitigation (.. mit:: :mitigates:) nor an :argument:")
@@ -338,7 +339,7 @@ def check_safety(ctx, findings):
                         findings.add(
                             owner_key(model),
                             f"{code_file['path']}:{function['line']}: Coverage-exempt {nid} is not a failure mode "
-                            "with an :argument:"
+                            "with an :argument:",
                         )
     print(f"Rust safety analysis: {len(ctx.of_type('fm'))} failure modes, {len(ctx.of_type('mit'))} mitigations")
 
@@ -352,8 +353,7 @@ def check_security(ctx, findings):
         owner = ctx.owner_of(threat["id"])
         if threat.get("category") not in categories:
             findings.add(
-                owner,
-                f"{threat['id']}: category {threat.get('category')!r} is not one of {', '.join(categories)}"
+                owner, f"{threat['id']}: category {threat.get('category')!r} is not one of {', '.join(categories)}"
             )
         controls = [n for n in ctx.back(threat, "mitigates") if n["type"] == "ctrl"]
         for ctrl in controls:
@@ -387,7 +387,7 @@ def check_coverage(ctx, findings):
                         findings.add(
                             ctx.owner_of_target(target),
                             f"{target}: {level} {kind} coverage {value:.1f} % < {thresholds[level]} % "
-                            f"({measures[kind]['covered']}/{measures[kind]['count']})"
+                            f"({measures[kind]['covered']}/{measures[kind]['count']})",
                         )
     print("Rust coverage thresholds: " + ", ".join(f"{level} {thresholds[level]} %" for level in LEVELS))
 
