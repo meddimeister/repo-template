@@ -131,7 +131,9 @@ def render(ctx, findings, covered, thresholds):
         rows = []
         for code_file in model["files"]:
             if code_file["role"] == "program":
-                rows.append(("program", [code_file["path"]], code_file["functions"], code_file["lines"], code_file["path"]))
+                rows.append(
+                    ("program", [code_file["path"]], code_file["functions"], code_file["lines"], code_file["path"])
+                )
         measures = ctx.unit_measures()
         own = sorted({u for f in ctx.units(model) for u in f["units"]})
         rows = [(u, measures[u]["files"], measures[u]["functions"], measures[u]["lines"], u) for u in own] + rows

@@ -159,10 +159,7 @@ def main():
 
         def unit_tests_of(model, unit):
             return [
-                t["name"]
-                for f in model["files"]
-                for t in f["tests"]
-                if t["level"] == "unit" and unit in t["verifies"]
+                t["name"] for f in model["files"] for t in f["tests"] if t["level"] == "unit" and unit in t["verifies"]
             ]
 
         if tools.unit_binary:
