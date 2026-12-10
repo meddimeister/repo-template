@@ -239,10 +239,11 @@ class FileReader:
                 self.item_unit(child, in_test, unit)
 
     def attribute(self, node):
-        content = text(node).replace(" ", "")
+        # rustfmt wraps a long attribute over lines: read it as one.
+        content = re.sub(r"\s+", "", text(node))
         if content.startswith(("#[allow(", "#![allow(")):
             self.problems.append(f"{self.path}:{node.start_point[0] + 1}: #[allow] instead of #[expect(..., reason)]")
-        match = re.match(r'#!?\[expect\((.*),reason="(.*)"\)\]$', content, re.S)
+        match = re.match(r'#!?\[expect\((.*),reason="(.*)",?\)\]$', content, re.S)
         if content.startswith(("#[expect(", "#![expect(")):
             self.expects.append(
                 {

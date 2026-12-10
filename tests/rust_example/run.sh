@@ -97,6 +97,23 @@ expect_failure() {
   git checkout -q -- .
 }
 
+step "An allowance wrapped over lines is read"
+cat >>demo/src/limit.rs <<'RUST'
+
+/// The first value, or zero.
+#[expect(
+    clippy::indexing_slicing,
+    reason = "CTRL-DEMO-INPUT: a reason rustfmt wrapped onto its own line"
+)]
+#[must_use]
+pub fn head(values: &[u32]) -> u32 {
+    if values.is_empty() { 0 } else { values[0] }
+}
+RUST
+bazel test //tools/rust:trace >/dev/null 2>&1 || fail "//tools/rust:trace rejects a wrapped #[expect]"
+echo "ok: a wrapped #[expect] is read"
+git checkout -q -- .
+
 step "Break the example once per check"
 sed -i 's|/// Verifies: UNIT-DEMO-PARSER, CTRL-DEMO-INPUT|/// Checks parsing.|' demo/src/parser.rs
 expect_failure trace "a test without a Verifies tag"
