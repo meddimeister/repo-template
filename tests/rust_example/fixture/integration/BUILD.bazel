@@ -1,0 +1,7 @@
+load("//tools/api:rust.bzl", "rust_integration_test")
+
+rust_integration_test(
+    name = "demo_program",
+    srcs = ["demo_program.rs"],
+    data = ["//demo:demo.program"],
+)

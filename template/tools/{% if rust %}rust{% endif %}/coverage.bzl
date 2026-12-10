@@ -1,0 +1,99 @@
+"""Branch coverage of the Rust tests, per test level (coverage.py).
+
+rust_coverage builds the tests of every component and integration test once
+more, with the pinned nightly toolchain and branch coverage instrumentation
+(stable rustc cannot measure branches yet; DEC-RUST-BRANCH-COVERAGE), runs
+them in actions and writes one coverage file per component and one for the
+integration tests. The tests run in the action's sandbox, without network,
+like any test.
+"""
+
+load(":defs.bzl", "RustCodeInfo")
+load(":quality.bzl", "files_with_manifest")
+
+_CHANNEL = "@rules_rust//rust/toolchain/channel"
+_RUSTC_FLAGS = "@rules_rust//rust/settings:extra_rustc_flags"
+
+def _coverage_transition_impl(_settings, _attr):
+    return {
+        _CHANNEL: "nightly",
+        _RUSTC_FLAGS: ["-Cinstrument-coverage", "-Zcoverage-options=branch"],
+    }
+
+_coverage_transition = transition(
+    implementation = _coverage_transition_impl,
+    inputs = [],
+    outputs = [_CHANNEL, _RUSTC_FLAGS],
+)
+
+def _executable(target):
+    return target[DefaultInfo].files_to_run
+
+def _coverage_action(ctx, out, codes, unit_tests = None, component_tests = [], integration_tests = [], objects = []):
+    toolchain = ctx.toolchains["@rules_rust//rust:toolchain_type"]
+    args = ctx.actions.args()
+    args.add("--out", out)
+    args.add("--profdata", toolchain.llvm_profdata)
+    args.add("--cov", toolchain.llvm_cov)
+    args.add_all(codes, before_each = "--code")
+    tests = []
+    if unit_tests:
+        args.add("--unit-binary", _executable(unit_tests).executable)
+        tests.append(unit_tests)
+    for test in component_tests:
+        args.add("--component-binary", _executable(test).executable)
+        tests.append(test)
+    for test in integration_tests:
+        args.add("--integration-binary", _executable(test).executable)
+        tests.append(test)
+    for target in objects:
+        args.add("--object", _executable(target).executable)
+    ctx.actions.run(
+        executable = ctx.executable._coverage,
+        arguments = [args],
+        inputs = depset(codes + [toolchain.llvm_profdata, toolchain.llvm_cov]),
+        tools = [_executable(t) for t in tests + objects],
+        outputs = [out],
+        mnemonic = "RustCoverage",
+        progress_message = "Measuring the coverage of %s" % out.basename,
+    )
+
+def _rust_coverage_impl(ctx):
+    infos = [t[RustCodeInfo] for t in ctx.attr.targets]
+    components = [i for i in infos if i.kind == "component"]
+    integration = [i for i in infos if i.kind == "integration_test"]
+    outputs = []
+    for target, info in zip(ctx.attr.targets, infos):
+        if info.kind != "component":
+            continue
+        out = ctx.actions.declare_file("%s/%s/%s.json" % (ctx.label.name, target.label.package, target.label.name.removesuffix(".info")))
+        _coverage_action(ctx, out, [info.code], unit_tests = info.unit_tests, component_tests = info.component_tests)
+        outputs.append(out)
+    if integration:
+        out = ctx.actions.declare_file(ctx.label.name + "/integration.json")
+        _coverage_action(
+            ctx,
+            out,
+            [i.code for i in components + integration],
+            integration_tests = [t for i in integration for t in i.integration_tests],
+            objects = [i.program for i in components if i.program],
+        )
+        outputs.append(out)
+    return files_with_manifest(ctx, depset(outputs))
+
+rust_coverage = rule(
+    implementation = _rust_coverage_impl,
+    doc = "Branch coverage per test level of Rust components and integration tests.",
+    # The whole rule in the coverage configuration: the tests and the LLVM
+    # tools that read their profiles come from the same nightly toolchain.
+    cfg = _coverage_transition,
+    attrs = {
+        "targets": attr.label_list(providers = [RustCodeInfo]),
+        "_coverage": attr.label(
+            default = Label("//tools/rust:coverage_runner"),
+            executable = True,
+            cfg = "exec",
+        ),
+    },
+    toolchains = ["@rules_rust//rust:toolchain_type"],
+)

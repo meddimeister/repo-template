@@ -19,6 +19,7 @@ py_library(
         "//tools/docs:__pkg__",
         "//tools/hermeticity:__pkg__",
         "//tools/lint:__pkg__",
+        "//tools/rust:__pkg__",  # with the copier answer rust
     ],
     deps = ["@rules_python//python/runfiles"],
 )

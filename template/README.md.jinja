@@ -16,6 +16,10 @@ template's) and `project.bzl` (the project's):
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `bazel build //:spec`               | HTML specification: `bazel-bin/spec/spec/index.html`                                                                          |
 | `bazel build //:spec.pdf`           | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`                                                    |
+{%- if rust %}
+| `bazel build //:rust.doc`           | API documentation of every Rust component: `bazel-bin/<package>/<name>.doc/`                                                  |
+| `bazel build //:rust.report`        | Rust quality report and its queryable model: `bazel-bin/tools/rust/report/report.html`, `model.json`                          |
+{%- endif %}
 | `bazel test //:traceability`        | Checks the trace (fails on gaps) and lists open ends                                                                          |
 | `bazel test //:docs.check`          | README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci` |
 | `bazel test //:hermeticity`         | The build is hermetic: no host tools or environment in actions, no network, pinned downloads, reproducible outputs            |
@@ -28,6 +32,11 @@ template's) and `project.bzl` (the project's):
 | `bazel test //:lint.toml`           | Every TOML file is formatted and free of lint findings (dprint)                                                               |
 | `bazel test //:lint.rst`            | Every reStructuredText file is free of style findings (sphinx-lint; checks only, never rewrites)                              |
 | `bazel test //:lint.github_actions` | The GitHub Actions workflows are valid (actionlint)                                                                           |
+{%- if rust %}
+| `bazel test //:rust.test`           | Every Rust test, of every level: unit, multi-unit, component, integration                                                     |
+| `bazel test //:rust.quality`        | The Rust quality gate: trace, complexity, safety and security analysis, coverage per test level, clippy, API docs             |
+| `bazel test //:lint.rust`           | Every Rust file is formatted (rustfmt)                                                                                        |
+{%- endif %}
 | `bazel test //:lint`                | Every lint: each public test `lint.<type>`                                                                                    |
 | `bazel test //:ci`                  | The whole CI, locally and on GitHub: every public target builds, every public test passes                                     |
 | `bazel run //:docs`                 | Renders the public targets into README.md and CLAUDE.md                                                                       |
@@ -39,6 +48,9 @@ template's) and `project.bzl` (the project's):
 | `bazel run //:format.yaml`          | Formats every YAML file in place and fixes what `lint.yaml` finds where possible                                              |
 | `bazel run //:format.markdown`      | Formats every Markdown file in place and fixes what `lint.markdown` finds where possible                                      |
 | `bazel run //:format.toml`          | Formats every TOML file in place and fixes what `lint.toml` finds where possible                                              |
+{%- if rust %}
+| `bazel run //:format.rust`          | Formats every Rust file in place (rustfmt)                                                                                    |
+{%- endif %}
 | `bazel run //:format`               | Every formatter: each public run target `format.<type>`, one after the other                                                  |
 
 <!-- end generated: public targets -->

@@ -1,0 +1,12 @@
+# The project's crates (third_party/rust_project/BUILD.bazel). Pin exact
+# versions: serde = "=1.0.228".
+[package]
+name = "project-crates"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]

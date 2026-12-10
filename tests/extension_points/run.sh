@@ -67,7 +67,7 @@ rm greeting/new.greeting
 step "Simulate a template update"
 (
   cd "$upstream"
-  sed -i "1i # $marker" template/BUILD.bazel template/.bazelrc
+  sed -i "1i # $marker" template/BUILD.bazel.jinja template/.bazelrc.jinja
   echo "# $marker" >> template/MODULE.bazel.jinja
   echo "# $marker" >> template/project.bzl
   echo "# $marker" >> template/project.MODULE.bazel

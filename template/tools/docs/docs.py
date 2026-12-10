@@ -94,7 +94,7 @@ def ci_workflow_errors(path, text):
 
 # Template-owned Starlark files (workspace paths); every other one is the project's.
 TEMPLATE_STARLARK = ("BUILD.bazel", "MODULE.bazel", "spec/BUILD.bazel", "third_party/python_project/BUILD.bazel")
-TEMPLATE_DIRS = ("tools/", "third_party/python/")
+TEMPLATE_DIRS = ("tools/", "third_party/python/", "third_party/python_rust/")
 TEMPLATE_LOAD = re.compile(r"""\b(load|use_repo_rule|use_extension)\(\s*"(?:@@?)?//tools/([\w/.-]+)[:"]""")
 API = "api"
 # public() as project.bzl files written before tools/api existed load it: still works.

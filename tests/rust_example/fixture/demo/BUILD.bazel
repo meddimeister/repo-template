@@ -1,0 +1,8 @@
+load("//tools/api:rust.bzl", "rust_component")
+
+rust_component(
+    name = "demo",
+    design = "COMP-DEMO",
+    program = "main.rs",
+    visibility = ["//visibility:public"],
+)

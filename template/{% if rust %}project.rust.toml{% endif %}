@@ -1,0 +1,34 @@
+# Limits of the Rust quality process (tools/rust/check.py).
+#
+# This file belongs to the project: the template creates it once and never
+# changes it again. Leave a value out to keep the template's default. Limits
+# can only be made stricter: lower complexity, higher coverage, more
+# attack vector categories.
+
+[complexity]
+# Highest cyclomatic complexity of a function (default 10).
+# function = 10
+# Highest summed cyclomatic complexity of a unit (default 50).
+# unit = 50
+# Most lines of code in a unit, without tests and comments (default 400).
+# unit_lines = 400
+# A failure mode may be closed by the argument that its unit is simple
+# enough to be fully verified by its tests only while every function of
+# the unit stays at or below this complexity (default 5).
+# low = 5
+
+[coverage]
+# Lowest branch and function coverage per test level, in percent. The unit
+# level counts each unit's own unit tests (default 100); the other levels
+# are measured and reported (default 0).
+# unit = 100
+# multi-unit = 0
+# component = 0
+# integration = 0
+
+[security]
+# Attack vector categories each component's threat analysis must cover, in
+# addition to the template's (spoofing, tampering, repudiation,
+# information-disclosure, denial-of-service, elevation-of-privilege,
+# malicious-input, supply-chain).
+# extra_categories = []

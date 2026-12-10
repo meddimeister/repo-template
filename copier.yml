@@ -14,6 +14,10 @@ _skip_if_exists:
   - third_party/python_project/requirements.in
   - third_party/python_project/requirements_lock.txt
   - fnox.toml
+  # Rust quality process (rust: true): the project's crates and limits.
+  - project.rust.toml
+  - third_party/rust_project/Cargo.toml
+  - third_party/rust_project/Cargo.lock
   # The project's concept: written once, then the project's own text.
   - spec/index.rst
   - spec/chapters/**
@@ -43,3 +47,10 @@ module_name:
   type: str
   default: "{{ project_name | lower | replace('-', '_') | replace('.', '_') }}"
   when: false
+
+rust:
+  type: bool
+  help: >-
+    Rust quality process: automotive-grade checks for Rust code (traceability,
+    test levels, complexity, safety and security analysis, coverage, clippy)
+  default: false

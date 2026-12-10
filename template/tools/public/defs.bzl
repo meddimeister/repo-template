@@ -152,5 +152,6 @@ def public_suites(extra_builds = [], not_in_graph = [], checks_visibility = []):
         name = "ci.outputs",
         targets = outputs,
         tags = ["manual"],
+        testonly = True,  # a public build target may build on tests (e.g. a report)
         visibility = checks_visibility,
     )

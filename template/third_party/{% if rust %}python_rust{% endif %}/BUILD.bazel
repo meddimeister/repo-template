@@ -1,0 +1,13 @@
+load("@rules_python//python:pip.bzl", "compile_pip_requirements")
+
+# Python packages of the Rust checks (tools/rust): hub @rust_tools_pypi.
+# Private, for template maintenance:
+#   requirements.update   re-pins requirements_lock.txt from requirements.in
+#   requirements.test     checks the lock is current; needs network and runs
+#                         unsandboxed, so it is "manual": not part of //...
+compile_pip_requirements(
+    name = "requirements",
+    src = "requirements.in",
+    requirements_txt = "requirements_lock.txt",
+    tags = ["manual"],
+)

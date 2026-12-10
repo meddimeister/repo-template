@@ -19,6 +19,12 @@ common:linux --sandbox_tmpfs_path=/root
 common:linux --sandbox_tmpfs_path=/srv
 common:linux --sandbox_tmpfs_path=/mnt
 common:linux --sandbox_tmpfs_path=/media
+{%- if rust %}
+
+# No host C compiler: the pinned LLVM toolchain (MODULE.bazel) links Rust and
+# builds C.
+common --repo_env=BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1
+{%- endif %}
 
 # Opt in to upcoming rules_python behaviour (no implicit __init__.py files).
 common --incompatible_default_to_explicit_init_py

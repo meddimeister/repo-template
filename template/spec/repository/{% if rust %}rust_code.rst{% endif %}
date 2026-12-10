@@ -1,0 +1,10 @@
+Rust code trace
+===============
+
+.. note::
+   Generated from the Rust code (``tools/rust``): one need per unit file
+   (``CODE-``) and per test (``TEST-``), with the trace tags of their
+   documentation comments as links. See :doc:`rust`.
+
+.. needimport:: rust_code
+   :tags: rust-code

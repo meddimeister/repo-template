@@ -1,0 +1,194 @@
+Rust quality process
+====================
+
+The Rust quality process holds Rust code to an automotive-grade bar in CI:
+every file traced to the specification, every unit small and tested at its
+level, every failure mode and attack vector argued to a tested mitigation,
+strict rules for safe code and coverage per test level. It exists only in
+repositories with the copier answer ``rust`` (``copier update`` with
+``--data rust=true`` switches it on later) and is not an ISO 26262 process,
+but a short step from one.
+
+Terms
+-----
+
+Component
+   One crate, declared with ``rust_component``: its design item
+   (``.. comp::``) says what it does and which requirements it satisfies.
+Unit
+   One source file of a component with code in it (functions); its design
+   item (``.. unit::``) belongs to the component. A file with only module
+   declarations or re-exports is structural and needs none.
+Multi-unit
+   Several units of one component working together.
+Integration
+   Several components, or a component's program, working together.
+
+Test levels
+-----------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 15 40 45
+
+   * - Level
+     - Where
+     - Verifies
+   * - unit
+     - ``#[cfg(test)] mod tests`` in the unit's own file
+     - its unit (``UNIT-``), mitigations and controls it implements
+   * - multi-unit
+     - files under ``src/multi_unit_tests/`` of the component
+       (``#[cfg(test)] mod multi_unit_tests;`` in the crate root)
+     - the component, its units, mitigations, controls
+   * - component
+     - ``tests/*.rs``, one test binary each, public API only
+     - the component, its mitigations and controls
+   * - integration
+     - ``rust_integration_test`` in any package
+     - requirements, components, mitigations, controls
+
+Trace tags
+----------
+
+Code links to the specification with tags in documentation comments; the
+build reads them with a Rust parser (tree-sitter), not as text:
+
+.. code-block:: rust
+
+   //! Parses text into bounded numbers.
+   //!
+   //! Unit: UNIT-DEMO-PARSER
+
+   /// Parses a number within a limit.
+   ///
+   /// Implements: CTRL-DEMO-INPUT
+   pub fn parse(text: &str, limit: Limit) -> Option<u32> { ... }
+
+   #[cfg(test)]
+   mod tests {
+       /// Verifies: UNIT-DEMO-PARSER, CTRL-DEMO-INPUT
+       #[test]
+       fn parses_numbers_in_bounds() { ... }
+   }
+
+``Coverage-exempt: FM-...`` on a function leaves it out of coverage, as that
+failure mode's ``:argument:`` justifies. A lint is allowed only at the place
+of use with ``#[expect(<lint>, reason = "<ID>: ...")]`` naming a failure
+mode, mitigation, threat or control.
+
+Every unit and program file becomes a ``CODE-`` need, every test a
+``TEST-`` need (:doc:`rust_code`), so the specification checks their links
+like any other and ``needs.json`` holds the whole trace.
+
+The specification
+-----------------
+
+The project writes design items and analyses as needs in its chapters:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 18 64
+
+   * - Directive
+     - ID
+     - Fields and links
+   * - ``.. comp::``
+     - ``COMP-<NAME>``
+     - ``:satisfies:`` requirements
+   * - ``.. unit::``
+     - ``UNIT-<NAME>``
+     - ``:belongs_to:`` its component
+   * - ``.. fm::``
+     - ``FM-<NAME>``
+     - failure mode; ``:affects:`` components or units; ``:argument:``
+       closes it for units within the low complexity limit
+   * - ``.. mit::``
+     - ``MIT-<NAME>``
+     - mitigation; ``:mitigates:`` failure modes
+   * - ``.. threat::``
+     - ``THR-<NAME>``
+     - ``:affects:`` a component; ``:category:`` its attack vector;
+       ``:not_applicable:`` closes it with a reason
+   * - ``.. ctrl::``
+     - ``CTRL-<NAME>``
+     - security control; ``:mitigates:`` threats
+
+A mitigation or control counts only with code that implements it
+(``Implements:``) and a test that verifies it (``Verifies:``).
+
+The checks
+----------
+
+``bazel test //:rust.quality`` fails on any of:
+
+* **trace**: a crate without its component design item or the reverse; a
+  unit file without exactly one ``Unit:`` tag of its component, or a unit
+  design item without its file; a component without requirements; a unit
+  without a unit test, a component without a component test; a test without
+  ``Verifies:``, or verifying what its level may not; an unknown ID.
+* **complexity**: a function above cyclomatic complexity 10, a unit above a
+  summed 50 or 400 lines of code (tests and comments not counted); every
+  function of a program's main file within the low limit, 5.
+* **safety**: a component or unit without a failure mode; a failure mode
+  neither mitigated (implemented, tested) nor argued; an argument for a unit
+  above the low limit.
+* **security**: a component without a threat in each attack vector category
+  (spoofing, tampering, repudiation, information-disclosure,
+  denial-of-service, elevation-of-privilege, malicious-input, supply-chain);
+  a threat neither controlled (implemented, tested) nor not applicable.
+* **coverage**: branch or function coverage of a level below its threshold:
+  by default 100 % for each unit by its own unit tests; the other levels are
+  measured and reported.
+* **clippy and API docs**: a finding of the rule set for safe Rust
+  (``tools/rust/lints.bzl``: no panics, unchecked arithmetic, lossy casts,
+  wildcard matches or undocumented items; derived from the MISRA guidance for
+  Rust and the Safety-Critical Rust Coding Guidelines), or a broken
+  documentation link.
+* **macros only**: a project package that builds Rust with rules_rust
+  directly, which the checks would not see.
+
+``project.rust.toml`` (the project's) makes limits stricter, never looser.
+``bazel test //:rust.test`` runs every test of every level;
+``bazel test //:lint.rust`` checks the formatting and ``bazel run //:format.rust``
+fixes it.
+
+How it is built
+---------------
+
+* **Toolchains:** the pinned stable Rust toolchain builds everything; a
+  pinned nightly toolchain builds the tests once more with branch coverage
+  instrumentation, which stable rustc cannot do yet. A pinned LLVM C
+  toolchain with pinned Debian system roots links, in place of the host's
+  compiler.
+* **Components:** ``@rust_workspace`` reads every BUILD file and finds the
+  calls of the macros, so no component escapes the checks.
+* **Coverage:** the instrumented tests run in build actions, one unit at a
+  time for the unit level, without network, like any test.
+* **Report:** ``bazel build //:rust.report`` writes ``report.html`` and
+  ``model.json``: the specification's needs with the code's, enriched with
+  coverage per level and test outcomes, in sphinx-needs' JSON format.
+
+How to add Rust code
+--------------------
+
+1. Write the component and its units as design items, its failure modes and
+   threats in the specification.
+2. Declare the crate in its package:
+
+   .. code-block:: python
+
+      load("//tools/api:rust.bzl", "rust_component")
+
+      rust_component(
+          name = "parser",
+          design = "COMP-PARSER",
+          deps = ["@project_crates//:serde"],
+      )
+
+3. Tag each file with its ``Unit:``, each test with ``Verifies:``, each
+   mitigation or control with ``Implements:``.
+4. Crates from crates.io go into ``third_party/rust_project/Cargo.toml``,
+   re-pinned into ``Cargo.lock`` (see its ``BUILD.bazel``).
+5. Run ``bazel test //:rust.quality`` until it passes, then
+   ``bazel test //:ci``.

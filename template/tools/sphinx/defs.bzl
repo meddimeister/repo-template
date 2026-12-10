@@ -45,7 +45,7 @@ def _sphinx_docs_impl(ctx):
     if ctx.attr.needs_json:
         options["needs_build_json"] = "1"
     for k, v in options.items():
-        args.add("-D", "%s=%s" % (k, v))
+        args.add("-D", "%s=%s" % (k, ctx.expand_location(v, ctx.attr.srcs)))
     args.add(conf.dirname)
 
     ctx.actions.run(
@@ -85,7 +85,7 @@ sphinx_docs = rule(
             doc = "Output file name for the single-file builders (default: <name>.pdf or <name>.json).",
         ),
         "options": attr.string_dict(
-            doc = "Extra conf.py overrides, passed as `-D key=value`.",
+            doc = "Extra conf.py overrides, passed as `-D key=value`; $(execpath) of srcs is expanded.",
         ),
         "needs_json": attr.bool(
             doc = "Also write sphinx-needs' needs.json, as <name>.needs.json in the output group needs_json (directory builders).",

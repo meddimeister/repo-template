@@ -28,13 +28,29 @@ filegroup(
         allow_empty = True,
     ) + PROJECT_SPEC_SRCS,
 )
+{%- if rust %}
+
+# The needs of the Rust code (tools/rust), imported by the Repository
+# chapter's Rust code page.
+_RUST_CODE_NEEDS = "//tools/rust:code_needs"
+
+_OPTIONS = {"rust_code_needs": "$(execpath %s)" % _RUST_CODE_NEEDS}
+{%- endif %}
 
 # HTML: bazel-bin/spec/spec/index.html, and needs.json (see :needs).
 sphinx_docs(
     name = "spec",
-    srcs = [":spec_srcs"],
+    srcs = [
+        ":spec_srcs",
+{%- if rust %}
+        _RUST_CODE_NEEDS,
+{%- endif %}
+    ],
     conf = "conf.py",
     needs_json = True,
+{%- if rust %}
+    options = _OPTIONS,
+{%- endif %}
 )
 
 # Printable PDF, typeset by Typst (pure Python package, no LaTeX needed).
@@ -42,10 +58,18 @@ sphinx_docs(
 #   -> bazel-bin/spec/{{ project_name }}-spec.pdf
 sphinx_docs(
     name = "pdf",
-    srcs = [":spec_srcs"],
+    srcs = [
+        ":spec_srcs",
+{%- if rust %}
+        _RUST_CODE_NEEDS,
+{%- endif %}
+    ],
     out = "{{ project_name }}-spec.pdf",
     builder = "typstpdf",
     conf = "conf.py",
+{%- if rust %}
+    options = _OPTIONS,
+{%- endif %}
 )
 
 # All needs (use cases, requirements, decisions, tests) and their links, for
@@ -58,6 +82,9 @@ filegroup(
     output_group = "needs_json",
     visibility = [
         "//:__pkg__",
+{%- if rust %}
+        "//tools/rust:__pkg__",
+{%- endif %}
         "//tools/traceability:__pkg__",
     ],
 )

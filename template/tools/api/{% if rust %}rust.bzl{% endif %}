@@ -1,0 +1,23 @@
+"""The template's API for Rust code (copier answer rust): the Rust quality process.
+
+The project declares its Rust code only with these macros; the checks behind
+//:rust.quality find every call (tools/rust/repositories.bzl) and cover it.
+Details and examples: "Rust quality process" in the Repository chapter.
+
+  rust_component(name, design, srcs = src/**/*.rs, crate_root = "src/lib.rs",
+                 deps = [], proc_macro_deps = [], component_tests = tests/*.rs,
+                 test_deps = [], program = None, data = [], compile_data = [],
+                 visibility = None)
+      One component: a crate whose source files are its units, with unit
+      and multi-unit tests, component tests, API documentation, the clippy
+      run and, with program, a program (<name>.program).
+  rust_integration_test(name, srcs, deps = [], data = [], size = "medium")
+      An integration test over several components or a program.
+
+Crates from crates.io: third_party/rust_project/ (@project_crates).
+"""
+
+load("//tools/rust:defs.bzl", _rust_component = "rust_component", _rust_integration_test = "rust_integration_test")
+
+rust_component = _rust_component
+rust_integration_test = _rust_integration_test

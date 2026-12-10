@@ -216,6 +216,120 @@ _DPRINT_VERSION = "0.66.2"
         ("yaml", "g-plane/pretty_yaml-v0.6.0.wasm", "40a2fdda7040317eb1b23520f3a00769a5571eedb049c4ca9175c1b9eeba01ae"),
     ]
 ]
+{%- if rust %}
+
+# --- Rust quality process (copier answer rust; tools/rust) -----------------------
+# C toolchain: Rust links through one, and some crates compile C. LLVM,
+# downloaded and pinned by toolchains_llvm, with pinned Debian bullseye system
+# roots (glibc 2.31, as Chromium uses them), replaces the host compiler
+# (.bazelrc turns off the host toolchain detection).
+bazel_dep(name = "rules_cc", version = "0.2.29")
+bazel_dep(name = "toolchains_llvm", version = "1.13.0")
+
+_SYSROOT_BUILD = """
+filegroup(
+    name = "sysroot",
+    srcs = glob(
+        ["lib/**", "usr/include/**", "usr/lib/**"],
+        exclude = ["lib/systemd/**", "usr/lib/systemd/**"],
+    ),
+    visibility = ["//visibility:public"],
+)
+"""
+
+http_archive(
+    name = "sysroot_linux_arm64",
+    build_file_content = _SYSROOT_BUILD,
+    sha256 = "278c36fe3a785d7f89fbe3f46956899a3bd49fe665f68dc667d6f626a951fcd6",
+    type = "tar.xz",
+    urls = ["https://commondatastorage.googleapis.com/chrome-linux-sysroot/278c36fe3a785d7f89fbe3f46956899a3bd49fe665f68dc667d6f626a951fcd6"],
+)
+
+http_archive(
+    name = "sysroot_linux_amd64",
+    build_file_content = _SYSROOT_BUILD,
+    sha256 = "f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e",
+    type = "tar.xz",
+    urls = ["https://commondatastorage.googleapis.com/chrome-linux-sysroot/f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e"],
+)
+
+llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
+llvm.toolchain(llvm_version = "19.1.7")
+llvm.sysroot(
+    name = "llvm_toolchain",
+    label = "@sysroot_linux_arm64//:sysroot",
+    targets = ["linux-aarch64"],
+)
+llvm.sysroot(
+    name = "llvm_toolchain",
+    label = "@sysroot_linux_amd64//:sysroot",
+    targets = ["linux-x86_64"],
+)
+use_repo(llvm, "llvm_toolchain")
+
+register_toolchains("@llvm_toolchain//:all")
+
+# Rust: the stable toolchain builds everything; the nightly one only the
+# instrumented tests for branch coverage (tools/rust/coverage.bzl), which
+# stable rustc cannot measure yet. Both come with clippy, rustfmt and the
+# LLVM tools.
+_RUST_STABLE = "1.99.1"
+
+_RUST_NIGHTLY = "nightly/2026-10-15"
+
+bazel_dep(name = "rules_rust", version = "0.75.0")
+
+rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+rust.toolchain(
+    edition = "2024",
+    versions = [
+        _RUST_STABLE,
+        _RUST_NIGHTLY,
+    ],
+)
+use_repo(rust, "rust_toolchains")
+
+register_toolchains("@rust_toolchains//:all")
+
+# The project's crates, pinned with checksums in
+# third_party/rust_project/Cargo.lock (owned by the project):
+# deps = ["@project_crates//:<name>"].
+crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+crate.from_cargo(
+    name = "project_crates",
+    cargo_lockfile = "//third_party/rust_project:Cargo.lock",
+    manifests = ["//third_party/rust_project:Cargo.toml"],
+    supported_platform_triples = [
+        "aarch64-unknown-linux-gnu",
+        "x86_64-unknown-linux-gnu",
+        "aarch64-apple-darwin",
+        "x86_64-apple-darwin",
+    ],
+)
+use_repo(crate, "project_crates")
+
+# Python packages of the Rust checks (a Rust parser for traces and
+# complexity). Re-pin with //third_party/python_rust:requirements.update.
+pip.parse(
+    download_only = True,
+    hub_name = "rust_tools_pypi",
+    python_version = _PYTHON_VERSION,
+    requirements_lock = "//third_party/python_rust:requirements_lock.txt",
+)
+use_repo(pip, "rust_tools_pypi")
+
+# The Rust components and integration tests of the workspace, found in its
+# BUILD files, for the checks over all of them (@rust_workspace//:all).
+rust_workspace = use_repo_rule("//tools/rust:repositories.bzl", "rust_workspace")
+
+rust_workspace(name = "rust_workspace")
+
+# Every Rust file, for rustfmt (//:lint.rust, //:format.rust).
+workspace_sources(
+    name = "rust_sources",
+    groups = {"rust": [".rs"]},
+)
+{%- endif %}
 
 # --- Project -------------------------------------------------------------------
 # The project's own module dependencies, in a file the template never changes.

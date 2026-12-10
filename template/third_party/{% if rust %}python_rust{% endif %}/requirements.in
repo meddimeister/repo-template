@@ -1,0 +1,5 @@
+# Python packages of the Rust checks (tools/rust): a Rust parser for trace
+# tags, test levels and complexity. After editing, re-pin with the private
+# target //third_party/python_rust:requirements.update (bazel run).
+tree-sitter
+tree-sitter-rust

@@ -2,8 +2,9 @@
 #
 # * In the template repository itself it checks that the root (a project
 #   rendered from template/) is in sync with template/, that an example
-#   project with another name passes bazel test //:ci, and that the project
-#   extension points survive a template update. These checks need git,
+#   project with another name passes bazel test //:ci, that the project
+#   extension points survive a template update, and that the optional Rust
+#   quality process works and rejects what it should. These checks need git,
 #   network and nested Bazel runs, so they are not part of //:ci (OQ-7). The
 #   root's own CI is ci.yml, as in every generated repository.
 # * In a repository created with "Use this template" it renders the copier
@@ -138,3 +139,5 @@ jobs:
           bazel test //:ci
       - name: Project extension points survive a template update
         run: tests/extension_points/run.sh "$RUNNER_TEMP/extension-points"
+      - name: Rust quality process (switched on by an update) checks a component
+        run: tests/rust_example/run.sh "$RUNNER_TEMP/rust-example"

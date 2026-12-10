@@ -1,0 +1,224 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+load("@rules_python//python:py_test.bzl", "py_test")
+load("@rust_workspace//:defs.bzl", "COMPONENTS", "INTEGRATION_TESTS")
+load("//tools/lint:defs.bzl", "linter")
+load("//tools/public:defs.bzl", "target_set")
+load(":coverage.bzl", "rust_coverage")
+load(":quality.bzl", "rust_code_needs", "rust_quality_files", "rust_report")
+
+# The Rust quality process (copier answer rust): the checks over all Rust
+# components and integration tests of the workspace, which @rust_workspace
+# finds. Public in the root BUILD.bazel as //:rust.test, //:rust.quality,
+# //:rust.doc and //:rust.report.
+
+package(default_visibility = ["//:__pkg__"])
+
+exports_files([
+    "clippy.toml",
+    "rustfmt.toml",
+])
+
+bzl_library(
+    name = "defs",
+    srcs = [
+        "defs.bzl",
+        "lints.bzl",
+    ],
+    visibility = ["//tools/api:__pkg__"],
+)
+
+_ALL = COMPONENTS + INTEGRATION_TESTS
+
+# --- Tools ---------------------------------------------------------------------------
+
+py_binary(
+    name = "extract",
+    srcs = ["extract.py"],
+    main = "extract.py",
+    visibility = ["//visibility:public"],  # run by the macros in the project's packages
+    deps = [
+        "@rust_tools_pypi//tree_sitter",
+        "@rust_tools_pypi//tree_sitter_rust",
+    ],
+)
+
+py_binary(
+    name = "coverage_runner",
+    srcs = ["coverage.py"],
+    main = "coverage.py",
+)
+
+py_library(
+    name = "needs_lib",
+    srcs = ["needs.py"],
+)
+
+py_binary(
+    name = "needs",
+    srcs = ["needs.py"],
+    main = "needs.py",
+)
+
+py_library(
+    name = "check_lib",
+    srcs = ["check.py"],
+)
+
+py_binary(
+    name = "report_bin",
+    srcs = ["report.py"],
+    main = "report.py",
+    deps = [
+        ":check_lib",
+        ":needs_lib",
+    ],
+)
+
+# The Sphinx extension: the need types and the code's needs (spec/conf.py).
+py_library(
+    name = "sphinx_rust",
+    srcs = ["sphinx_rust.py"],
+    visibility = ["//tools/sphinx:__pkg__"],
+)
+
+# --- The code and its results -----------------------------------------------------------
+
+# The code's needs, imported by the specification (sphinx_rust.py).
+rust_code_needs(
+    name = "code_needs",
+    codes = [label.removesuffix(".info") + ".code" for label in _ALL],
+    visibility = ["//spec:__pkg__"],
+)
+
+# Branch coverage per test level (coverage.bzl).
+rust_coverage(
+    name = "coverage_results",
+    testonly = True,
+    targets = _ALL,
+)
+
+# The code models, the clippy runs and the API documentation of all of it.
+rust_quality_files(
+    name = "code_models",
+    testonly = True,
+    field = "code",
+    targets = _ALL,
+)
+
+rust_quality_files(
+    name = "clippy",
+    testonly = True,
+    field = "clippy",
+    targets = _ALL,
+)
+
+# The API documentation (//:rust.doc): built without the tests.
+target_set(
+    name = "doc",
+    targets = [label.removesuffix(".info") + ".doc" for label in COMPONENTS],
+)
+
+# Every Rust test, of every level.
+test_suite(
+    name = "tests",
+    tests = [label.removesuffix(".info") + ".tests" for label in COMPONENTS] + [label.removesuffix(".info") for label in INTEGRATION_TESTS],
+)
+
+# --- The checks: //:rust.quality ------------------------------------------------------------
+
+[
+    py_test(
+        name = check,
+        size = "small",
+        srcs = ["check.py"],
+        args = [
+            check,
+            "--needs",
+            "$(rootpath //spec:needs)",
+            "--config",
+            "$(rootpath //:project.rust.toml)",
+            "--code-manifest",
+            "$(rootpath :code_models)",
+        ] + ([
+            "--coverage-manifest",
+            "$(rootpath :coverage_results)",
+        ] if check == "coverage" else []),
+        data = [
+            ":code_models",
+            "//:project.rust.toml",
+            "//spec:needs",
+        ] + ([":coverage_results"] if check == "coverage" else []),
+        main = "check.py",
+    )
+    for check in [
+        "trace",
+        "complexity",
+        "safety",
+        "security",
+        "coverage",
+    ]
+]
+
+# clippy with the rule set and the API documentation: building them is the
+# check (a finding fails the build); the test only needs them built.
+py_test(
+    name = "clippy_and_docs",
+    size = "small",
+    srcs = ["built.py"],
+    args = ["$(rootpath :clippy)"],
+    data = [
+        ":clippy",
+        ":doc",
+    ],
+    main = "built.py",
+)
+
+# Every Rust target comes from the macros, so the checks above see it.
+py_test(
+    name = "macros_only",
+    size = "small",
+    srcs = ["macros_check.py"],
+    args = ["$(rlocationpaths @workspace_sources//:starlark)"],
+    data = ["@workspace_sources//:starlark"],
+    main = "macros_check.py",
+    deps = ["//tools/sources:tree"],
+)
+
+test_suite(
+    name = "quality",
+    tests = [
+        ":clippy_and_docs",
+        ":complexity",
+        ":coverage",
+        ":macros_only",
+        ":safety",
+        ":security",
+        ":trace",
+    ],
+)
+
+# --- The report: //:rust.report ------------------------------------------------------------------
+
+rust_report(
+    name = "report",
+    testonly = True,
+    code = ":code_models",
+    config = "//:project.rust.toml",
+    coverage = ":coverage_results",
+    needs = "//spec:needs",
+)
+
+# --- Format: //:lint.rust, //:format.rust ---------------------------------------------------
+
+linter(
+    name = "rust",
+    srcs = "@rust_sources//:rust",
+    check = ["{rustfmt} --check --config-path {config} {files}"],
+    fix = ["{rustfmt} --config-path {config} {files}"],
+    tools = {
+        "config": "rustfmt.toml",
+        "rustfmt": "@rules_rust//tools/upstream_wrapper:rustfmt",
+    },
+)

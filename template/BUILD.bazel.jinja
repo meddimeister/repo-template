@@ -186,6 +186,52 @@ public(
     command = "run",
     doc = "Formats every TOML file in place and fixes what `lint.toml` finds where possible",
 )
+{%- if rust %}
+
+# --- Rust quality process (copier answer rust; tools/rust) -------------------------
+
+public(
+    name = "rust.test",
+    actual = "//tools/rust:tests",
+    command = "test",
+    doc = "Every Rust test, of every level: unit, multi-unit, component, integration",
+)
+
+public(
+    name = "rust.quality",
+    actual = "//tools/rust:quality",
+    command = "test",
+    doc = "The Rust quality gate: trace, complexity, safety and security analysis, coverage per test level, clippy, API docs",
+)
+
+public(
+    name = "rust.doc",
+    actual = "//tools/rust:doc",
+    command = "build",
+    doc = "API documentation of every Rust component: `bazel-bin/<package>/<name>.doc/`",
+)
+
+public(
+    name = "rust.report",
+    actual = "//tools/rust:report",
+    command = "build",
+    doc = "Rust quality report and its queryable model: `bazel-bin/tools/rust/report/report.html`, `model.json`",
+)
+
+public(
+    name = "lint.rust",
+    actual = "//tools/rust:rust",
+    command = "test",
+    doc = "Every Rust file is formatted (rustfmt)",
+)
+
+public(
+    name = "format.rust",
+    actual = "//tools/rust:rust.format",
+    command = "run",
+    doc = "Formats every Rust file in place (rustfmt)",
+)
+{%- endif %}
 
 # --- The project's public targets (project.bzl) ----------------------------------------
 
@@ -234,10 +280,16 @@ exports_files(
         "CLAUDE.md",
         "README.md",
         "project.bzl",
+{%- if rust %}
+        "project.rust.toml",
+{%- endif %}
     ],
     visibility = [
         "//spec:__pkg__",
         "//tools/docs:__pkg__",
+{%- if rust %}
+        "//tools/rust:__pkg__",
+{%- endif %}
     ],
 )
 

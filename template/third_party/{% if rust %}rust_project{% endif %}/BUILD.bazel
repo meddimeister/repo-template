@@ -1,0 +1,10 @@
+# The project's crates (hub @project_crates): Cargo.toml lists them,
+# Cargo.lock pins them with checksums. Both belong to the project.
+#
+# Add a crate: add it under [dependencies] in Cargo.toml, then re-pin
+#   bazel run @rules_rust//tools/upstream_wrapper:cargo -- update --manifest-path third_party/rust_project/Cargo.toml
+# and use it as deps = ["@project_crates//:<name>"].
+exports_files([
+    "Cargo.lock",
+    "Cargo.toml",
+])

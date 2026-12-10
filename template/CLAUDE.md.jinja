@@ -129,6 +129,10 @@ the links and the public targets consistent.
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `bazel build //:spec`               | HTML specification: `bazel-bin/spec/spec/index.html`                                                                          |
 | `bazel build //:spec.pdf`           | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`                                                    |
+{%- if rust %}
+| `bazel build //:rust.doc`           | API documentation of every Rust component: `bazel-bin/<package>/<name>.doc/`                                                  |
+| `bazel build //:rust.report`        | Rust quality report and its queryable model: `bazel-bin/tools/rust/report/report.html`, `model.json`                          |
+{%- endif %}
 | `bazel test //:traceability`        | Checks the trace (fails on gaps) and lists open ends                                                                          |
 | `bazel test //:docs.check`          | README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci` |
 | `bazel test //:hermeticity`         | The build is hermetic: no host tools or environment in actions, no network, pinned downloads, reproducible outputs            |
@@ -141,6 +145,11 @@ the links and the public targets consistent.
 | `bazel test //:lint.toml`           | Every TOML file is formatted and free of lint findings (dprint)                                                               |
 | `bazel test //:lint.rst`            | Every reStructuredText file is free of style findings (sphinx-lint; checks only, never rewrites)                              |
 | `bazel test //:lint.github_actions` | The GitHub Actions workflows are valid (actionlint)                                                                           |
+{%- if rust %}
+| `bazel test //:rust.test`           | Every Rust test, of every level: unit, multi-unit, component, integration                                                     |
+| `bazel test //:rust.quality`        | The Rust quality gate: trace, complexity, safety and security analysis, coverage per test level, clippy, API docs             |
+| `bazel test //:lint.rust`           | Every Rust file is formatted (rustfmt)                                                                                        |
+{%- endif %}
 | `bazel test //:lint`                | Every lint: each public test `lint.<type>`                                                                                    |
 | `bazel test //:ci`                  | The whole CI, locally and on GitHub: every public target builds, every public test passes                                     |
 | `bazel run //:docs`                 | Renders the public targets into README.md and CLAUDE.md                                                                       |
@@ -152,6 +161,9 @@ the links and the public targets consistent.
 | `bazel run //:format.yaml`          | Formats every YAML file in place and fixes what `lint.yaml` finds where possible                                              |
 | `bazel run //:format.markdown`      | Formats every Markdown file in place and fixes what `lint.markdown` finds where possible                                      |
 | `bazel run //:format.toml`          | Formats every TOML file in place and fixes what `lint.toml` finds where possible                                              |
+{%- if rust %}
+| `bazel run //:format.rust`          | Formats every Rust file in place (rustfmt)                                                                                    |
+{%- endif %}
 | `bazel run //:format`               | Every formatter: each public run target `format.<type>`, one after the other                                                  |
 
 <!-- end generated: public targets -->
@@ -174,6 +186,11 @@ template updates never change:
 | Python packages             | `third_party/python_project/` (hub `@project_pypi`)             |
 | CI checks                   | public tests in `project.bzl`; `//:ci` collects them            |
 | secrets (tokens, keys)      | `fnox.toml` (encrypted; see "Secrets")                          |
+{%- if rust %}
+| Rust components and tests   | `rust_component` etc. from `//tools/api:rust.bzl`               |
+| Rust crates                 | `third_party/rust_project/` (hub `@project_crates`)             |
+| Rust quality limits         | `project.rust.toml` (stricter only)                             |
+{%- endif %}
 
 Template functionality comes only from `//tools/api` (`defs.bzl`:
 `public()`, `linter()`, `plantuml_diagram`, the pinned `TOOLS`;
@@ -237,6 +254,37 @@ CI workflows use the `setup-fnox` action and the GitHub secret
 never the `fnox` command or the key. Secrets never reach Bazel actions;
 `//:ci` needs none. Never print, log or commit a secret value.
 
+{% if rust -%}
+# Rust quality process
+
+Rust code meets an automotive-grade bar, enforced by
+`bazel test //:rust.quality` (Repository chapter, "Rust quality process").
+Before writing Rust code:
+
+- **Design first.** Every crate is a component (`.. comp::`), every source
+  file with code a unit (`.. unit::`), written in the spec before the code.
+  Declare crates only with `rust_component`; tests across crates with
+  `rust_integration_test`.
+- **Trace everything.** Each file's module docs name its unit
+  (`//! Unit: UNIT-...`); each test names what it verifies
+  (`/// Verifies: ...`); code that implements a mitigation or control says
+  so (`/// Implements: MIT-...`).
+- **Test at the right level:** unit tests in the unit's file, multi-unit
+  tests in `src/multi_unit_tests/`, component tests in `tests/`, integration
+  tests in their own package. Every unit reaches 100 % branch and function
+  coverage from its own unit tests.
+- **Stay simple:** cyclomatic complexity at most 10 per function, 50 and 400
+  lines per unit; split a unit before it grows past that.
+- **Analyze:** every component and unit gets failure modes (`.. fm::`),
+  every component a threat per attack vector category (`.. threat::`), each
+  closed by a tested mitigation or control, or an argument.
+- **Safe Rust only:** no panics, unchecked arithmetic or lossy casts
+  outside tests; a lint is allowed only with
+  `#[expect(<lint>, reason = "<ID>: ...")]` naming the analysis item.
+- **Propose, don't decide:** design items and analyses are spec content;
+  propose them to the owner like any other (see "Specification").
+
+{% endif -%}
 # Agent skills
 
 `.claude/skills/` holds skills adapted from Matt Pocock's set (see its

@@ -1,0 +1,3 @@
+# rustfmt settings for every Rust file (//:lint.rust, //:format.rust).
+edition = "2024"
+max_width = 100

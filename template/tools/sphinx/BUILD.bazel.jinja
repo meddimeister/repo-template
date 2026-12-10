@@ -32,6 +32,9 @@ py_binary(
         ":extensions",
         "//tools/docs:sphinx_extension",
         "//tools/plantuml:fonts",
+{%- if rust %}
+        "//tools/rust:sphinx_rust",
+{%- endif %}
         "@sphinxcontrib_plantuml",
         "@tools_pypi//pydata_sphinx_theme",
         "@tools_pypi//sphinx",

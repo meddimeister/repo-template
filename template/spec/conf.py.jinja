@@ -14,6 +14,9 @@ extensions = [
     "tools.sphinx.reproducible_pdf",  # fixed PDF timestamp
     "tools.sphinx.needs_compat",  # sphinx-needs, reproducible and printable
     "tools.docs.sphinx_extension",  # .. public-targets::
+{%- if rust %}
+    "tools.rust.sphinx_rust",  # Rust quality process: design, analyses, code
+{%- endif %}
     "typsphinx",
 ]
 

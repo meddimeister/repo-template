@@ -79,11 +79,21 @@ def _ignored(rctx, root):
     lines = rctx.read(ignore, watch = "yes").splitlines()
     return [line.strip().rstrip("/") for line in lines if line.strip() and not line.strip().startswith("#")]
 
-def _workspace_sources_impl(rctx):
+def workspace_files(rctx):
+    """Every source file of the workspace, watched: a list of (path, rctx path).
+
+    Skips what the module docstring lists. For repository rules over the
+    workspace's files (this one, //tools/rust:repositories.bzl).
+
+    Args:
+      rctx: the repository context.
+
+    Returns:
+      (workspace-relative path, path) of each file, in walk order.
+    """
     root = rctx.path(Label("@@//:MODULE.bazel")).dirname
     ignored = _ignored(rctx, root)
-    custom = rctx.attr.groups
-    files = {group: [] for group in (custom.keys() if custom else _GROUPS)}
+    found = []
     pending = [(root, "")]
 
     # Starlark has no recursion and no while loop: walk with a bounded loop.
@@ -102,11 +112,18 @@ def _workspace_sources_impl(rctx):
                 continue
             if child.basename in ("user.bazelrc", ".copier-answers.yml"):
                 continue  # personal, or written by copier
-            groups = _custom_groups(custom, child.basename) if custom else _groups(rel, child.basename)
-            if groups:
-                rctx.file("tree/%s.txt" % rel, rctx.read(child, watch = "yes"), executable = False)
-                for group in groups:
-                    files[group].append("tree/%s.txt" % rel)
+            found.append((rel, child))
+    return found
+
+def _workspace_sources_impl(rctx):
+    custom = rctx.attr.groups
+    files = {group: [] for group in (custom.keys() if custom else _GROUPS)}
+    for rel, child in workspace_files(rctx):
+        groups = _custom_groups(custom, child.basename) if custom else _groups(rel, child.basename)
+        if groups:
+            rctx.file("tree/%s.txt" % rel, rctx.read(child, watch = "yes"), executable = False)
+            for group in groups:
+                files[group].append("tree/%s.txt" % rel)
 
     rctx.file("BUILD.bazel", "\n".join([
         "filegroup(name = %r, srcs = %r, visibility = [\"//visibility:public\"])" % (group, sorted(srcs))
