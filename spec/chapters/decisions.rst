@@ -218,3 +218,96 @@ Decisions
    from a public test. Local runs see uncommitted files; a clean-checkout
    mode is open.
 
+
+.. dec:: Rust quality process is an opt-in copier answer
+   :id: DEC-RUST-OPT-IN
+   :status: proposed
+   :affects: REQ-RUST-OPT-IN, REQ-RUST-IN-CI
+
+   **Context.** Some idea repositories will hold Rust code that shall meet an
+   automotive-grade bar; most hold none. The template shall stay one
+   template.
+
+   **Decision.** A copier question ``rust`` (default *no*) renders the Rust
+   toolchain, rules, checks, need types and documentation only when *yes*.
+   The checks hang off the template's stable API like every other extension;
+   the project's crates, components and stricter limits live in
+   project-owned files.
+
+   **Alternatives.** A separate Rust template: two templates drift apart. Always
+   render the Rust parts, inactive without Rust code: every repository
+   fetches a Rust toolchain and carries rules it never uses.
+
+   **Consequences.** Template CI renders and tests both variants. Switching it
+   on later is a ``copier update`` with the answer changed; template files
+   shall not depend on anything new in project-owned files.
+
+.. dec:: A unit is one Rust file
+   :id: DEC-RUST-UNIT-IS-FILE
+   :status: proposed
+   :affects: REQ-RUST-UNIT-FILE, REQ-RUST-DESIGN-ITEMS, REQ-RUST-TEST-LEVELS,
+      REQ-RUST-COMPLEXITY
+
+   **Context.** Traceability, complexity limits and unit tests need a fixed
+   unit boundary. In C++ one file per unit, often one class, worked well.
+
+   **Decision.** A unit is one Rust source file with its functions and
+   types; a multi-unit is several units of one crate; a component is a
+   crate; integration is several crates or a built program. Complexity is
+   limited per function and per unit, which keeps files small.
+
+   **Alternatives.** A function as the unit: too fine for design items and
+   traceability. A crate as the unit: too coarse to review or test in
+   isolation.
+
+   **Consequences.** Big files are split into more units, each with a design
+   item. Rust's file-based modules make the boundary natural; unit tests sit
+   in the file they test.
+
+.. dec:: One trace model for spec, code and results
+   :id: DEC-RUST-ONE-TRACE-MODEL
+   :status: proposed
+   :affects: REQ-RUST-ONE-FORMAT, REQ-RUST-TEST-TRACE, REQ-RUST-UNIT-FILE,
+      REQ-RUST-SAFETY-ANALYSIS, REQ-RUST-SECURITY-ANALYSIS
+
+   **Context.** Requirements, design items, failure modes, threats, code,
+   tests and their results must link into one picture that can be queried
+   and reported on. OQ-5 asked how code and tests link to requirements.
+
+   **Decision.** sphinx-needs is the one model. Design items, failure modes,
+   mitigations and threats are needs in the specification. Code and tests
+   carry trace links as tags in their documentation comments; a hermetic
+   extractor turns them into needs. Test results, coverage, complexity and
+   findings are attached to the needs they belong to. The model is exported
+   as ``needs.json``, the standardized format for queries; the quality
+   report and the traceability check are both views of it.
+
+   **Alternatives.** sphinx-codelinks for code comments and
+   sphinx-test-reports for results: less of our own code, but two more
+   tools whose formats we do not control. A separate database or
+   spreadsheet: a second truth.
+
+   **Consequences.** One query language for everything; the report cannot
+   disagree with the trace check. The extractor is template code and part of
+   the stable behavior.
+
+.. dec:: Branch coverage until MC/DC is available
+   :id: DEC-RUST-BRANCH-COVERAGE
+   :status: proposed
+   :affects: REQ-RUST-COVERAGE
+
+   **Context.** The strongest structural coverage is MC/DC. rustc's
+   experimental MC/DC support was removed in 2025; bringing it back is a
+   2026 Rust project goal. Branch coverage is available in nightly rustc
+   only.
+
+   **Decision.** Coverage is branch coverage, measured with a pinned nightly
+   toolchain used only for the coverage build; everything else builds with
+   the pinned stable toolchain. MC/DC becomes an option once rustc supports
+   it again.
+
+   **Alternatives.** Line coverage on stable: weaker, misses untested
+   conditions. Wait for MC/DC: no coverage gate meanwhile.
+
+   **Consequences.** Two pinned Rust toolchains; a nightly regression can
+   block the coverage check until the pin moves.

@@ -387,6 +387,203 @@ AI assistance
    draw diagrams and keep references consistent in the specification, but
    not change its meaning on their own.
 
+Rust quality process
+--------------------
+
+The Rust quality process is an optional part of the template for
+repositories with Rust code. It enshrines an automotive-grade quality bar in
+CI so that code written by AI assistants is held to it on every change. It
+is not an ISO 26262 process, but is meant to make one a small step.
+
+Definitions used below (see the glossary): a **unit** is one Rust source
+file; a **multi-unit** is several units of one component working together; a
+**component** is one Rust crate; **integration** is several components, or a
+built program, working together. A **design item** is the description of a
+component or unit in the specification.
+
+.. req:: Opt-in
+   :id: REQ-RUST-OPT-IN
+   :satisfies: UC-RUST-QUALITY, UC-UPDATE-FROM-TEMPLATE
+   :rationale: Most ideas have no Rust code; they shall not carry its
+      toolchain, checks or rules.
+   :verification: Test (template CI renders with and without Rust)
+
+   The Rust quality process shall be a copier answer, off by default. When
+   off, a repository shall contain no Rust toolchain, rules, checks or
+   documentation. It shall be possible to switch it on later with
+   ``copier update`` without losing the project's own content.
+
+.. req:: Design items for components and units
+   :id: REQ-RUST-DESIGN-ITEMS
+   :satisfies: UC-RUST-QUALITY
+   :rationale: A unit is only reviewable and testable against a written
+      description of what it shall do.
+   :verification: Test (bazel test //:traceability)
+
+   The specification shall describe every component and every unit as a
+   design item with a stable ID. A unit's design item shall name the
+   component it belongs to; a component's design item shall name the
+   requirements it satisfies. Every Rust crate shall have a component design
+   item and every Rust source file a unit design item, and every design item
+   shall have its crate or file.
+
+.. req:: One unit per file
+   :id: REQ-RUST-UNIT-FILE
+   :satisfies: UC-RUST-QUALITY
+   :rationale: A fixed, visible boundary for a unit, like one file per class
+      in C++, makes traceability, complexity limits and unit tests
+      unambiguous.
+   :verification: Test
+
+   Each Rust source file shall be one unit. Its module documentation shall
+   name the unit's design item ID, which is the trace link from the
+   implementation to the design.
+
+.. req:: Test levels
+   :id: REQ-RUST-TEST-LEVELS
+   :satisfies: UC-RUST-QUALITY
+   :rationale: Each level finds a different kind of fault; mixing them hides
+      which kind is untested.
+   :verification: Test
+
+   Every Rust test shall belong to exactly one of four levels and declare
+   it:
+
+   - *unit*: one unit in isolation, next to its code;
+   - *multi-unit*: several units of one component through their internal
+     interfaces;
+   - *component*: one component through its public API only;
+   - *integration*: several components or a built program together.
+
+   CI shall run each level separately and report on each.
+
+.. req:: Tests trace to what they verify
+   :id: REQ-RUST-TEST-TRACE
+   :satisfies: UC-RUST-QUALITY
+   :rationale: Full traceability: from every requirement down to the code and
+      back up from every test.
+   :verification: Test (bazel test //:traceability)
+
+   Every Rust test shall name what it verifies: a unit test its unit's
+   design item, a multi-unit or component test a component's design item, an
+   integration test a requirement. CI shall fail on a design item without a
+   test at its level, on a test without a link, and on a link to an unknown
+   ID.
+
+.. req:: Complexity limits
+   :id: REQ-RUST-COMPLEXITY
+   :satisfies: UC-RUST-QUALITY
+   :rationale: Small, simple units are understandable, testable and
+      reviewable by people and agents alike.
+   :verification: Test
+
+   CI shall measure the complexity of every function and of every unit and
+   fail when one exceeds its limit. By default a function's cyclomatic
+   complexity shall not exceed 10; a unit's summed cyclomatic complexity
+   shall not exceed 50 and its code 400 lines. A project may set stricter
+   limits.
+
+.. req:: Safety analysis
+   :id: REQ-RUST-SAFETY-ANALYSIS
+   :satisfies: UC-RUST-QUALITY
+   :rationale: Tests show what the code does; the analysis shows that what
+      can go wrong was thought through and handled.
+   :verification: Test (bazel test //:traceability) and Inspection
+
+   The specification shall analyze the failure modes of every component and
+   unit as traceable items, each linked to the design item it affects. Each
+   failure mode shall be closed in one of two ways:
+
+   - a mitigation linked to the failure mode, implemented by code that traces
+     to the mitigation and verified by tests that trace to it; or
+   - an argument linked to the unit that it is simple enough to be fully
+     verified by its unit tests, valid only while the unit stays within a
+     stricter low-complexity limit (by default 5 per function).
+
+   CI shall fail on a component or unit without a failure-mode analysis, on
+   an open failure mode, on a mitigation without implementing code or
+   passing tests, and on an argument for a unit above the limit.
+
+.. req:: Cybersecurity analysis
+   :id: REQ-RUST-SECURITY-ANALYSIS
+   :satisfies: UC-RUST-QUALITY
+   :rationale: Attack vectors are only covered if every category is
+      considered explicitly for every component.
+   :verification: Test (bazel test //:traceability) and Inspection
+
+   The specification shall analyze, for every component, each attack vector
+   category of a fixed catalogue (at least spoofing, tampering, repudiation,
+   information disclosure, denial of service, elevation of privilege,
+   malicious input and dependency supply chain) as traceable threats, each
+   linked to the component and its attack vector category. Each threat
+   shall be closed by a control linked to the threat, implemented by code
+   that traces to the control and verified by tests that trace to it, or by
+   an argument that it does not apply. CI shall fail on a missing category,
+   on an open threat, and on a control without implementing code or passing
+   tests.
+
+.. req:: API documentation
+   :id: REQ-RUST-API-DOCS
+   :satisfies: UC-RUST-QUALITY
+   :rationale: Documentation comments are where the design meets the code;
+      generated, they are the API reference.
+   :verification: Test
+
+   Every Rust item, public or private, shall have a documentation comment.
+   A public target shall build the API documentation from them, and CI shall
+   fail on a missing comment or a broken documentation link.
+
+.. req:: Coverage per test level
+   :id: REQ-RUST-COVERAGE
+   :satisfies: UC-RUST-QUALITY
+   :rationale: Coverage per level shows which faults each level can find;
+      a combined number hides untested units behind integration tests.
+   :verification: Test
+
+   CI shall measure branch coverage for each test level separately and fail
+   below the level's threshold. The default threshold shall be 100 % for unit
+   tests. A project may set the thresholds per level. Code shall be
+   excluded from coverage only with a justification that is traced like a
+   failure-mode argument.
+
+.. req:: Static analysis
+   :id: REQ-RUST-STATIC-ANALYSIS
+   :satisfies: UC-RUST-QUALITY
+   :rationale: Rules for safe code catch whole classes of faults before any
+      test runs.
+   :verification: Test
+
+   CI shall run clippy with a strict rule set derived from the MISRA
+   guidance for Rust and the Safety-Critical Rust Coding Guidelines, with
+   every finding an error. ``unsafe`` code, panicking calls and unchecked
+   arithmetic shall be forbidden unless allowed at the place of use with a
+   justification that traces to a safety-analysis item.
+
+.. req:: One queryable format and a report
+   :id: REQ-RUST-ONE-FORMAT
+   :satisfies: UC-RUST-QUALITY
+   :rationale: One model of everything (requirements, design, code, tests,
+      analyses, results) answers any question with one query and makes the
+      report a view of it, not a second truth.
+   :verification: Test
+
+   All trace links, analyses and results (test outcomes per level, coverage,
+   complexity, static-analysis findings) shall be collected into one
+   standardized, machine-readable model of the specification's traceable
+   items. A public target shall generate a comprehensive quality report from
+   it: traceability, open items, results per component and unit.
+
+.. req:: Hermetic and in CI
+   :id: REQ-RUST-IN-CI
+   :satisfies: UC-RUST-QUALITY, UC-CHECK-CHANGES
+   :rationale: The quality bar only holds if every change has to pass it.
+   :verification: Test (bazel test //:ci, //:hermeticity)
+
+   Every check of the Rust quality process shall be a hermetic Bazel test
+   reached from ``//:ci``, with a pinned Rust toolchain and pinned crates.
+   Projects shall add crates, components and stricter limits only through
+   project-owned files.
+
 Overview
 --------
 

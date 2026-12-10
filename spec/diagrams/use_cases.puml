@@ -13,6 +13,7 @@ rectangle "repo-template" {
   usecase "Check changes with CI" as check_changes
   usecase "Update a repository\nfrom the template" as update_from_template
   usecase "Evolve the template" as evolve_template
+  usecase "Build Rust code to a\nverified quality bar" as rust_quality
 }
 
 owner --> create_on_github
@@ -23,5 +24,7 @@ owner --> update_from_template
 owner --> evolve_template
 ai --> work_on_concept
 ai --> evolve_template
+owner --> rust_quality
+ai --> rust_quality
 reader --> work_on_concept
 @enduml

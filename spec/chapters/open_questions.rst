@@ -28,7 +28,7 @@ Open questions
      - How are code and tests linked to requirements: sphinx-codelinks for
        comments in code, sphinx-test-reports for test results (JUnit XML from
        Bazel), or both?
-     - Open
+     - Proposed: one trace model of our own (:need:`DEC-RUST-ONE-TRACE-MODEL`)
    * - OQ-6
      - Should local CI offer a clean-checkout mode (``bazel test //:ci`` in a
        fresh ``git worktree``), so untracked files cannot hide a failure?

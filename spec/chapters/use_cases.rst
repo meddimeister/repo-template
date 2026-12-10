@@ -72,6 +72,20 @@ Update a repository from the template
    Improvements to the template are merged into an existing repository,
    keeping its own content.
 
+Build Rust code to a verified quality bar
+-----------------------------------------
+
+.. uc:: Build Rust code to a verified quality bar
+   :id: UC-RUST-QUALITY
+   :actor: Idea owner, AI assistant
+
+   The idea owner switches on the Rust quality process for a repository that
+   contains Rust code. AI assistants then write code, tests, design items and
+   analyses that CI checks against an automotive-grade bar: every line traced
+   to the specification, every unit small and tested, every failure mode and
+   attack vector argued to a mitigation. The idea owner reads one report to
+   see where the code stands.
+
 Evolve the template
 -------------------
 
