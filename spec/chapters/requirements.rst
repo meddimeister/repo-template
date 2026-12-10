@@ -584,6 +584,21 @@ component or unit in the specification.
    Projects shall add crates, components and stricter limits only through
    project-owned files.
 
+.. test:: The Rust quality process checks an example and rejects faults
+   :id: TEST-RUST-EXAMPLE
+   :verifies: REQ-RUST-OPT-IN, REQ-RUST-DESIGN-ITEMS, REQ-RUST-UNIT-FILE,
+      REQ-RUST-TEST-LEVELS, REQ-RUST-TEST-TRACE, REQ-RUST-COMPLEXITY,
+      REQ-RUST-SAFETY-ANALYSIS, REQ-RUST-SECURITY-ANALYSIS, REQ-RUST-API-DOCS,
+      REQ-RUST-COVERAGE, REQ-RUST-STATIC-ANALYSIS, REQ-RUST-ONE-FORMAT,
+      REQ-RUST-IN-CI
+
+   ``tests/rust_example/run.sh``, run by ``template.yml``: renders an example
+   without Rust, switches Rust on with ``copier update``, adds a component
+   with units, a program, tests at all four levels, design items and both
+   analyses, and runs ``bazel test //:ci`` and ``bazel build //:rust.report``.
+   It then breaks the example once per check (trace, safety, security,
+   complexity, coverage) and expects each check to fail.
+
 Overview
 --------
 

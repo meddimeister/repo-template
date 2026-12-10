@@ -94,6 +94,7 @@ py_binary(
 
 reproducibility_report(
     name = "outputs_report",
+    testonly = True,
     targets = ["//:ci.outputs"],
 )
 
