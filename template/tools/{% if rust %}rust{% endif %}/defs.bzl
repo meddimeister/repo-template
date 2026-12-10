@@ -186,7 +186,8 @@ def rust_component(
       proc_macro_deps: procedural macro crates the library uses.
       component_tests: the component test files, one test binary each;
         default tests/*.rs. They see the public API only.
-      test_deps: further crates the component tests use.
+      test_deps: further crates the tests use, unit and component tests
+        alike, such as tempfile; they stay out of the library.
       test_env: environment of the unit and component tests (with
         $(rootpath ...) of data).
       program: optional main file of a program built from the component
@@ -236,6 +237,7 @@ def rust_component(
         crate = ":" + name,
         data = data,
         env = test_env,
+        deps = test_deps,
     )
     tests = []
     for src in component_tests:
