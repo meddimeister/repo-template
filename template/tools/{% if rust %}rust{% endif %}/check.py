@@ -48,6 +48,7 @@ DEFAULTS = {
 LEVELS = ["unit", "multi-unit", "component", "integration"]
 
 # One clippy finding in short format: <file>:<line>:<column>: <level>: <message>
+ANSI_COLOR = re.compile(r"\x1b\[[0-9;]*m")
 CLIPPY_LINE = re.compile(r"^(\S+?):(\d+):\d+: (warning|error)(?:\[\S+\])?: (.*)$")
 
 
@@ -407,15 +408,16 @@ def clippy_owner(ctx, path):
 
 
 def check_clippy(ctx, findings):
-    count = 0
+    found = {}  # the library and its tests lint the same files: each finding once
     for path in ctx.clippy:
         owner = clippy_owner(ctx, path)
         for line in Path(path).read_text(encoding="utf-8").splitlines():
-            match = CLIPPY_LINE.match(line)
+            match = CLIPPY_LINE.match(ANSI_COLOR.sub("", line))
             if match:
-                count += 1
-                findings.add(owner, f"{match.group(1)}:{match.group(2)}: {match.group(4)}")
-    print(f"Rust static analysis: {len(ctx.clippy)} clippy runs, {count} findings")
+                found.setdefault(f"{match.group(1)}:{match.group(2)}: {match.group(4)}", owner)
+    for message, owner in sorted(found.items()):
+        findings.add(owner, message)
+    print(f"Rust static analysis: {len(ctx.clippy)} clippy runs, {len(found)} findings")
 
 
 CHECKS = {
