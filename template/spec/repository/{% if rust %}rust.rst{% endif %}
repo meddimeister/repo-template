@@ -153,6 +153,32 @@ The checks
 ``bazel test //:lint.rust`` checks the formatting and ``bazel run //:format.rust``
 fixes it.
 
+Template and project
+--------------------
+
+The process is template-owned; the project only fills in files of its own,
+which ``copier update`` never changes (``_skip_if_exists``):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 50
+
+   * - Template-owned (change in the template)
+     - Project-owned (change here)
+   * - ``tools/rust/`` (checks, rule set, toolchain use), ``tools/api/rust.bzl``
+       (the macros), ``third_party/python_rust/``, the Rust parts of
+       ``MODULE.bazel``, ``.bazelrc``, the root ``BUILD.bazel``,
+       ``spec/conf.py``, this page and :doc:`rust_code`;
+       ``third_party/rust_project/BUILD.bazel`` and ``lib.rs``
+     - ``project.rust.toml`` (stricter limits),
+       ``third_party/rust_project/Cargo.toml`` and ``Cargo.lock`` (crates),
+       the components' packages, their design items and analyses in
+       ``spec/chapters/``
+
+Project files load template functionality only from ``//tools/api``
+(``rust.bzl``); ``bazel test //:docs.check`` rejects other loads, and
+``//:rust.quality`` rejects Rust built with rules_rust directly.
+
 How it is built
 ---------------
 

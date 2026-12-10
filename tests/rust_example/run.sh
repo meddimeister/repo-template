@@ -6,7 +6,10 @@
 #   2. apply the fixture: a component with two units, a program, tests at all
 #      four levels, its design items, safety and cybersecurity analysis;
 #      run //:ci, which includes //:rust.quality, and build //:rust.report;
-#   3. break the example once per check (a test without trace tag, an open
+#   3. simulate a template update that changes the Rust tooling and the
+#      template's copies of the Rust project files; check that the tooling
+#      changes arrive, the project files stay as they were and //:ci passes;
+#   4. break the example once per check (a test without trace tag, an open
 #      failure mode, a missing attack vector category, a function above the
 #      complexity limit, an untested function) and check that each fails.
 #
@@ -52,6 +55,31 @@ git add -A && git_ci commit -qm "Add a Rust component"
 bazel test //:ci
 bazel build //:rust.report
 grep -q '"outcome": "ok"' bazel-bin/tools/rust/report/model.json || fail "the model has no test outcomes"
+
+step "Simulate a template update of the Rust tooling"
+git add -A && git_ci commit -qm "Lock file of the first build" || true
+marker="changed upstream by tests/rust_example"
+project_files=(project.rust.toml third_party/rust_project/Cargo.toml third_party/rust_project/Cargo.lock)
+mkdir -p "$work/before"
+for f in "${project_files[@]}"; do cp "$f" "$work/before/$(basename "$f")"; done
+(
+  cd "$upstream"
+  rust_tools='template/tools/{% if rust %}rust{% endif %}'
+  echo "# $marker" >>"$rust_tools/clippy.toml"
+  echo "# $marker" >>'template/{% if rust %}project.rust.toml{% endif %}'
+  echo "# $marker" >>'template/third_party/{% if rust %}rust_project{% endif %}/Cargo.toml'
+  git_ci commit -qam "Template change to the Rust tooling and project files"
+)
+(cd "$template_repo" && bazel run //:copier -- update --defaults --vcs-ref HEAD "$example")
+grep -q "$marker" tools/rust/clippy.toml || fail "the Rust tooling did not receive the template change"
+for f in "${project_files[@]}"; do
+  cmp -s "$work/before/$(basename "$f")" "$f" || fail "the update changed the project-owned $f"
+done
+if grep -rl --exclude-dir=.git --exclude-dir='bazel-*' '^<<<<<<<' .; then
+  fail "the update left conflict markers"
+fi
+git add -A && git_ci commit -qm "Update from the template"
+bazel test //:ci
 
 expect_failure() {
   local check="$1"
