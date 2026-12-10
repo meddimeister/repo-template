@@ -282,6 +282,15 @@ bazel_dep(name = "rules_rust", version = "0.75.0")
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
 rust.toolchain(
     edition = "2024",
+{%- if rust_targets %}
+    # Further platforms (copier answer rust_targets); build for one with
+    # platform_files (//tools/api:defs.bzl).
+    extra_target_triples = [
+{%- for triple in rust_targets %}
+        "{{ triple }}",
+{%- endfor %}
+    ],
+{%- endif %}
     versions = [
         _RUST_STABLE,
         _RUST_NIGHTLY,
@@ -304,6 +313,9 @@ crate.from_cargo(
         "x86_64-unknown-linux-gnu",
         "aarch64-apple-darwin",
         "x86_64-apple-darwin",
+{%- for triple in rust_targets %}
+        "{{ triple }}",
+{%- endfor %}
     ],
 )
 use_repo(crate, "project_crates")

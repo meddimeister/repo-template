@@ -16,7 +16,7 @@ The project declares its Rust code only with these macros (loaded from
 Every target gets the rule set for safe Rust (lints.bzl).
 """
 
-load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_clippy_aspect", "rust_doc", "rust_library", "rust_test")
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_clippy_aspect", "rust_doc", "rust_library", "rust_shared_library", "rust_test")
 load(":lints.bzl", "CLIPPY_LINTS", "RUSTC_LINTS")
 
 RustCodeInfo = provider(
@@ -149,6 +149,7 @@ def rust_component(
         component_tests = None,
         test_deps = [],
         program = None,
+        shared = False,
         data = [],
         compile_data = [],
         visibility = None):
@@ -170,6 +171,10 @@ def rust_component(
       program: optional main file of a program built from the component
         (<name>.program); it stays within the low complexity limit and is
         verified by integration tests.
+      shared: also build the library as a shared library (<name>.shared,
+        a cdylib), e.g. a module loaded at runtime; with platform_files
+        (//tools/api:defs.bzl) for another platform such as WebAssembly. It
+        is the same code as the library, so the same checks cover it.
       data: runtime files of the library and its tests.
       compile_data: files the code includes at compile time.
       visibility: of the library and the program.
@@ -191,6 +196,19 @@ def rust_component(
         visibility = visibility,
         deps = deps,
     )
+    if shared:
+        rust_shared_library(
+            name = name + ".shared",
+            srcs = srcs,
+            crate_name = crate_name,
+            crate_root = crate_root,
+            compile_data = compile_data,
+            data = data,
+            proc_macro_deps = proc_macro_deps,
+            rustc_flags = RUSTC_LINTS,
+            visibility = visibility,
+            deps = deps,
+        )
     rust_test(
         name = name + ".unit_tests",
         size = "small",

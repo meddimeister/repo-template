@@ -236,3 +236,35 @@ How to add Rust code
    re-pinned into ``Cargo.lock`` (see its ``BUILD.bazel``).
 5. Run ``bazel test //:rust.quality`` until it passes, then
    ``bazel test //:ci``.
+
+Other platforms
+---------------
+
+Rust code built for another platform, such as a WebAssembly module loaded at
+runtime, is an ordinary component: the same units, tests, analyses and
+checks, run on the host. The copier answer ``rust_targets`` lists the
+further platforms (Rust target triples, e.g. ``[wasm32-wasip2]``); the
+template installs their standard libraries and pins crates for them.
+``shared = True`` adds the shared library ``<name>.shared``, and
+``platform_files`` builds it for the platform:
+
+.. code-block:: python
+
+   load("//tools/api:defs.bzl", "platform_files")
+   load("//tools/api:rust.bzl", "rust_component")
+
+   rust_component(
+       name = "plugin",
+       design = "COMP-PLUGIN",
+       shared = True,
+   )
+
+   platform_files(
+       name = "plugin.wasm",
+       srcs = [":plugin.shared"],
+       platform = "@rules_rust//rust/platform:wasip2",
+   )
+
+Code that only compiles for the other platform is kept behind
+``#[cfg(target_arch = ...)]`` in a unit of its own, so the rest stays
+testable on the host.

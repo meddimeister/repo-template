@@ -89,7 +89,7 @@ How to extend
 The project extends the build with the same means the template uses, from
 files of its own. Template functionality comes from ``//tools/api``, the
 template's API for the project: ``defs.bzl`` (``public()``, ``linter()``,
-``plantuml_diagram``, ``TOOLS``, the pinned tools) and ``repositories.bzl``
+``plantuml_diagram``, ``platform_files``, ``TOOLS``, the pinned tools) and ``repositories.bzl``
 (``workspace_sources``, for ``project.MODULE.bazel``). The template keeps it
 stable across updates; everything else under ``tools/`` is internal and may
 change, so ``bazel test //:docs.check`` rejects project files that load it.

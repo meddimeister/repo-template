@@ -54,3 +54,11 @@ rust:
     Rust quality process: automotive-grade checks for Rust code (traceability,
     test levels, complexity, safety and security analysis, coverage, clippy)
   default: false
+
+rust_targets:
+  type: yaml
+  help: >-
+    Further platforms (Rust target triples) the Rust code is built for besides
+    the host's, e.g. [wasm32-wasip2] for WebAssembly modules
+  default: []
+  when: "{{ rust }}"

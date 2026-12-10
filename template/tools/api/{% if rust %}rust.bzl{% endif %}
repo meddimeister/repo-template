@@ -6,11 +6,12 @@ Details and examples: "Rust quality process" in the Repository chapter.
 
   rust_component(name, design, srcs = src/**/*.rs, crate_root = "src/lib.rs",
                  deps = [], proc_macro_deps = [], component_tests = tests/*.rs,
-                 test_deps = [], program = None, data = [], compile_data = [],
-                 visibility = None)
-      One component: a crate whose source files are its units, with unit
-      and multi-unit tests, component tests, API documentation, the clippy
-      run and, with program, a program (<name>.program).
+                 test_deps = [], program = None, shared = False, data = [],
+                 compile_data = [], visibility = None)
+      One component: a crate whose code is split into units by Unit
+      comments, with unit and multi-unit tests, component tests, API
+      documentation, the clippy run and, with program, a program
+      (<name>.program); with shared, also a shared library (<name>.shared).
   rust_integration_test(name, srcs, deps = [], data = [], size = "medium")
       An integration test over several components or a program.
 

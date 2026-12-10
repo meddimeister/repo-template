@@ -3,8 +3,9 @@
 #
 #   1. render the template without Rust, then switch Rust on with
 #      `copier update --data rust=true` (REQ-RUST-OPT-IN: possible later);
-#   2. apply the fixture: a component with two units, a program, tests at all
-#      four levels, its design items, safety and cybersecurity analysis;
+#   2. apply the fixture: a component with three units, a program, a
+#      WebAssembly build of its library, tests at all four levels, its
+#      design items, safety and cybersecurity analysis;
 #      run //:ci, which includes //:rust.quality, and build //:rust.report;
 #   3. simulate a template update that changes the Rust tooling and the
 #      template's copies of the Rust project files; check that the tooling
@@ -44,7 +45,7 @@ step "Switch Rust on"
 # With the template repository's copier: a Bazel run in the example would
 # leave its MODULE.bazel.lock behind, and copier refuses a dirty repository.
 (cd "$template_repo" && bazel run //:copier -- update --defaults --vcs-ref HEAD \
-  --data rust=true "$example")
+  --data rust=true --data 'rust_targets=["wasm32-wasip2"]' "$example")
 [ -e tools/rust ] && [ -e project.rust.toml ] || fail "the update did not add the Rust quality process"
 git add -A && git_ci commit -qm "Switch the Rust quality process on"
 
@@ -55,6 +56,9 @@ git add -A && git_ci commit -qm "Add a Rust component"
 bazel test //:ci
 bazel build //:rust.report
 grep -q '"outcome": "ok"' bazel-bin/tools/rust/report/model.json || fail "the model has no test outcomes"
+bazel build //demo:demo.wasm
+module="$(bazel cquery --output=files //demo:demo.wasm 2>/dev/null)"
+[ "$(od -An -c -N4 "$module" | tr -d ' ')" = '\0asm' ] || fail "the shared library was not built as WebAssembly"
 
 step "Simulate a template update of the Rust tooling"
 git add -A && git_ci commit -qm "Lock file of the first build" || true

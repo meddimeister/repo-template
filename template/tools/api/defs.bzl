@@ -14,6 +14,10 @@ is internal and may change.
       file type, run like the template's own (tools/lint/defs.bzl).
   plantuml_diagram(name, srcs, includes = [], format = "svg")
       Renders a PlantUML file with the pinned PlantUML (tools/plantuml).
+  platform_files(name, srcs, platform, compilation_mode = "")
+      The files of srcs, built for another platform (e.g. WebAssembly, or
+      a server's CPU) and optionally in another compilation mode
+      (tools/platform).
   TOOLS
       Labels of the pinned tools, for linter(tools = ...) and data
       dependencies: buildifier, ruff, shellcheck, shfmt, dprint (with the
@@ -26,11 +30,13 @@ The repository rule behind file groups (workspace_sources) is in
 
 load("//tools/lint:defs.bzl", _linter = "linter")
 load("//tools/plantuml:defs.bzl", _plantuml_diagram = "plantuml_diagram")
+load("//tools/platform:defs.bzl", _platform_files = "platform_files")
 load("//tools/public:defs.bzl", _public = "public")
 
 public = _public
 linter = _linter
 plantuml_diagram = _plantuml_diagram
+platform_files = _platform_files
 
 TOOLS = {
     "actionlint": Label("//tools/lint:actionlint"),

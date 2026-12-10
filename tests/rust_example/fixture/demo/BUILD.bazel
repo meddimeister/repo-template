@@ -1,8 +1,17 @@
+load("//tools/api:defs.bzl", "platform_files")
 load("//tools/api:rust.bzl", "rust_component")
 
 rust_component(
     name = "demo",
     design = "COMP-DEMO",
     program = "main.rs",
+    shared = True,
     visibility = ["//visibility:public"],
+)
+
+# The same code as a WebAssembly module (copier answer rust_targets).
+platform_files(
+    name = "demo.wasm",
+    srcs = [":demo.shared"],
+    platform = "@rules_rust//rust/platform:wasip2",
 )
