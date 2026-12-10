@@ -560,7 +560,7 @@ component or unit in the specification.
 
    CI shall run clippy with a strict rule set derived from the MISRA
    guidance for Rust and the Safety-Critical Rust Coding Guidelines, with
-   every finding an error. ``unsafe`` code, panicking calls and unchecked
+   every finding an error in a component in production. ``unsafe`` code, panicking calls and unchecked
    arithmetic shall be forbidden unless allowed at the place of use with a
    justification that traces to a safety-analysis item.
 
@@ -589,13 +589,27 @@ component or unit in the specification.
    Projects shall add crates, components and stricter limits only through
    project-owned files.
 
+.. req:: Quality level per component
+   :id: REQ-RUST-QUALITY-LEVEL
+   :satisfies: UC-RUST-QUALITY
+   :rationale: Existing code comes into the process one component at a time,
+      and new code may take shape first; a visible level per component keeps
+      CI green on the way without lowering the bar for finished components.
+   :verification: Test
+
+   Each Rust crate shall be one component with a quality level in a file of
+   its own: *development* or *production*. In development the quality
+   checks shall measure and report, while building, tests, API
+   documentation and formatting still fail CI; in production every check
+   shall fail CI on a finding.
+
 .. test:: The Rust quality process checks an example and rejects faults
    :id: TEST-RUST-EXAMPLE
    :verifies: REQ-RUST-OPT-IN, REQ-RUST-DESIGN-ITEMS, REQ-RUST-UNIT-IN-CODE,
       REQ-RUST-TEST-LEVELS, REQ-RUST-TEST-TRACE, REQ-RUST-COMPLEXITY,
       REQ-RUST-SAFETY-ANALYSIS, REQ-RUST-SECURITY-ANALYSIS, REQ-RUST-API-DOCS,
       REQ-RUST-COVERAGE, REQ-RUST-STATIC-ANALYSIS, REQ-RUST-ONE-FORMAT,
-      REQ-RUST-IN-CI
+      REQ-RUST-IN-CI, REQ-RUST-QUALITY-LEVEL
 
    ``tests/rust_example/run.sh``, run by ``template.yml``: renders an example
    without Rust, switches Rust on with ``copier update``, adds a component

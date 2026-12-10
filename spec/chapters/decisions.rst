@@ -270,6 +270,29 @@ Decisions
    CI fails. Big units are split into more units, each with a design item.
    Unit tests sit in the file of the unit they test.
 
+.. dec:: Development and production quality levels per component
+   :id: DEC-RUST-QUALITY-LEVELS
+   :status: proposed
+   :affects: REQ-RUST-QUALITY-LEVEL, REQ-RUST-STATIC-ANALYSIS, REQ-RUST-IN-CI
+
+   **Context.** Existing Rust code (thousands of lines) cannot meet every
+   check at once, and functional work goes on while it is brought in.
+
+   **Decision.** One crate is one component; a ``quality.toml`` in its
+   package sets its level. All components start in *development*: the
+   checks measure and the report shows every finding, but only building,
+   tests, API documentation and formatting fail. Components move to
+   *production*, where every check fails, one by one.
+
+   **Alternatives.** A pending list of files: finer, but a list of
+   exceptions instead of a property of the component. Splitting existing
+   crates first: a large rebuild before any benefit. Looser limits for a
+   while: the bar would move for everyone.
+
+   **Consequences.** A crate is the unit of adoption, so large crates are
+   split to reach production sooner. The report shows what each component
+   still lacks.
+
 .. dec:: One trace model for spec, code and results
    :id: DEC-RUST-ONE-TRACE-MODEL
    :status: proposed

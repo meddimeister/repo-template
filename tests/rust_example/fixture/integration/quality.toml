@@ -1,0 +1,2 @@
+# Quality level of the Rust code in this package: development or production.
+level = "production"

@@ -133,15 +133,41 @@ The project writes design items and analyses as needs in its chapters:
 A mitigation or control counts only with code that implements it
 (``Implements:``) and a test that verifies it (``Verifies:``).
 
+Quality levels
+--------------
+
+Every crate is one component, and the file ``quality.toml`` in its package
+says how strictly the process applies to it:
+
+.. code-block:: toml
+
+   # Quality level of the Rust code in this package: development or production.
+   level = "production"
+
+``development``
+   Building, the tests, the API documentation and formatting must pass; the
+   checks below run and the report shows their findings, but they do not
+   fail. For new code finding its shape, and for existing code on its way
+   into the process.
+``production``
+   Every check fails on a finding.
+
+A component is taken to production by changing the line, once its checks
+pass; going back is a visible change in review. Integration tests read the
+``quality.toml`` of their package the same way. Findings that belong to no
+component (the project's limits, a design item without its crate) always
+fail.
+
 The checks
 ----------
 
-``bazel test //:rust.quality`` fails on any of:
+``bazel test //:rust.quality`` fails on any of these, in a component in
+production:
 
 * **trace**: a crate without its component design item or the reverse; a
   function no ``Unit:`` comment assigns to a unit, a ``Unit:`` naming no
-  unit of its component, or a unit design item no code names; a component without requirements; a unit
-  without a unit test, a component without a component test; a test without
+  unit of its component, or a unit design item no code names; a component
+  without requirements; a unit without a unit test, a component without a component test; a test without
   ``Verifies:``, a unit test not naming a unit of its file, or a test
   verifying what its level may not; an unknown ID.
 * **complexity**: a function above cyclomatic complexity 10, a unit above a
@@ -157,11 +183,13 @@ The checks
 * **coverage**: branch or function coverage of a level below its threshold:
   by default 100 % for each unit by its own unit tests; the other levels are
   measured and reported.
-* **clippy and API docs**: a finding of the rule set for safe Rust
+* **clippy**: a finding of the rule set for safe Rust
   (``tools/rust/lints.bzl``: no panics, unchecked arithmetic, lossy casts,
   wildcard matches or undocumented items; derived from the MISRA guidance for
-  Rust and the Safety-Critical Rust Coding Guidelines), or a broken
-  documentation link.
+  Rust and the Safety-Critical Rust Coding Guidelines). clippy runs on every
+  component; its findings are collected, not fatal to the build, so the
+  level can apply.
+* **docs**: a broken documentation link, at every level.
 * **macros only**: a project package that builds Rust with rules_rust
   directly, which the checks would not see.
 
@@ -187,7 +215,8 @@ which ``copier update`` never changes (``_skip_if_exists``):
        ``MODULE.bazel``, ``.bazelrc``, the root ``BUILD.bazel``,
        ``spec/conf.py``, this page and :doc:`rust_code`;
        ``third_party/rust_project/BUILD.bazel`` and ``lib.rs``
-     - ``project.rust.toml`` (stricter limits),
+     - ``project.rust.toml`` (stricter limits), ``quality.toml`` in each
+       component's package (its level),
        ``third_party/rust_project/Cargo.toml`` and ``Cargo.lock`` (crates),
        the components' packages, their design items and analyses in
        ``spec/chapters/``
@@ -217,7 +246,8 @@ How to add Rust code
 
 1. Write the component and its units as design items, its failure modes and
    threats in the specification.
-2. Declare the crate in its package:
+2. Declare the crate in its package, with a ``quality.toml`` next to it
+   (``development`` while it takes shape):
 
    .. code-block:: python
 
@@ -229,13 +259,17 @@ How to add Rust code
           deps = ["@project_crates//:serde"],
       )
 
+   Further options: ``program`` or ``programs`` (several programs, each with
+   its own ``data`` and ``env``), ``test_env``, ``rustc_env`` (e.g. a file
+   to ``include_bytes!``), ``shared`` (see "Other platforms").
+
 3. Name the unit of each file (or item) with ``Unit:``, what each test
    verifies with ``Verifies:``, and the mitigations and controls code
    implements with ``Implements:``.
 4. Crates from crates.io go into ``third_party/rust_project/Cargo.toml``,
    re-pinned into ``Cargo.lock`` (see its ``BUILD.bazel``).
 5. Run ``bazel test //:rust.quality`` until it passes, then
-   ``bazel test //:ci``.
+   ``bazel test //:ci``; then set the component's level to ``production``.
 
 Other platforms
 ---------------

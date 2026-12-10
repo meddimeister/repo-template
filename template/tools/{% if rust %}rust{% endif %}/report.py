@@ -2,12 +2,14 @@
 
 report.py --needs <needs.json> --config <project.rust.toml> --model <model.json>
           --html <report.html> [--code <code.json>]... [--coverage <coverage.json>]...
+          [--clippy <clippy output>]...
 
 model.json is the specification's needs.json (with the code's needs, which
 it imports) plus the results: on each unit need and each program's code need
 its coverage per test level, on each test need its outcome. One file in one standardized format, for
 queries (REQ-RUST-ONE-FORMAT). report.html shows it for people: the checks'
-findings, then per component its units, tests, coverage and analyses.
+findings (failing, and reported only for components in development), then per
+component its quality level, units, tests, coverage and analyses.
 """
 
 import argparse
@@ -38,14 +40,17 @@ def esc(value):
 
 
 def run_checks(args):
-    """{check: [findings]} of every check, as check.py would report them."""
+    """{check: {failing: [...], development: [...]}} of every check, as check.py decides."""
     results = {}
     for name, function in check.CHECKS.items():
-        findings = []
+        findings = check.Findings()
         ctx = check.Context(args, findings)
         with contextlib.redirect_stdout(io.StringIO()):  # the checks' summaries
             function(ctx, findings)
-        results[name] = findings
+        results[name] = {
+            "failing": [m for owner, m in findings.items if ctx.enforced(owner)],
+            "development": [f"{m} ({owner})" for owner, m in findings.items if not ctx.enforced(owner)],
+        }
     return results
 
 
@@ -106,21 +111,29 @@ def render(ctx, findings, covered, thresholds):
         f"<style>{STYLE}</style></head><body>",
     ]
     out.append("<h1>Rust quality report</h1>")
-    total = sum(len(f) for f in findings.values())
+    total = sum(len(f["failing"]) for f in findings.values())
+    development = sum(len(f["development"]) for f in findings.values())
     out.append(
-        f"<p class='{'fail' if total else 'ok'}'>{total} finding(s).</p><table><tr><th>Check</th><th>Result</th></tr>"
+        f"<p class='{'fail' if total else 'ok'}'>{total} failing finding(s); {development} more in components "
+        "in development.</p><table><tr><th>Check</th><th>Result</th><th>In development</th></tr>"
     )
     for name, items in findings.items():
-        state = f"<span class='fail'>{len(items)} finding(s)</span>" if items else "<span class='ok'>pass</span>"
-        out.append(f"<tr><td>{esc(name)}</td><td>{state}</td></tr>")
+        failing = items["failing"]
+        state = f"<span class='fail'>{len(failing)} finding(s)</span>" if failing else "<span class='ok'>pass</span>"
+        out.append(f"<tr><td>{esc(name)}</td><td>{state}</td><td class='num'>{len(items['development'])}</td></tr>")
     out.append("</table>")
+    levels = "".join(f"<tr><td>{esc(owner)}</td><td>{esc(level)}</td></tr>" for owner, level in sorted(ctx.levels.items()))
+    out.append(f"<table><tr><th>Component or integration test</th><th>Quality level</th></tr>{levels}</table>")
     for name, items in findings.items():
-        if items:
-            out.append(f"<h3>{esc(name)}</h3><ul>" + "".join(f"<li>{esc(i)}</li>" for i in items) + "</ul>")
+        for kind, title in (("failing", ""), ("development", " (in development, not failing)")):
+            if items[kind]:
+                out.append(
+                    f"<h3>{esc(name)}{title}</h3><ul>" + "".join(f"<li>{esc(i)}</li>" for i in items[kind]) + "</ul>"
+                )
 
     for model in ctx.components:
         comp = ctx.needs.get(model["design"], {})
-        out.append(f"<h2>{esc(model['design'])} {esc(comp.get('title', ''))}</h2>")
+        out.append(f"<h2>{esc(model['design'])} {esc(comp.get('title', ''))} ({esc(model['level'])})</h2>")
         out.append(
             f"<p>Crate <code>{esc(model['crate'])}</code> ({esc(model['label'])}); satisfies "
             f"{esc(', '.join(comp.get('satisfies', [])) or 'nothing')}.</p>"
@@ -184,6 +197,7 @@ def main(argv):
     parser.add_argument("--html", required=True)
     parser.add_argument("--code", nargs="*", default=[])
     parser.add_argument("--coverage", nargs="*", default=[])
+    parser.add_argument("--clippy", nargs="*", default=[])
     args = parser.parse_args(argv[1:])
 
     findings = run_checks(SimpleNamespace(**vars(args)))

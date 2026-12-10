@@ -1,7 +1,7 @@
 """The checks of the Rust quality process, over the specification and the code.
 
 check.py <check> --needs <needs.json> --config <project.rust.toml>
-         [--code <code.json>]... [--coverage <coverage.json>]...
+         --code-manifest <file> [--coverage-manifest <file>] [--clippy-manifest <file>]
 
 <check> is one of:
 
@@ -13,13 +13,18 @@ check.py <check> --needs <needs.json> --config <project.rust.toml>
   security    every component covers every attack vector category with
               closed threats (REQ-RUST-SECURITY-ANALYSIS)
   coverage    every test level reaches its coverage threshold (REQ-RUST-COVERAGE)
+  clippy      clippy and the compiler lints find nothing (REQ-RUST-STATIC-ANALYSIS)
 
-Each prints what it checked and every finding, and fails on a finding. The
-limits are the template's defaults, made stricter by project.rust.toml.
+Each finding belongs to a component (or integration test), whose quality
+level applies: in production it fails the check, in development it is only
+reported. Findings that belong to no component (the project's limits, a
+requirement) always fail. The limits are the template's defaults, made
+stricter by project.rust.toml.
 """
 
 import argparse
 import json
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -42,6 +47,24 @@ DEFAULTS = {
 
 LEVELS = ["unit", "multi-unit", "component", "integration"]
 
+# One clippy finding in short format: <file>:<line>:<column>: <level>: <message>
+CLIPPY_LINE = re.compile(r"^(\S+?):(\d+):\d+: (warning|error)(?:\[\S+\])?: (.*)$")
+
+
+class Findings:
+    """Findings, each with its owner: a component's design ID, an integration
+    test's label, or None (always enforced)."""
+
+    def __init__(self):
+        self.items = []
+
+    def add(self, owner, message):
+        self.items.append((owner, message))
+
+    def extend(self, owner, messages):
+        for message in messages:
+            self.add(owner, message)
+
 
 def load_config(path, findings):
     """The limits: the defaults, made stricter (never looser) by the project."""
@@ -49,17 +72,18 @@ def load_config(path, findings):
     config = {section: dict(values) for section, values in DEFAULTS.items()}
     for key, value in data.get("complexity", {}).items():
         if key not in config["complexity"]:
-            findings.append(f"project.rust.toml: unknown complexity limit {key}")
+            findings.add(None, f"project.rust.toml: unknown complexity limit {key}")
         elif value > DEFAULTS["complexity"][key]:
             default = DEFAULTS["complexity"][key]
-            findings.append(f"project.rust.toml: complexity {key} = {value} is looser than the template's {default}")
+            findings.add(None, f"project.rust.toml: complexity {key} = {value} is looser than the template's {default}")
         else:
             config["complexity"][key] = value
     for key, value in data.get("coverage", {}).items():
         if key not in config["coverage"]:
-            findings.append(f"project.rust.toml: unknown coverage level {key}")
+            findings.add(None, f"project.rust.toml: unknown coverage level {key}")
         elif value < DEFAULTS["coverage"][key]:
-            findings.append(
+            findings.add(
+                None,
                 f"project.rust.toml: coverage {key} = {value} is looser than the template's {DEFAULTS['coverage'][key]}"
             )
         else:
@@ -87,6 +111,35 @@ class Context:
         self.models = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.code]
         self.coverage = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.coverage]
         self.components = [m for m in self.models if m["kind"] == "component"]
+        self.clippy = list(getattr(args, "clippy", []))
+        self.levels = {owner_key(m): m["level"] for m in self.models}
+
+    def enforced(self, owner):
+        """Whether findings of owner fail: production, or no component."""
+        return owner is None or self.levels.get(owner, "production") == "production"
+
+    def owner_of(self, nid, seen=()):
+        """The component a need belongs to (design ID), or None."""
+        need = self.needs.get(nid)
+        if need is None or nid in seen:
+            return None
+        if need["type"] == "comp":
+            return nid
+        link = {"unit": "belongs_to", "fm": "affects", "threat": "affects", "mit": "mitigates", "ctrl": "mitigates"}
+        for target in need.get(link.get(need["type"], ""), []):
+            owner = self.owner_of(target, (*seen, nid))
+            if owner is not None:
+                return owner
+        return None
+
+    def owner_of_target(self, target):
+        """The owner of a coverage target: a unit's component, or the model holding a program file."""
+        if target in self.needs:
+            return self.owner_of(target)
+        for model in self.components:
+            if any(f["path"] == target for f in model["files"]):
+                return owner_key(model)
+        return None
 
     def of_type(self, kind):
         return [n for n in self.needs.values() if n["type"] == kind]
@@ -101,17 +154,24 @@ class Context:
         return [f for f in model["files"] if f["role"] == "unit"]
 
     def unit_measures(self):
-        """{unit: {files, lines, complexity, functions}} over all components' unit files."""
+        """{unit: {owner, files, lines, complexity, functions}} over all components' unit files."""
         result = {}
         for model in self.components:
             for code_file in self.units(model):
                 for unit, measures in code_file["units"].items():
-                    entry = result.setdefault(unit, {"files": [], "lines": 0, "complexity": 0, "functions": []})
+                    entry = result.setdefault(
+                        unit, {"owner": owner_key(model), "files": [], "lines": 0, "complexity": 0, "functions": []}
+                    )
                     entry["files"].append(code_file["path"])
                     entry["lines"] += measures["lines"]
                     entry["complexity"] += measures["complexity"]
                     entry["functions"] += [f for f in code_file["functions"] if f["unit"] == unit]
         return result
+
+
+def owner_key(model):
+    """The owner of a model's findings: a component's design ID, an integration test's label."""
+    return model["design"] if model["kind"] == "component" else model["label"]
 
 
 # --- trace ---------------------------------------------------------------------------
@@ -120,62 +180,67 @@ class Context:
 def check_trace(ctx, findings):
     designs = {}
     for model in ctx.components:
-        findings.extend(p for f in model["files"] for p in f["problems"])
         comp = model["design"]
+        findings.extend(comp, model.get("problems", []))
+        findings.extend(comp, (p for f in model["files"] for p in f["problems"]))
         designs[comp] = model["label"]
         if ctx.type_of(comp) != "comp":
-            findings.append(f"{model['label']}: design {comp} is not a component design item (.. comp::)")
+            findings.add(comp, f"{model['label']}: design {comp} is not a component design item (.. comp::)")
             continue
         if not ctx.needs[comp].get("satisfies"):
-            findings.append(f"{comp}: satisfies no requirement")
+            findings.add(comp, f"{comp}: satisfies no requirement")
         for code_file in ctx.units(model):
             for unit in code_file["units"]:
                 if ctx.type_of(unit) != "unit":
-                    findings.append(f"{code_file['path']}: Unit {unit} is not a unit design item (.. unit::)")
+                    findings.add(comp, f"{code_file['path']}: Unit {unit} is not a unit design item (.. unit::)")
                 elif comp not in ctx.needs[unit].get("belongs_to", []):
-                    findings.append(f"{code_file['path']}: unit {unit} does not belong to the component's {comp}")
+                    findings.add(comp, f"{code_file['path']}: unit {unit} does not belong to the component's {comp}")
         own = {comp} | {u for f in ctx.units(model) for u in f["units"]}
         own |= {i for f in model["files"] for i in f["implements"]}
         for code_file in model["files"]:
             for test in code_file["tests"]:
-                check_test(ctx, findings, code_file, test, own)
+                check_test(ctx, findings.add, comp, code_file, test, own)
         if not any(t["level"] == "component" for f in model["files"] for t in f["tests"]):
-            findings.append(f"{comp}: no component test (tests/*.rs)")
+            findings.add(comp, f"{comp}: no component test (tests/*.rs)")
     for model in ctx.models:
+        owner = owner_key(model)
         if model["kind"] == "integration_test":
-            findings.extend(p for f in model["files"] for p in f["problems"])
+            findings.extend(owner, model.get("problems", []))
+            findings.extend(owner, (p for f in model["files"] for p in f["problems"]))
             for code_file in model["files"]:
                 for test in code_file["tests"]:
-                    check_test(ctx, findings, code_file, test, None)
+                    check_test(ctx, findings.add, owner, code_file, test, None)
         for code_file in model["files"]:
             for nid in code_file["implements"]:
                 if ctx.type_of(nid) not in ("mit", "ctrl"):
-                    findings.append(f"{code_file['path']}: Implements {nid}, which is no mitigation or control")
+                    findings.add(owner, f"{code_file['path']}: Implements {nid}, which is no mitigation or control")
             for expect in code_file["expects"]:
                 if not expect["reason"] or ctx.type_of(expect["reason"][0]) not in ("fm", "mit", "threat", "ctrl"):
-                    findings.append(
+                    findings.add(
+                        owner,
                         f"{code_file['path']}:{expect['line']}: #[expect] reason must start with the ID of a "
                         "failure mode, mitigation, threat or control"
                     )
     measures = ctx.unit_measures()
     for need in ctx.of_type("comp"):
         if need["id"] not in designs:
-            findings.append(f"{need['id']}: no Rust component (rust_component(design = ...)) implements it")
+            findings.add(None, f"{need['id']}: no Rust component (rust_component(design = ...)) implements it")
     for need in ctx.of_type("unit"):
+        owner = ctx.owner_of(need["id"])
         if need["id"] not in measures:
-            findings.append(f"{need['id']}: no code names it (//! Unit: or /// Unit:)")
+            findings.add(owner, f"{need['id']}: no code names it (//! Unit: or /// Unit:)")
         if not any(t.get("level") == "unit" for t in ctx.back(need, "verifies")):
-            findings.append(f"{need['id']}: no unit test verifies it")
+            findings.add(owner, f"{need['id']}: no unit test verifies it")
     counts = {kind: len(ctx.of_type(kind)) for kind in ("comp", "unit", "impl", "test")}
     print("Rust trace: " + ", ".join(f"{n} {kind}" for kind, n in counts.items()))
 
 
-def check_test(ctx, findings, code_file, test, own):
+def check_test(ctx, add, owner, code_file, test, own):
     where = f"{code_file['path']}:{test['line']}: test {test['function']}"
     if not test["verifies"]:
-        findings.append(f"{where}: no Verifies tag")
+        add(owner, f"{where}: no Verifies tag")
     if test["level"] == "unit" and not any(ctx.type_of(nid) == "unit" for nid in test["verifies"]):
-        findings.append(f"{where}: a unit test names the unit it tests (Verifies: UNIT-...)")
+        add(owner, f"{where}: a unit test names the unit it tests (Verifies: UNIT-...)")
     allowed = {
         "unit": ("unit", "mit", "ctrl"),
         "multi-unit": ("comp", "unit", "mit", "ctrl"),
@@ -185,14 +250,14 @@ def check_test(ctx, findings, code_file, test, own):
     for nid in test["verifies"]:
         kind = ctx.type_of(nid)
         if kind is None:
-            findings.append(f"{where}: verifies unknown {nid}")
+            add(owner, f"{where}: verifies unknown {nid}")
         elif kind not in allowed:
-            findings.append(f"{where}: a {test['level']} test cannot verify a {kind} ({nid})")
+            add(owner, f"{where}: a {test['level']} test cannot verify a {kind} ({nid})")
         elif own is not None and kind != "req" and nid not in own:
-            findings.append(f"{where}: verifies {nid}, which is not part of this component")
+            add(owner, f"{where}: verifies {nid}, which is not part of this component")
         elif test["level"] == "unit" and kind == "unit" and nid not in code_file["units"]:
             mine = ", ".join(code_file["units"]) or "none"
-            findings.append(f"{where}: a unit test verifies the units of its file only ({mine}), not {nid}")
+            add(owner, f"{where}: a unit test verifies the units of its file only ({mine}), not {nid}")
 
 
 # --- complexity -------------------------------------------------------------------------
@@ -207,7 +272,8 @@ def check_complexity(ctx, findings):
             function_limit = limits["low"] if code_file["role"] == "program" else limits["function"]
             for function in code_file["functions"]:
                 if function["complexity"] > function_limit:
-                    findings.append(
+                    findings.add(
+                        owner_key(model),
                         f"{code_file['path']}:{function['line']}: {function['name']} has complexity "
                         f"{function['complexity']} > {function_limit}"
                     )
@@ -215,9 +281,9 @@ def check_complexity(ctx, findings):
     for unit, measured in sorted(measures.items()):
         where = f"{unit} ({', '.join(measured['files'])})"
         if measured["complexity"] > limits["unit"]:
-            findings.append(f"{where}: unit complexity {measured['complexity']} > {limits['unit']}")
+            findings.add(measured["owner"], f"{where}: unit complexity {measured['complexity']} > {limits['unit']}")
         if measured["lines"] > limits["unit_lines"]:
-            findings.append(f"{where}: {measured['lines']} lines of code > {limits['unit_lines']}")
+            findings.add(measured["owner"], f"{where}: {measured['lines']} lines of code > {limits['unit_lines']}")
     print(
         f"Rust complexity: {len(measures)} units; limits: function {limits['function']}, unit {limits['unit']}, "
         f"{limits['unit_lines']} lines, low {limits['low']}"
@@ -245,29 +311,32 @@ def low_complexity(ctx, nid):
 def check_safety(ctx, findings):
     for need in ctx.of_type("comp") + ctx.of_type("unit"):
         if not [n for n in ctx.back(need, "affects") if n["type"] == "fm"]:
-            findings.append(f"{need['id']}: no failure mode analyzed (.. fm:: with :affects: {need['id']})")
+            findings.add(ctx.owner_of(need["id"]), f"{need['id']}: no failure mode analyzed (.. fm:: with :affects: {need['id']})")
     for fm in ctx.of_type("fm"):
+        owner = ctx.owner_of(fm["id"])
         mitigations = [n for n in ctx.back(fm, "mitigates") if n["type"] == "mit"]
         for mit in mitigations:
             for missing in implemented_and_tested(ctx, mit):
-                findings.append(f"{fm['id']}: mitigation {mit['id']} has no {missing}")
+                findings.add(owner, f"{fm['id']}: mitigation {mit['id']} has no {missing}")
         if mitigations:
             continue
         if fm.get("argument"):
             for nid in fm.get("affects", []):
                 if ctx.type_of(nid) != "unit" or not low_complexity(ctx, nid):
-                    findings.append(
+                    findings.add(
+                        owner,
                         f"{fm['id']}: the low-complexity argument holds only for units within the low "
                         f"limit ({ctx.config['complexity']['low']}); {nid} is not"
                     )
             continue
-        findings.append(f"{fm['id']}: open: neither a mitigation (.. mit:: :mitigates:) nor an :argument:")
+        findings.add(owner, f"{fm['id']}: open: neither a mitigation (.. mit:: :mitigates:) nor an :argument:")
     for model in ctx.components:
         for code_file in model["files"]:
             for function in code_file["functions"]:
                 for nid in function["coverage_exempt"]:
                     if ctx.type_of(nid) != "fm" or not ctx.needs[nid].get("argument"):
-                        findings.append(
+                        findings.add(
+                            owner_key(model),
                             f"{code_file['path']}:{function['line']}: Coverage-exempt {nid} is not a failure mode "
                             "with an :argument:"
                         )
@@ -280,21 +349,23 @@ def check_safety(ctx, findings):
 def check_security(ctx, findings):
     categories = ctx.config["categories"]
     for threat in ctx.of_type("threat"):
+        owner = ctx.owner_of(threat["id"])
         if threat.get("category") not in categories:
-            findings.append(
+            findings.add(
+                owner,
                 f"{threat['id']}: category {threat.get('category')!r} is not one of {', '.join(categories)}"
             )
         controls = [n for n in ctx.back(threat, "mitigates") if n["type"] == "ctrl"]
         for ctrl in controls:
             for missing in implemented_and_tested(ctx, ctrl):
-                findings.append(f"{threat['id']}: control {ctrl['id']} has no {missing}")
+                findings.add(owner, f"{threat['id']}: control {ctrl['id']} has no {missing}")
         if not controls and not threat.get("not_applicable"):
-            findings.append(f"{threat['id']}: open: neither a control (.. ctrl:: :mitigates:) nor :not_applicable:")
+            findings.add(owner, f"{threat['id']}: open: neither a control (.. ctrl:: :mitigates:) nor :not_applicable:")
     for comp in ctx.of_type("comp"):
         covered = {t.get("category") for t in ctx.back(comp, "affects") if t["type"] == "threat"}
         for category in categories:
             if category not in covered:
-                findings.append(f"{comp['id']}: attack vector category {category} not analyzed (.. threat::)")
+                findings.add(comp["id"], f"{comp['id']}: attack vector category {category} not analyzed (.. threat::)")
     print(f"Rust cybersecurity analysis: {len(ctx.of_type('threat'))} threats, {len(categories)} categories")
 
 
@@ -313,11 +384,38 @@ def check_coverage(ctx, findings):
                 for kind in ("branches", "functions"):
                     value = percent(measures[kind])
                     if value < thresholds[level]:
-                        findings.append(
+                        findings.add(
+                            ctx.owner_of_target(target),
                             f"{target}: {level} {kind} coverage {value:.1f} % < {thresholds[level]} % "
                             f"({measures[kind]['covered']}/{measures[kind]['count']})"
                         )
     print("Rust coverage thresholds: " + ", ".join(f"{level} {thresholds[level]} %" for level in LEVELS))
+
+
+# --- clippy ----------------------------------------------------------------------------------
+
+
+def clippy_owner(ctx, path):
+    """The owner of a clippy output (<target>.clippy.out next to the target's outputs)."""
+    package, _, base = path.rpartition("/")
+    best, owner = -1, None
+    for model in ctx.models:
+        model_package, _, name = model["label"].removeprefix("//").partition(":")
+        if model_package == package and base.startswith(name + ".") and len(name) > best:
+            best, owner = len(name), owner_key(model)
+    return owner
+
+
+def check_clippy(ctx, findings):
+    count = 0
+    for path in ctx.clippy:
+        owner = clippy_owner(ctx, path)
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            match = CLIPPY_LINE.match(line)
+            if match:
+                count += 1
+                findings.add(owner, f"{match.group(1)}:{match.group(2)}: {match.group(4)}")
+    print(f"Rust static analysis: {len(ctx.clippy)} clippy runs, {count} findings")
 
 
 CHECKS = {
@@ -326,6 +424,7 @@ CHECKS = {
     "safety": check_safety,
     "security": check_security,
     "coverage": check_coverage,
+    "clippy": check_clippy,
 }
 
 
@@ -336,16 +435,22 @@ def main(argv):
     parser.add_argument("--config", default="")
     parser.add_argument("--code-manifest", required=True)
     parser.add_argument("--coverage-manifest")
+    parser.add_argument("--clippy-manifest")
     args = parser.parse_args(argv[1:])
     args.code = read_manifest(args.code_manifest)
     args.coverage = read_manifest(args.coverage_manifest) if args.coverage_manifest else []
-    findings = []
+    args.clippy = read_manifest(args.clippy_manifest) if args.clippy_manifest else []
+    findings = Findings()
     ctx = Context(args, findings)
     CHECKS[args.check](ctx, findings)
-    for finding in findings:
-        print("FAIL  " + finding)
-    print(f"{len(findings)} finding(s)")
-    return 1 if findings else 0
+    failing = [m for owner, m in findings.items if ctx.enforced(owner)]
+    reported = [(owner, m) for owner, m in findings.items if not ctx.enforced(owner)]
+    for message in failing:
+        print("FAIL  " + message)
+    for owner, message in reported:
+        print(f"DEV   {message}  ({owner} in development)")
+    print(f"{len(failing)} finding(s); {len(reported)} more in components in development")
+    return 1 if failing else 0
 
 
 if __name__ == "__main__":

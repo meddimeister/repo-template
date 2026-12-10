@@ -275,6 +275,10 @@ Before writing Rust code:
   tests in `src/multi_unit_tests/`, component tests in `tests/`, integration
   tests in their own package. Every unit reaches 100 % branch and function
   coverage from its own unit tests.
+- **Quality level:** each component's package has `quality.toml`
+  (`level = "development"` or `"production"`); in development the checks
+  only report. New code aims at production; never move a component back to
+  development without the owner's decision.
 - **Stay simple:** cyclomatic complexity at most 10 per function, 50 and 400
   lines per unit; split a unit before it grows past that.
 - **Analyze:** every component and unit gets failure modes (`.. fm::`),

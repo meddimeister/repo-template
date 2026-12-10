@@ -7,8 +7,9 @@ the place of use, with #[expect(<lint>, reason = "<ID>: ...")] naming the
 safety- or security-analysis item that justifies it (tools/rust/check.py
 checks the reason); #[allow] is rejected (clippy::allow_attributes).
 
-RUSTC_LINTS go on every Rust target (rustc_flags), so a normal build already
-fails on them; CLIPPY_LINTS on the clippy run (//:rust.quality).
+Both go on the clippy run of every Rust target (defs.bzl); the clippy check
+of //:rust.quality fails on a finding in a component at quality level
+production and reports the findings of one in development.
 """
 
 RUSTC_LINTS = [

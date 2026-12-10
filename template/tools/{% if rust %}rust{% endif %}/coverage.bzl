@@ -76,7 +76,7 @@ def _rust_coverage_impl(ctx):
             out,
             [i.code for i in components + integration],
             integration_tests = [t for i in integration for t in i.integration_tests],
-            objects = [i.program for i in components if i.program],
+            objects = [p for i in components for p in i.programs],
         )
         outputs.append(out)
     return files_with_manifest(ctx, depset(outputs))

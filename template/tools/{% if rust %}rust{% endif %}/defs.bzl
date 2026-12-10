@@ -5,15 +5,23 @@ The project declares its Rust code only with these macros (loaded from
 //:rust.quality cover all of it.
 
   rust_component(name, design, ...)
-      One component: one crate, the library <name>, with its units (one per
-      source file), unit and multi-unit tests (<name>.unit_tests), component
-      tests (<name>.component_test.<file>, one per tests/*.rs), its API
-      documentation (<name>.doc), the clippy run (<name>.clippy), its code
-      model (<name>.code) and all of them for the checks (<name>.info). With program, also the program <name>.program.
+      One component: one crate, the library <name>, with its units (named
+      by Unit comments), unit and multi-unit tests (<name>.unit_tests),
+      component tests (<name>.component_test.<file>, one per tests/*.rs),
+      its API documentation (<name>.doc), the clippy run (<name>.clippy),
+      its code model (<name>.code) and all of them for the checks
+      (<name>.info). With program, also the program <name>.program; with
+      programs, <name>.<key> for each.
   rust_integration_test(name, srcs, deps, ...)
       An integration test over several components or a program.
 
-Every target gets the rule set for safe Rust (lints.bzl).
+The quality level of a component or integration test is in the file
+quality.toml of its package (level = "development" or "production"): in
+development the checks measure and report, in production they also fail.
+Building, the tests, the API documentation and formatting fail at every level.
+
+clippy runs with the rule set (lints.bzl) at every level; its findings go to
+the clippy check (check.py), which applies the level.
 """
 
 load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_clippy_aspect", "rust_doc", "rust_library", "rust_shared_library", "rust_test")
@@ -28,25 +36,29 @@ RustCodeInfo = provider(
         "unit_tests": "Target or None: the test binary of the unit and multi-unit tests",
         "component_tests": "list of Target: the component test binaries",
         "integration_tests": "list of Target: the integration test binary",
-        "program": "Target or None: the component's program",
+        "programs": "list of Target: the component's programs",
     },
 )
 
 # --- clippy with the rule set ----------------------------------------------------
 
+# The rule set as clippy flags; clippy's output is captured (one line per
+# finding) instead of failing the build, so the clippy check can apply the
+# component's quality level.
+_CLIPPY_SETTINGS = {
+    "@rules_rust//rust/settings:capture_clippy_output": True,
+    "@rules_rust//rust/settings:clippy.toml": str(Label("//tools/rust:clippy.toml")),
+    "@rules_rust//rust/settings:clippy_error_format": "short",
+    "@rules_rust//rust/settings:clippy_flags": RUSTC_LINTS + CLIPPY_LINTS,
+}
+
 def _clippy_transition_impl(_settings, _attr):
-    return {
-        "@rules_rust//rust/settings:clippy_flags": CLIPPY_LINTS,
-        "@rules_rust//rust/settings:clippy.toml": str(Label("//tools/rust:clippy.toml")),
-    }
+    return _CLIPPY_SETTINGS
 
 _clippy_transition = transition(
     implementation = _clippy_transition_impl,
     inputs = [],
-    outputs = [
-        "@rules_rust//rust/settings:clippy_flags",
-        "@rules_rust//rust/settings:clippy.toml",
-    ],
+    outputs = _CLIPPY_SETTINGS.keys(),
 )
 
 def _rust_clippy_checks_impl(ctx):
@@ -55,7 +67,7 @@ def _rust_clippy_checks_impl(ctx):
 
 _rust_clippy_checks = rule(
     implementation = _rust_clippy_checks_impl,
-    doc = "Runs clippy with the rule set (lints.bzl, clippy.toml) on Rust targets; fails on a finding.",
+    doc = "Runs clippy with the rule set (lints.bzl, clippy.toml) on Rust targets; its output is the findings.",
     attrs = {
         "targets": attr.label_list(aspects = [rust_clippy_aspect], cfg = _clippy_transition),
     },
@@ -71,6 +83,7 @@ def _code_model_impl(ctx):
     args.add("--kind", ctx.attr.kind)
     args.add("--crate", ctx.attr.crate_name)
     args.add("--design", ctx.attr.design)
+    args.add("--quality", ctx.file.quality)
     if ctx.file.crate_root:
         args.add("--root", ctx.file.crate_root)
     args.add_all(ctx.files.srcs, before_each = "--unit")
@@ -80,7 +93,7 @@ def _code_model_impl(ctx):
     ctx.actions.run(
         executable = ctx.executable._extract,
         arguments = [args],
-        inputs = ctx.files.srcs + ctx.files.program + ctx.files.component_test_srcs + ctx.files.integration_test_srcs,
+        inputs = ctx.files.srcs + ctx.files.program + ctx.files.component_test_srcs + ctx.files.integration_test_srcs + [ctx.file.quality],
         outputs = [code],
         mnemonic = "RustCodeModel",
         progress_message = "Reading the Rust code of %{label}",
@@ -98,6 +111,7 @@ _code_model = rule(
         "integration_test_srcs": attr.label_list(allow_files = [".rs"]),
         "kind": attr.string(mandatory = True, values = ["component", "integration_test"]),
         "program": attr.label_list(allow_files = [".rs"]),
+        "quality": attr.label(allow_single_file = [".toml"], mandatory = True),
         "srcs": attr.label_list(allow_files = [".rs"]),
         "_extract": attr.label(
             default = Label("//tools/rust:extract"),
@@ -115,7 +129,7 @@ def _code_info_impl(ctx):
         unit_tests = ctx.attr.unit_tests[0] if ctx.attr.unit_tests else None,
         component_tests = ctx.attr.component_tests,
         integration_tests = ctx.attr.integration_tests,
-        program = ctx.attr.program_binary[0] if ctx.attr.program_binary else None,
+        programs = ctx.attr.program_binary,
     )]
 
 _code_info = rule(
@@ -148,19 +162,24 @@ def rust_component(
         proc_macro_deps = [],
         component_tests = None,
         test_deps = [],
+        test_env = {},
         program = None,
+        programs = {},
         shared = False,
         data = [],
         compile_data = [],
+        rustc_env = {},
+        quality = "quality.toml",
         visibility = None):
     """One component: a crate with its units, tests at three levels and API docs.
 
     Args:
       name: the library target; the crate is named after it.
       design: the component's design item in the specification (COMP-...).
-      srcs: the crate's source files, one unit each; default src/**/*.rs
-        (without program). Files under src/multi_unit_tests/ hold
-        multi-unit tests (#[cfg(test)] mod multi_unit_tests; in the crate root).
+      srcs: the crate's source files, split into units by Unit comments;
+        default src/**/*.rs (without the programs' main files). Files under
+        src/multi_unit_tests/ hold multi-unit tests
+        (#[cfg(test)] mod multi_unit_tests; in the crate root).
       crate_root: the crate root file.
       crate_name: the crate's name; default name, with - as _.
       deps: crates the library uses.
@@ -168,52 +187,54 @@ def rust_component(
       component_tests: the component test files, one test binary each;
         default tests/*.rs. They see the public API only.
       test_deps: further crates the component tests use.
+      test_env: environment of the unit and component tests (with
+        $(rootpath ...) of data).
       program: optional main file of a program built from the component
         (<name>.program); it stays within the low complexity limit and is
         verified by integration tests.
+      programs: further programs, {key: {"main": file, "data": [...],
+        "env": {...}}}, each built as <name>.<key>; several may share a
+        main file and differ in data and environment.
       shared: also build the library as a shared library (<name>.shared,
         a cdylib), e.g. a module loaded at runtime; with platform_files
         (//tools/api:defs.bzl) for another platform such as WebAssembly. It
         is the same code as the library, so the same checks cover it.
       data: runtime files of the library and its tests.
       compile_data: files the code includes at compile time.
-      visibility: of the library and the program.
+      rustc_env: environment at compile time (env!), e.g. the path of a
+        file in compile_data ($(execpath ...)) to include_bytes!.
+      quality: the component's quality level file (level = "development"
+        or "production"); default quality.toml in the package.
+      visibility: of the library and the programs.
     """
+    all_programs = dict(programs)
+    if program:
+        all_programs["program"] = {"main": program}
+    mains = sorted({p["main"]: True for p in all_programs.values()}.keys())
     if srcs == None:
-        srcs = native.glob(["src/**/*.rs"], exclude = [program] if program else [])
+        srcs = native.glob(["src/**/*.rs"], exclude = mains)
     if component_tests == None:
         component_tests = native.glob(["tests/*.rs"], allow_empty = True)
     crate_name = crate_name or _crate(name)
-    rust_library(
-        name = name,
+    library = dict(
         srcs = srcs,
         crate_name = crate_name,
         crate_root = crate_root,
         compile_data = compile_data,
         data = data,
         proc_macro_deps = proc_macro_deps,
-        rustc_flags = RUSTC_LINTS,
+        rustc_env = rustc_env,
         visibility = visibility,
         deps = deps,
     )
+    rust_library(name = name, **library)
     if shared:
-        rust_shared_library(
-            name = name + ".shared",
-            srcs = srcs,
-            crate_name = crate_name,
-            crate_root = crate_root,
-            compile_data = compile_data,
-            data = data,
-            proc_macro_deps = proc_macro_deps,
-            rustc_flags = RUSTC_LINTS,
-            visibility = visibility,
-            deps = deps,
-        )
+        rust_shared_library(name = name + ".shared", **library)
     rust_test(
         name = name + ".unit_tests",
         size = "small",
         crate = ":" + name,
-        rustc_flags = RUSTC_LINTS,
+        env = test_env,
     )
     tests = []
     for src in component_tests:
@@ -226,23 +247,27 @@ def rust_component(
             crate_name = _crate("%s_component_test_%s" % (crate_name, stem)),
             crate_root = src,
             data = data,
-            rustc_flags = RUSTC_LINTS,
+            env = test_env,
             deps = [":" + name] + test_deps,
         )
         tests.append(":" + test)
-    binary = []
-    if program:
+    binaries, linted, linted_mains = [], [], {}
+    for key, spec in sorted(all_programs.items()):
+        binary = "%s.%s" % (name, key)
+        if spec["main"] not in linted_mains:
+            linted_mains[spec["main"]] = True
+            linted.append(":" + binary)
         rust_binary(
-            name = name + ".program",
-            srcs = [program],
-            crate_root = program,
-            crate_name = crate_name + "_program",
-            data = data,
-            rustc_flags = RUSTC_LINTS,
+            name = binary,
+            srcs = [spec["main"]],
+            crate_root = spec["main"],
+            crate_name = _crate("%s_%s" % (crate_name, key)),
+            data = data + spec.get("data", []),
+            env = spec.get("env", {}),
             visibility = visibility,
             deps = [":" + name],
         )
-        binary = [":" + name + ".program"]
+        binaries.append(":" + binary)
     native.test_suite(
         name = name + ".tests",
         tests = [":" + name + ".unit_tests"] + tests,
@@ -260,7 +285,7 @@ def rust_component(
     _rust_clippy_checks(
         name = name + ".clippy",
         testonly = True,
-        targets = [":" + name, ":" + name + ".unit_tests"] + tests + binary,
+        targets = [":" + name, ":" + name + ".unit_tests"] + tests + linted,
     )
     _code_model(
         name = name + ".code",
@@ -268,8 +293,9 @@ def rust_component(
         crate_name = crate_name,
         crate_root = crate_root,
         design = design,
+        quality = quality,
         srcs = srcs,
-        program = [program] if program else [],
+        program = mains,
         component_test_srcs = component_tests,
         visibility = [Label("//tools/rust:__pkg__")],
     )
@@ -280,12 +306,12 @@ def rust_component(
         code = ":" + name + ".code",
         unit_tests = [":" + name + ".unit_tests"],
         component_tests = tests,
-        program_binary = binary,
+        program_binary = binaries,
         clippy = ":" + name + ".clippy",
         visibility = [Label("//tools/rust:__pkg__")],
     )
 
-def rust_integration_test(name, srcs, deps = [], data = [], size = "medium"):
+def rust_integration_test(name, srcs, deps = [], data = [], env = {}, size = "medium", quality = "quality.toml"):
     """An integration test: several components, or a program, together.
 
     Args:
@@ -293,7 +319,9 @@ def rust_integration_test(name, srcs, deps = [], data = [], size = "medium"):
       srcs: the test files; the first is the crate root.
       deps: the components and crates it uses.
       data: runtime files, e.g. a component's program.
+      env: environment of the test (with $(rootpath ...) of data).
       size: the test size.
+      quality: the quality level file; default quality.toml in the package.
     """
     rust_test(
         name = name,
@@ -302,7 +330,7 @@ def rust_integration_test(name, srcs, deps = [], data = [], size = "medium"):
         crate_name = _crate(name),
         crate_root = srcs[0],
         data = data,
-        rustc_flags = RUSTC_LINTS,
+        env = env,
         visibility = [Label("//tools/rust:__pkg__")],
         deps = deps,
     )
@@ -315,6 +343,7 @@ def rust_integration_test(name, srcs, deps = [], data = [], size = "medium"):
         name = name + ".code",
         kind = "integration_test",
         integration_test_srcs = srcs,
+        quality = quality,
         visibility = [Label("//tools/rust:__pkg__")],
     )
     _code_info(

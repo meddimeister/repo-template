@@ -1,11 +1,11 @@
 """Reads the Rust files of one component into its code model (JSON).
 
 extract.py --out <code.json> --label <label> --crate <name> --design <COMP-ID>
-           --root <crate root file> [--unit <file>]... [--component-test <file>]...
-           [--integration-test <file>]...
+           --quality <quality.toml> --root <crate root file> [--unit <file>]...
+           [--component-test <file>]... [--integration-test <file>]...
 
 The code model is what the checks, the specification and the report know
-about the code: per file its role, its units with their size and complexity,
+about the code: its quality level (quality.toml), per file its role, its units with their size and complexity,
 its functions and its tests with their level and trace links. It is read with tree-sitter's
 Rust grammar, so it sees the code as the compiler does, not as text.
 
@@ -37,6 +37,7 @@ import argparse
 import json
 import re
 import sys
+import tomllib
 from pathlib import PurePosixPath
 
 import tree_sitter_rust
@@ -47,6 +48,7 @@ RUST = Language(tree_sitter_rust.language())
 TAG = re.compile(r"^\s*(Unit|Verifies|Implements|Coverage-exempt):\s*(.*?)\s*$")
 ID = re.compile(r"[A-Z]+(?:-[A-Z0-9]+)+")
 MULTI_UNIT_DIR = "multi_unit_tests"
+QUALITY_LEVELS = ("development", "production")
 
 # Nodes that add a decision (cyclomatic complexity: decisions + 1). The `?`
 # operator is not counted, as in clippy's cognitive complexity.
@@ -329,6 +331,17 @@ def read_file(path, role, root, parser):
     }
 
 
+def quality_level(path):
+    """The level a quality file declares, and a problem if it declares none."""
+    try:
+        level = tomllib.loads(open(path, encoding="utf-8").read()).get("level")
+    except tomllib.TOMLDecodeError as error:
+        return "production", f"{path}: not valid TOML ({error})"
+    if level not in QUALITY_LEVELS:
+        return "production", f"{path}: level = {level!r}, not one of {', '.join(QUALITY_LEVELS)}"
+    return level, None
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", required=True)
@@ -337,6 +350,7 @@ def main():
     parser.add_argument("--crate", default="")
     parser.add_argument("--design", default="")
     parser.add_argument("--root", default="")
+    parser.add_argument("--quality", required=True)
     parser.add_argument("--unit", action="append", default=[])
     parser.add_argument("--program", action="append", default=[])
     parser.add_argument("--component-test", action="append", default=[])
@@ -356,8 +370,11 @@ def main():
                 files.append(read_file(path, "multi_unit_test", args.root, ts))
             else:
                 files.append(read_file(path, role, args.root, ts))
+    level, problem = quality_level(args.quality)
     model = {
         "label": args.label,
+        "level": level,
+        "problems": [problem] if problem else [],
         "kind": args.kind,
         "crate": args.crate,
         "design": args.design,

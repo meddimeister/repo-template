@@ -71,12 +71,14 @@ def _rust_report_impl(ctx):
     args.add("--html", html)
     code = ctx.attr.code[RustFilesInfo].files.to_list()
     coverage = ctx.attr.coverage[RustFilesInfo].files.to_list()
+    clippy = ctx.attr.clippy[RustFilesInfo].files.to_list()
     args.add_all("--code", code)
     args.add_all("--coverage", coverage)
+    args.add_all("--clippy", clippy)
     ctx.actions.run(
         executable = ctx.executable._report,
         arguments = [args],
-        inputs = [ctx.file.needs, ctx.file.config] + code + coverage,
+        inputs = [ctx.file.needs, ctx.file.config] + code + coverage + clippy,
         outputs = [model, html],
         mnemonic = "RustReport",
         progress_message = "Writing the Rust quality report",
@@ -87,6 +89,7 @@ rust_report = rule(
     implementation = _rust_report_impl,
     doc = "The quality report (report.html) and the model it shows (model.json).",
     attrs = {
+        "clippy": attr.label(mandatory = True, providers = [RustFilesInfo]),
         "code": attr.label(mandatory = True, providers = [RustFilesInfo]),
         "config": attr.label(allow_single_file = True, mandatory = True),
         "coverage": attr.label(mandatory = True, providers = [RustFilesInfo]),

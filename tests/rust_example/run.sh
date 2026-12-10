@@ -12,7 +12,9 @@
 #      changes arrive, the project files stay as they were and //:ci passes;
 #   4. break the example once per check (a test without trace tag, an open
 #      failure mode, a missing attack vector category, a function above the
-#      complexity limit, an untested function) and check that each fails.
+#      complexity limit, an untested function, an unwrap) and check that each
+#      fails; then put the component in development and check that the same
+#      faults are reported but do not fail.
 #
 # Usage: tests/rust_example/run.sh <work directory>
 # Runs from the template repository's root, at its committed HEAD. Needs
@@ -126,6 +128,37 @@ pub fn untested(v: u32) -> bool {
 }
 RUST
 expect_failure coverage "a function no unit test calls"
+cat >>demo/src/limit.rs <<'RUST'
+
+/// The first value; panics on none.
+#[must_use]
+pub fn first(values: &[u32]) -> u32 {
+    *values.first().unwrap()
+}
+RUST
+expect_failure clippy "an unwrap in production code"
+
+step "A component in development: measured and reported, not failing"
+sed -i 's|^level = "production"$|level = "development"|' demo/quality.toml
+cat >>demo/src/limit.rs <<'RUST'
+
+/// The first value; panics on none.
+#[must_use]
+pub fn first(values: &[u32]) -> u32 {
+    *values.first().unwrap()
+}
+
+/// Never tested.
+#[must_use]
+pub fn untested(v: u32) -> bool {
+    v > 3
+}
+RUST
+bazel test //tools/rust:quality >/dev/null 2>&1 || fail "//:rust.quality fails on a component in development"
+bazel test //tools/rust:clippy --test_output=all 2>/dev/null | grep -q "^DEV .*unwrap" ||
+  fail "the clippy check does not report the development component's finding"
+echo "ok: a component in development passes and its findings are reported"
+git checkout -q -- .
 
 echo
 echo "The Rust quality process works and its checks reject what they should."

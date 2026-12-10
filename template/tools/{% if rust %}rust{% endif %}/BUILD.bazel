@@ -144,12 +144,15 @@ test_suite(
         ] + ([
             "--coverage-manifest",
             "$(rootpath :coverage_results)",
-        ] if check == "coverage" else []),
+        ] if check == "coverage" else []) + ([
+            "--clippy-manifest",
+            "$(rootpath :clippy)",
+        ] if check == "clippy" else []),
         data = [
             ":code_models",
             "//:project.rust.toml",
             "//spec:needs",
-        ] + ([":coverage_results"] if check == "coverage" else []),
+        ] + ([":coverage_results"] if check == "coverage" else []) + ([":clippy"] if check == "clippy" else []),
         main = "check.py",
     )
     for check in [
@@ -158,20 +161,17 @@ test_suite(
         "safety",
         "security",
         "coverage",
+        "clippy",
     ]
 ]
 
-# clippy with the rule set and the API documentation: building them is the
-# check (a finding fails the build); the test only needs them built.
+# The API documentation: building it is the check (rustdoc fails on a
+# broken link at every quality level); the test only needs it built.
 py_test(
-    name = "clippy_and_docs",
+    name = "docs",
     size = "small",
     srcs = ["built.py"],
-    args = ["$(rootpath :clippy)"],
-    data = [
-        ":clippy",
-        ":doc",
-    ],
+    data = [":doc"],
     main = "built.py",
 )
 
@@ -189,9 +189,10 @@ py_test(
 test_suite(
     name = "quality",
     tests = [
-        ":clippy_and_docs",
+        ":clippy",
         ":complexity",
         ":coverage",
+        ":docs",
         ":macros_only",
         ":safety",
         ":security",
@@ -204,6 +205,7 @@ test_suite(
 rust_report(
     name = "report",
     testonly = True,
+    clippy = ":clippy",
     code = ":code_models",
     config = "//:project.rust.toml",
     coverage = ":coverage_results",
