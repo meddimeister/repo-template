@@ -40,7 +40,7 @@ Ownership
    * - Bazel configuration, ``tools/``, ``third_party/``, ``.devcontainer/``,
        ``.github/``, ``CLAUDE.md``, ``spec/conf.py``, ``spec/_typst/``,
        ``spec/repository/``
-     - ``spec/index.rst``, ``spec/chapters/``, project diagrams in
+     - ``spec/index.rst``, ``spec/ontology.yaml``, ``spec/chapters/``, project diagrams in
        ``spec/diagrams/`` (``*.puml``; the template creates these once and
        never updates them),
        ``README.md`` content, the "Project-specific notes" in ``CLAUDE.md``,

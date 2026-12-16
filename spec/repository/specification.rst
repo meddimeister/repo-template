@@ -21,6 +21,9 @@ content belongs to the project; the structure comes from the template.
    * - Introduction
      - *Motivation*: why the idea exists. *Goal*: what it shall achieve.
        *Current status*: where the project stands, as free text.
+   * - Ontology
+     - The concepts the project is built from, their relations and rules,
+       rendered from ``spec/ontology.yaml`` (see "Ontology").
    * - Use cases
      - *Actors*, an *overview* diagram, then one use case per section: actor,
        goal and a short story.
@@ -37,6 +40,34 @@ content belongs to the project; the structure comes from the template.
      - Terms used in the specification.
    * - Repository
      - This chapter, maintained in the template.
+
+Ontology
+--------
+
+The ontology is the core the project is built around: its concepts, how
+they relate and the rules they follow. Every other term of the
+specification is defined in them, and every conceptual change starts by
+asking where it fits in the ontology. It is written once, in
+``spec/ontology.yaml``, in `LinkML <https://linkml.io>`_, and the chapter
+"Ontology" and its class diagram are rendered from it by
+``bazel run //:ontology``:
+
+* a class is a concept, and each subset a section of concepts; an abstract
+  class lends its slots and rules to others,
+* a slot whose range is a class is a relation, read as a sentence in the
+  style of Object-Role Modeling ("Each requirement satisfies one or more use
+  cases."), its title the verb; any other slot is an attribute,
+* a class's rules (title, description, rank) are the rules, numbered by
+  rank,
+* the annotation ``avoid`` names words not to use for a concept,
+  ``diagram: dashed`` draws a relation dashed and upwards,
+* an enum with a title lists terms built from the concepts, and a
+  ``class_uri`` from another vocabulary is listed under "Mappings".
+
+``bazel test //:ontology.check`` fails when the chapter or the diagram
+differs from what the ontology gives, so neither is edited by hand. The
+template starts the ontology with the specification's own concepts; the
+project replaces them with its own.
 
 Traceability
 ------------

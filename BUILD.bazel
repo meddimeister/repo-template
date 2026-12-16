@@ -30,6 +30,20 @@ public(
     doc = "PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`",
 )
 
+public(
+    name = "ontology",
+    actual = "//tools/ontology:update",
+    command = "run",
+    doc = "Renders the ontology (`spec/ontology.yaml`, LinkML) into the spec's ontology chapter and diagram",
+)
+
+public(
+    name = "ontology.check",
+    actual = "//tools/ontology:check",
+    command = "test",
+    doc = "The spec's ontology chapter and diagram are rendered from the current ontology",
+)
+
 # --- Checks ---------------------------------------------------------------------
 
 public(

@@ -1,0 +1,115 @@
+# The project's ontology: its concepts, how they relate and the rules they
+# follow, in LinkML (https://linkml.io). It is the core the project is built
+# around: start every conceptual change here, then run
+# `bazel run //:ontology`, which renders chapters/ontology.rst and
+# diagrams/ontology.puml from it.
+#
+# This first version describes the specification itself; replace it with
+# the project's own concepts.
+id: urn:project:ontology
+name: project
+title: Ontology
+description: >-
+  The concepts the specification is built from and how they relate. Every
+  other term is defined in them.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  project: "urn:project:"
+default_prefix: project
+default_range: string
+imports:
+  - linkml:types
+
+classes:
+  Need:
+    abstract: true
+    description: Anything the specification traces.
+    slots: [id, title]
+    rules:
+      - title: ids carry meaning
+        rank: 1
+        description: >-
+          An ID says in a few words what the need is about, never a number,
+          and is never reused.
+      - title: links point one way
+        rank: 2
+        description: >-
+          A link is written once, on the need that points; the other
+          direction is shown, never written.
+
+  Actor:
+    title: Actor
+    description: Someone or something that wants a goal reached.
+
+  UseCase:
+    is_a: Need
+    title: Use case
+    description: A goal an actor reaches with the solution, told as a short story.
+    slots: [actor]
+
+  Requirement:
+    is_a: Need
+    title: Requirement
+    description: What the solution shall, should or may do.
+    annotations:
+      avoid: feature, story
+    slots: [satisfies, rationale, verification]
+
+  Decision:
+    is_a: Need
+    title: Decision
+    description: A design choice, with its context, alternatives and consequences.
+    slots: [affects, status]
+
+  Test:
+    is_a: Need
+    title: Test
+    description: A check that the solution does what a requirement says.
+    slots: [verifies]
+    rules:
+      - title: every requirement verified
+        rank: 3
+        description: Every requirement is verified by at least one test, or the trace shows it open.
+
+slots:
+  actor:
+    title: is pursued by
+    range: Actor
+    required: true
+  satisfies:
+    title: satisfies
+    range: UseCase
+    multivalued: true
+    required: true
+  affects:
+    title: affects
+    range: Requirement
+    multivalued: true
+  verifies:
+    title: verifies
+    range: Requirement
+    multivalued: true
+    required: true
+  id:
+    identifier: true
+  title:
+  rationale:
+  verification:
+  status:
+    range: DecisionStatus
+    required: true
+
+enums:
+  DecisionStatus:
+    permissible_values:
+      proposed:
+      accepted:
+      superseded:
+  Term:
+    title: Built from the concepts
+    description: Terms the specification uses; each is defined in the concepts and adds none.
+    permissible_values:
+      Trace:
+        description: The links from tests through requirements to use cases.
+      Open end:
+        description: A requirement no test verifies yet.

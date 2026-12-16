@@ -29,6 +29,21 @@ filegroup(
     ) + PROJECT_SPEC_SRCS,
 )
 
+# The ontology (LinkML) and what is rendered from it, for //tools/ontology.
+exports_files(
+    ["ontology.yaml"],
+    visibility = ["//tools/ontology:__pkg__"],
+)
+
+filegroup(
+    name = "ontology_rendered",
+    srcs = [
+        "chapters/ontology.rst",
+        "diagrams/ontology.puml",
+    ],
+    visibility = ["//tools/ontology:__pkg__"],
+)
+
 # HTML: bazel-bin/spec/spec/index.html, and needs.json (see :needs).
 sphinx_docs(
     name = "spec",

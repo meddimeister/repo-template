@@ -16,6 +16,7 @@ template's) and `project.bzl` (the project's):
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `bazel build //:spec`               | HTML specification: `bazel-bin/spec/spec/index.html`                                                                          |
 | `bazel build //:spec.pdf`           | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`                                                    |
+| `bazel test //:ontology.check`      | The spec's ontology chapter and diagram are rendered from the current ontology                                                |
 {%- if rust %}
 | `bazel build //:rust.doc`           | API documentation of every Rust component: `bazel-bin/<package>/<name>.doc/`                                                  |
 | `bazel build //:rust.report`        | Rust quality report and its queryable model: `bazel-bin/tools/rust/report/report.html`, `model.json`                          |
@@ -39,6 +40,7 @@ template's) and `project.bzl` (the project's):
 {%- endif %}
 | `bazel test //:lint`                | Every lint: each public test `lint.<type>`                                                                                    |
 | `bazel test //:ci`                  | The whole CI, locally and on GitHub: every public target builds, every public test passes                                     |
+| `bazel run //:ontology`             | Renders the ontology (`spec/ontology.yaml`, LinkML) into the spec's ontology chapter and diagram                              |
 | `bazel run //:docs`                 | Renders the public targets into README.md and CLAUDE.md                                                                       |
 | `bazel run //:copier -- update`     | Merges template changes into the repository                                                                                   |
 | `bazel run //:format.starlark`      | Formats every BUILD, .bzl and MODULE file in place and fixes what `lint.starlark` finds where possible                        |

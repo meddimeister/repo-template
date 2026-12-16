@@ -1,0 +1,33 @@
+' Generated from spec/ontology.yaml by `bazel run //:ontology`; do not edit.
+@startuml ontology
+!include style.iuml
+hide empty members
+hide circle
+
+class "Actor" as Actor {
+}
+class "Use case" as UseCase {
+  id
+  title
+}
+class "Requirement" as Requirement {
+  rationale
+  verification
+  id
+  title
+}
+class "Decision" as Decision {
+  status
+  id
+  title
+}
+class "Test" as Test {
+  id
+  title
+}
+
+UseCase --> "1" Actor : is pursued by
+Requirement --> "1..*" UseCase : satisfies
+Decision --> "*" Requirement : affects
+Test --> "1..*" Requirement : verifies
+@enduml

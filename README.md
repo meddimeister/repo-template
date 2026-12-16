@@ -71,6 +71,7 @@ template's) and `project.bzl` (the project's):
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `bazel build //:spec`               | HTML specification: `bazel-bin/spec/spec/index.html`                                                                          |
 | `bazel build //:spec.pdf`           | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`                                                    |
+| `bazel test //:ontology.check`      | The spec's ontology chapter and diagram are rendered from the current ontology                                                |
 | `bazel test //:traceability`        | Checks the trace (fails on gaps) and lists open ends                                                                          |
 | `bazel test //:docs.check`          | README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci` |
 | `bazel test //:hermeticity`         | The build is hermetic: no host tools or environment in actions, no network, pinned downloads, reproducible outputs            |
@@ -85,6 +86,7 @@ template's) and `project.bzl` (the project's):
 | `bazel test //:lint.github_actions` | The GitHub Actions workflows are valid (actionlint)                                                                           |
 | `bazel test //:lint`                | Every lint: each public test `lint.<type>`                                                                                    |
 | `bazel test //:ci`                  | The whole CI, locally and on GitHub: every public target builds, every public test passes                                     |
+| `bazel run //:ontology`             | Renders the ontology (`spec/ontology.yaml`, LinkML) into the spec's ontology chapter and diagram                              |
 | `bazel run //:docs`                 | Renders the public targets into README.md and CLAUDE.md                                                                       |
 | `bazel run //:copier -- update`     | Merges template changes into the repository                                                                                   |
 | `bazel run //:format.starlark`      | Formats every BUILD, .bzl and MODULE file in place and fixes what `lint.starlark` finds where possible                        |

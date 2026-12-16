@@ -9,3 +9,4 @@ pyyaml
 copier
 yamllint
 sphinx-lint
+linkml-runtime

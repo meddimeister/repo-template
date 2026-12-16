@@ -119,6 +119,7 @@ the links and the public targets consistent.
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `bazel build //:spec`               | HTML specification: `bazel-bin/spec/spec/index.html`                                                                          |
 | `bazel build //:spec.pdf`           | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`                                                    |
+| `bazel test //:ontology.check`      | The spec's ontology chapter and diagram are rendered from the current ontology                                                |
 | `bazel test //:traceability`        | Checks the trace (fails on gaps) and lists open ends                                                                          |
 | `bazel test //:docs.check`          | README.md, CLAUDE.md and the spec show the current public targets and call no private target; CI runs only `bazel test //:ci` |
 | `bazel test //:hermeticity`         | The build is hermetic: no host tools or environment in actions, no network, pinned downloads, reproducible outputs            |
@@ -133,6 +134,7 @@ the links and the public targets consistent.
 | `bazel test //:lint.github_actions` | The GitHub Actions workflows are valid (actionlint)                                                                           |
 | `bazel test //:lint`                | Every lint: each public test `lint.<type>`                                                                                    |
 | `bazel test //:ci`                  | The whole CI, locally and on GitHub: every public target builds, every public test passes                                     |
+| `bazel run //:ontology`             | Renders the ontology (`spec/ontology.yaml`, LinkML) into the spec's ontology chapter and diagram                              |
 | `bazel run //:docs`                 | Renders the public targets into README.md and CLAUDE.md                                                                       |
 | `bazel run //:copier -- update`     | Merges template changes into the repository                                                                                   |
 | `bazel run //:format.starlark`      | Formats every BUILD, .bzl and MODULE file in place and fixes what `lint.starlark` finds where possible                        |
@@ -181,6 +183,14 @@ draw diagrams from the text and keep IDs, links and references consistent,
 but do not change its meaning on their own. Propose content changes instead
 of making them.
 
+- **Ontology first.** `spec/ontology.yaml` (LinkML) defines the project's
+  concepts, their relations and rules; it is the core everything else is
+  built around. Every conceptual change starts there: show the owner the
+  whole ontology with the change in place, keep it small and free of
+  special cases, and define new terms in its concepts rather than beside
+  them. `bazel run //:ontology` renders the ontology chapter and diagram
+  (relations and rules as plain sentences); `bazel test //:ontology.check`
+  fails when they are stale.
 - **Traceability** with sphinx-needs; links go one way, the reverse is shown
   automatically:
 

@@ -20,6 +20,7 @@ _skip_if_exists:
   - third_party/rust_project/Cargo.lock
   # The project's concept: written once, then the project's own text.
   - spec/index.rst
+  - spec/ontology.yaml
   - spec/chapters/**
   - spec/diagrams/*.puml
 
