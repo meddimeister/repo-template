@@ -232,8 +232,8 @@ never the `fnox` command or the key. Secrets never reach Bazel actions;
 `.claude/skills/` holds skills adapted from Matt Pocock's set (see its
 `README.md`). Typed by the owner: `/grill-me`, `/grill-with-docs`,
 `/to-tickets`, `/implement`, `/handoff`, `/retro`. Picked up by the agent
-when they fit: `tdd`, `diagnosing-bugs`, `review`, `prototype`, `research`,
-`codebase-design`, `domain-modeling`, `pr`, `writing-for-agents`.
+when they fit: `tdd`, `diagnosing-bugs`, `review`, `prototype`, `ui-work`,
+`research`, `codebase-design`, `domain-modeling`, `pr`, `writing-for-agents`.
 `.claude/skills/CONVENTIONS.md` maps them onto this repository.
 
 # Project-specific notes

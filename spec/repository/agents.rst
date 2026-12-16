@@ -84,6 +84,10 @@ targets traced to requirements, and GitHub is the issue tracker.
    * - ``prototype``, ``research``
      - agent
      - Throwaway code for one design question; cited research notes
+   * - ``ui-work``
+     - agent
+     - UI changes shown as screenshots: before, proposals from the real
+       code, after
    * - ``codebase-design``, ``pr``, ``writing-for-agents``
      - agent
      - Deep-module vocabulary; pull request bodies; writing for agents
