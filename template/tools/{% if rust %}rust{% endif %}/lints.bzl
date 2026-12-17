@@ -42,11 +42,18 @@ CLIPPY_LINTS = [
     # Lint attributes: expect with a reason only (the reason is traced).
     "-Dclippy::allow_attributes",
     "-Dclippy::allow_attributes_without_reason",
-    # Documentation of every item, and of every unsafe block.
+    # Documentation of every item, and of every unsafe block; the rustdoc
+    # sections Errors, Panics and Safety where a function can fail, panic
+    # or is unsafe (private ones too: clippy.toml), as the Rust API
+    # guidelines and the Linux kernel's Rust guidelines ask.
     "-Dclippy::missing_docs_in_private_items",
     "-Dclippy::undocumented_unsafe_blocks",
     "-Dclippy::multiple_unsafe_ops_per_block",
     "-Dclippy::missing_safety_doc",
+    "-Dclippy::missing_errors_doc",
+    "-Dclippy::missing_panics_doc",
+    # The first paragraph is one short summary sentence.
+    "-Dclippy::too_long_first_doc_paragraph",
     # No panics outside tests: errors are values (MISRA: no abnormal termination).
     "-Dclippy::unwrap_used",
     "-Dclippy::expect_used",

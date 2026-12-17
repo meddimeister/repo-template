@@ -290,6 +290,10 @@ Before writing Rust code:
   (`level = "development"` or `"production"`); in development the checks
   only report. New code aims at production; never move a component back to
   development without the owner's decision.
+- **Document like the Rust standard:** every function, private ones too,
+  starts with a one-sentence summary, then prose naming its inputs and
+  result, and `# Errors`, `# Panics`, `# Safety` where it can fail, panic
+  or is unsafe (clippy checks them).
 - **Stay simple:** cyclomatic complexity at most 10 per function, 50 and 400
   lines per unit; split a unit before it grows past that.
 - **Analyze:** every component and unit gets failure modes (`.. fm::`),

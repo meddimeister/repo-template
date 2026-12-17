@@ -442,12 +442,42 @@ def clippy_owner(ctx, path):
     return owner
 
 
+# Findings of the documentation sections a test needs not have: a test fails
+# by panicking, and nobody calls it.
+TEST_EXEMPT = re.compile(r"missing `# (Panics|Errors)` section")
+
+
+def test_lines(ctx):
+    """{path: test line ranges, or None for a whole test file} over all code models."""
+    tests = {}
+    for model in ctx.models:
+        for code_file in model["files"]:
+            whole = code_file["role"] not in ("unit", "program", "structural")
+            tests[GENERATED.sub("", code_file["path"])] = None if whole else code_file.get("test_ranges", [])
+    return tests
+
+
+GENERATED = re.compile(r"^bazel-out/[^/]+/bin/")
+
+
+def in_test(tests, path, line):
+    """Whether a line of a file is test code; a generated file counts as its source."""
+    path = GENERATED.sub("", path)
+    if path not in tests:
+        return False
+    ranges = tests[path]
+    return ranges is None or any(start <= line <= end for start, end in ranges)
+
+
 def check_clippy(ctx, findings):
     found = {}  # the library and its tests lint the same files: each finding once
+    tests = test_lines(ctx)
     for path in ctx.clippy:
         owner = clippy_owner(ctx, path)
         for line in Path(path).read_text(encoding="utf-8").splitlines():
             match = CLIPPY_LINE.match(ANSI_COLOR.sub("", line))
+            if match and TEST_EXEMPT.search(match.group(4)) and in_test(tests, match.group(1), int(match.group(2))):
+                continue
             if match:
                 found.setdefault(f"{match.group(1)}:{match.group(2)}: {match.group(4)}", owner)
     for message, owner in sorted(found.items()):

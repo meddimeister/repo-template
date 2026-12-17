@@ -8,6 +8,10 @@ allow-indexing-slicing-in-tests = true
 allow-print-in-tests = true
 allow-dbg-in-tests = true
 
+# The documentation sections (missing_errors_doc, missing_panics_doc,
+# missing_safety_doc) on every function, private ones too.
+check-private-items = true
+
 # Complexity: clippy's own measures, next to the template's (project.rust.toml).
 cognitive-complexity-threshold = 15
 too-many-lines-threshold = 60
