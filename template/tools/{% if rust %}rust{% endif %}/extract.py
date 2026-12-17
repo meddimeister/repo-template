@@ -121,7 +121,9 @@ def tags(lines):
 
 
 def is_test(attrs):
-    return any(re.fullmatch(r"#\[\s*(\w+::)*test\s*\]", a.replace(" ", "")) for a in attrs)
+    """Whether the attributes mark a test: `#[test]`, `#[tokio::test]` and the
+    like, with or without arguments such as `(flavor = "multi_thread")`."""
+    return any(re.fullmatch(r"#\[(\w+::)*test(\(.*\))?\]", a.replace(" ", "")) for a in attrs)
 
 
 def is_cfg_test(attrs):

@@ -3,7 +3,10 @@
   "permissions": {
     "allow": [
       "Bash(bazel build:*)",
-      "Bash(bazel test:*)"
+      "Bash(bazel test:*)",
+      "Bash(cd:*)",
+      "Bash(grep:*)",
+      "Bash(python3:*)"
     ],
     "deny": [
       "Bash(fnox:*)",

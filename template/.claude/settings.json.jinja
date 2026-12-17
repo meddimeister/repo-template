@@ -3,8 +3,11 @@
   "permissions": {
     "allow": [
       "Bash(bazel build:*)",
-      "Bash(bazel test:*)"{% if rust %},
-      "Bash(bazel run //:format.rust)"{% endif %}
+      "Bash(bazel test:*)",{% if rust %}
+      "Bash(bazel run //:format.rust)",{% endif %}
+      "Bash(cd:*)",
+      "Bash(grep:*)",
+      "Bash(python3:*)"
     ],
     "deny": [
       "Bash(fnox:*)",

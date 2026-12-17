@@ -15,8 +15,10 @@ Working with the owner
   (``.claude/output-styles/owner.md``, set in ``.claude/settings.json``)
   applies this to every reply, more firmly than ``CLAUDE.md`` can.
 * **Checks without asking.** ``.claude/settings.json`` lets agents run
-  ``bazel build`` and ``bazel test`` (and the Rust formatter, with Rust)
-  without a permission prompt: they only build and check, hermetically.
+  ``bazel build`` and ``bazel test`` (and the Rust formatter, with Rust),
+  ``cd``, ``grep`` and ``python3`` without a permission prompt: inside the
+  dev container they build, check, search and script. ``sed`` still asks,
+  since it edits files in place.
 * **Decisions, not facts.** Agents ask the owner only for decisions, each as
   a short question with a recommendation; facts they look up themselves.
 * **Token economy.** ``CLAUDE.md`` is loaded into every conversation, so it
