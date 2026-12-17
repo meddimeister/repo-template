@@ -14,6 +14,9 @@ Working with the owner
   when the owner asks. A Claude Code output style
   (``.claude/output-styles/owner.md``, set in ``.claude/settings.json``)
   applies this to every reply, more firmly than ``CLAUDE.md`` can.
+* **Checks without asking.** ``.claude/settings.json`` lets agents run
+  ``bazel build`` and ``bazel test`` (and the Rust formatter, with Rust)
+  without a permission prompt: they only build and check, hermetically.
 * **Decisions, not facts.** Agents ask the owner only for decisions, each as
   a short question with a recommendation; facts they look up themselves.
 * **Token economy.** ``CLAUDE.md`` is loaded into every conversation, so it

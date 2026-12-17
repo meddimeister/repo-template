@@ -1,6 +1,10 @@
 {
   "outputStyle": "Owner report",
   "permissions": {
+    "allow": [
+      "Bash(bazel build:*)",
+      "Bash(bazel test:*)"
+    ],
     "deny": [
       "Bash(fnox:*)",
       "Read(~/.config/fnox/**)"

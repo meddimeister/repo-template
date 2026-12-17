@@ -1,6 +1,11 @@
 {
   "outputStyle": "Owner report",
   "permissions": {
+    "allow": [
+      "Bash(bazel build:*)",
+      "Bash(bazel test:*)"{% if rust %},
+      "Bash(bazel run //:format.rust)"{% endif %}
+    ],
     "deny": [
       "Bash(fnox:*)",
       "Read(~/.config/fnox/**)"
