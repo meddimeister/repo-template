@@ -287,8 +287,8 @@ Before writing Rust code:
   coverage from its own unit tests; every function a component offers other
   crates is called by its component tests or the integration tests.
 - **Quality level:** each component's package has `quality.toml`
-  (`level = "development"` or `"production"`); in development the checks
-  only report. New code aims at production; never move a component back to
+  (`level = "development"` or `"production"`; `"test-support"` for a crate
+  only tests use); in development the checks only report. New code aims at production; never move a component back to
   development without the owner's decision.
 - **Document like the Rust standard:** every function, private ones too,
   starts with a one-sentence summary, then prose naming its inputs and

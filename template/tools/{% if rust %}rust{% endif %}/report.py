@@ -47,9 +47,10 @@ def run_checks(args):
         ctx = check.Context(args, findings)
         with contextlib.redirect_stdout(io.StringIO()):  # the checks' summaries
             function(ctx, findings)
+        kept = ctx.kept(name, findings)
         results[name] = {
-            "failing": [m for owner, m in findings.items if ctx.enforced(owner)],
-            "development": [f"{m} ({owner})" for owner, m in findings.items if not ctx.enforced(owner)],
+            "failing": [m for owner, m in kept if ctx.enforced(owner)],
+            "development": [f"{m} ({owner})" for owner, m in kept if not ctx.enforced(owner)],
         }
     return results
 

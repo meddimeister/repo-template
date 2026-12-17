@@ -141,7 +141,7 @@ says how strictly the process applies to it:
 
 .. code-block:: toml
 
-   # Quality level of the Rust code in this package: development or production.
+   # Quality level of the Rust code in this package: development, production or test-support.
    level = "production"
 
 ``development``
@@ -151,6 +151,13 @@ says how strictly the process applies to it:
    into the process.
 ``production``
    Every check fails on a finding.
+``test-support``
+   For a crate only tests use, such as fakes and fixtures shared by the
+   tests of several components: it is test code. Its findings fail, but it
+   needs no units, tests, coverage or failure and threat analysis, and it
+   may do what clippy allows in tests: panic (``unwrap``, ``expect``,
+   indexing) and print, without a ``# Panics`` section. Documentation,
+   complexity and every other lint apply.
 
 A component is taken to production by changing the line, once its checks
 pass; going back is a visible change in review. Integration tests read the
@@ -182,7 +189,8 @@ production:
   a threat neither controlled (implemented, tested) nor not applicable.
 * **coverage**: branch or function coverage of a level below its threshold:
   by default 100 % for each unit by its own unit tests; the other levels are
-  measured and reported. Above the unit level, tests show that the units work
+  measured and reported. A finding names each branch not taken both ways
+  and each function no test runs. Above the unit level, tests show that the units work
   together, as ISO 26262-6 asks of integration tests with function and call
   coverage: every function a component offers other crates (``pub``) is
   called by its component tests or the integration tests (``interface``,

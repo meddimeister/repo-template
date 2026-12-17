@@ -83,6 +83,7 @@ def innermost(functions, line):
 def measure_part(exported, path, functions, counted):
     """Branches and hit functions of one file, for the functions in counted."""
     branches = covered = 0
+    uncovered = []  # path:line of each branch not taken both ways
     names = {f["name"] for f in counted}
     for entry in exported["files"]:
         if not entry["filename"].endswith(path):
@@ -93,6 +94,8 @@ def measure_part(exported, path, functions, counted):
                 continue
             branches += 2
             covered += (branch[4] > 0) + (branch[5] > 0)
+            if not (branch[4] > 0 and branch[5] > 0):
+                uncovered.append(f"{path}:{branch[0]}")
     hit = set()  # names of the counted functions that ran
     for function in exported["functions"]:
         files = function.get("filenames", [])
@@ -103,7 +106,8 @@ def measure_part(exported, path, functions, counted):
             hit.add(owner["name"])
     missed = sorted(f["name"] for f in counted if f.get("public") and f["name"] not in hit)
     offered = sum(1 for f in counted if f.get("public"))
-    return branches, covered, len(names), len(hit), offered, missed
+    uncovered += [f"{path}:{name} (not run)" for name in sorted(names - hit)]
+    return branches, covered, len(names), len(hit), offered, missed, uncovered
 
 
 def measure(exported, targets):
@@ -111,13 +115,14 @@ def measure(exported, targets):
     the functions offered outside the crate, and those not called."""
     result = {}
     for key, parts in targets.items():
-        totals, missed = [0, 0, 0, 0, 0], []
+        totals, missed, uncovered = [0, 0, 0, 0, 0], [], []
         for path, functions, counted in parts:
-            *numbers, part_missed = measure_part(exported, path, functions, counted)
+            *numbers, part_missed, part_uncovered = measure_part(exported, path, functions, counted)
             totals = [a + b for a, b in zip(totals, numbers, strict=True)]
             missed += [f"{path}:{name}" for name in part_missed]
+            uncovered += part_uncovered
         result[key] = {
-            "branches": {"count": totals[0], "covered": totals[1]},
+            "branches": {"count": totals[0], "covered": totals[1], "uncovered": sorted(set(uncovered))},
             "functions": {"count": totals[2], "covered": totals[3]},
             "interface": {"count": totals[4], "covered": totals[4] - len(missed), "missed": missed},
         }

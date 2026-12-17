@@ -16,8 +16,10 @@ The project declares its Rust code only with these macros (loaded from
       An integration test over several components or a program.
 
 The quality level of a component or integration test is in the file
-quality.toml of its package (level = "development" or "production"): in
-development the checks measure and report, in production they also fail.
+quality.toml of its package (level = "development", "production" or
+"test-support"): in development the checks measure and report, in production
+they also fail; a crate only tests use (test-support) is held to what test
+code is.
 Building, the tests, the API documentation and formatting fail at every level.
 
 clippy runs with the rule set (lints.bzl) at every level; its findings go to

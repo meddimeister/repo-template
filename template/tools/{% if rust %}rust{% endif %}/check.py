@@ -117,8 +117,19 @@ class Context:
         self.levels = {owner_key(m): m["level"] for m in self.models}
 
     def enforced(self, owner):
-        """Whether findings of owner fail: production, or no component."""
-        return owner is None or self.levels.get(owner, "production") == "production"
+        """Whether findings of owner fail: production, test support, or no component."""
+        return owner is None or self.levels.get(owner, "production") in ("production", TEST_SUPPORT)
+
+    def kept(self, check, findings):
+        """The findings of check that apply: a crate only tests use (test
+        support) is test code, which needs no units, tests, coverage or
+        analysis, and may do what tests may."""
+        return [
+            (owner, message)
+            for owner, message in findings.items
+            if self.levels.get(owner) != TEST_SUPPORT
+            or (check not in TEST_SUPPORT_SKIPS and not (check == "clippy" and TEST_CODE.search(message)))
+        ]
 
     def owner_of(self, nid, seen=()):
         """The component a need belongs to (design ID), or None."""
@@ -391,7 +402,8 @@ def check_coverage(ctx, findings):
                         findings.add(
                             ctx.owner_of_target(target),
                             f"{target}: {level} {kind} coverage {value:.1f} % < {thresholds[level]} % "
-                            f"({measures[kind]['covered']}/{measures[kind]['count']})",
+                            f"({measures[kind]['covered']}/{measures[kind]['count']})"
+                            + "".join(f"; not covered: {u}" for u in measures["branches"].get("uncovered", [])),
                         )
     check_interface(ctx, findings, thresholds["interface"])
     print(
@@ -445,6 +457,18 @@ def clippy_owner(ctx, path):
 # Findings of the documentation sections a test needs not have: a test fails
 # by panicking, and nobody calls it.
 TEST_EXEMPT = re.compile(r"missing `# (Panics|Errors)` section")
+
+# The level of a crate only tests use: its findings fail, but it is test code.
+TEST_SUPPORT = "test-support"
+# The checks that do not apply to test code.
+TEST_SUPPORT_SKIPS = ("trace", "coverage", "safety", "security")
+# What clippy.toml allows in tests: panicking (unwrap, expect, panic,
+# indexing) and printing, and so no `# Panics` section.
+TEST_CODE = re.compile(
+    r"used `(unwrap|expect)\(\)`|`panic` should not be present|(indexing|slicing) may panic"
+    r"|use of `e?print(ln)?!`|`dbg!` macro|missing `# Panics` section"
+    r"|used unwrap or expect in a function|`panic!\(\)` or assertion in a function"
+)
 
 
 def test_lines(ctx):
@@ -510,8 +534,9 @@ def main(argv):
     findings = Findings()
     ctx = Context(args, findings)
     CHECKS[args.check](ctx, findings)
-    failing = [m for owner, m in findings.items if ctx.enforced(owner)]
-    reported = [(owner, m) for owner, m in findings.items if not ctx.enforced(owner)]
+    kept = ctx.kept(args.check, findings)
+    failing = [m for owner, m in kept if ctx.enforced(owner)]
+    reported = [(owner, m) for owner, m in kept if not ctx.enforced(owner)]
     for message in failing:
         print("FAIL  " + message)
     for owner, message in reported:

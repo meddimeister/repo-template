@@ -48,7 +48,7 @@ RUST = Language(tree_sitter_rust.language())
 TAG = re.compile(r"^\s*(Unit|Verifies|Implements|Coverage-exempt):\s*(.*?)\s*$")
 ID = re.compile(r"[A-Z]+(?:-[A-Z0-9]+)+")
 MULTI_UNIT_DIR = "multi_unit_tests"
-QUALITY_LEVELS = ("development", "production")
+QUALITY_LEVELS = ("development", "production", "test-support")
 
 # Nodes that add a decision (cyclomatic complexity: decisions + 1). The `?`
 # operator is not counted, as in clippy's cognitive complexity.
