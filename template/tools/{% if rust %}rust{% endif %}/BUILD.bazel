@@ -4,9 +4,9 @@ load("@rules_python//python:py_library.bzl", "py_library")
 load("@rules_python//python:py_test.bzl", "py_test")
 load("@rust_workspace//:defs.bzl", "COMPONENTS", "INTEGRATION_TESTS")
 load("//tools/lint:defs.bzl", "linter")
-load("//tools/public:defs.bzl", "target_set")
 load(":coverage.bzl", "rust_coverage")
 load(":quality.bzl", "rust_code_needs", "rust_quality_files", "rust_report")
+load(":reference.bzl", "rust_reference")
 
 # The Rust quality process (copier answer rust): the checks over all Rust
 # components and integration tests of the workspace, which @rust_workspace
@@ -48,6 +48,12 @@ py_binary(
     name = "coverage_runner",
     srcs = ["coverage.py"],
     main = "coverage.py",
+)
+
+py_binary(
+    name = "reference_bin",
+    srcs = ["reference.py"],
+    main = "reference.py",
 )
 
 py_library(
@@ -114,10 +120,10 @@ rust_quality_files(
     targets = _ALL,
 )
 
-# The API documentation (//:rust.doc): built without the tests.
-target_set(
+# The API reference over all components (//:rust.doc): built without the tests.
+rust_reference(
     name = "doc",
-    targets = [label.removesuffix(".info") + ".doc" for label in COMPONENTS],
+    docs = [label.removesuffix(".info") + ".doc" for label in COMPONENTS],
 )
 
 # Every Rust test, of every level.

@@ -201,11 +201,16 @@ production:
   private ones too, starts with a one-sentence summary and has the
   sections ``# Errors``, ``# Panics`` and ``# Safety`` where it can fail,
   panic or is unsafe, as the Rust API guidelines and the Linux kernel's
-  Rust guidelines ask; tests are exempt from ``# Errors`` and ``# Panics``; derived from the MISRA guidance for
-  Rust and the Safety-Critical Rust Coding Guidelines). clippy runs on every
+  Rust guidelines ask; tests are exempt from ``# Errors`` and
+  ``# Panics``; shared handles are cloned visibly, and nothing is copied or
+  computed for nothing; derived from the MISRA guidance for Rust and the
+  Safety-Critical Rust Coding Guidelines). clippy runs on every
   component; its findings are collected, not fatal to the build, so the
   level can apply.
 * **docs**: a broken documentation link, at every level.
+  ``bazel build //:rust.doc`` builds the API reference: every component in
+  one site (``bazel-bin/tools/rust/doc/index.html``), with links between the
+  components and one search over all of them.
 * **macros only**: a project package that builds Rust with rules_rust
   directly, which the checks would not see.
 

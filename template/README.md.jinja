@@ -17,7 +17,7 @@ template's) and `project.bzl` (the project's):
 | `bazel build //:spec`               | HTML specification: `bazel-bin/spec/spec/index.html`                                                                          |
 | `bazel build //:spec.pdf`           | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`                                                    |
 {%- if rust %}
-| `bazel build //:rust.doc`           | API documentation of every Rust component: `bazel-bin/<package>/<name>.doc/`                                                  |
+| `bazel build //:rust.doc`           | API reference of every Rust component, linked and searched as one: `bazel-bin/tools/rust/doc/index.html`                      |
 | `bazel build //:rust.report`        | Rust quality report and its queryable model: `bazel-bin/tools/rust/report/report.html`, `model.json`                          |
 {%- endif %}
 | `bazel test //:ontology.check`      | The spec's ontology chapter and diagram are rendered from the current ontology                                                |
