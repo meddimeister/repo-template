@@ -13,6 +13,8 @@ allow-dbg-in-tests = true
 check-private-items = true
 
 # Complexity: clippy's own measures, next to the template's (project.rust.toml).
-cognitive-complexity-threshold = 15
-too-many-lines-threshold = 60
-too-many-arguments-threshold = 6
+# These are the limits of product code; check.py lets tests go further
+# (TEST_LIMITS).
+cognitive-complexity-threshold = 10
+too-many-lines-threshold = 40
+too-many-arguments-threshold = 4

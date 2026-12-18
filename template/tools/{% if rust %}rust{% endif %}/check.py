@@ -471,6 +471,22 @@ TEST_CODE = re.compile(
 )
 
 
+# The size of a function as clippy measures it, and how far a test may go:
+# clippy.toml holds the limits of product code; a test tells its story in one
+# function and its assertions count as branches, so it gets more room.
+SIZE = re.compile(r"too many (lines|arguments) \((\d+)/|(cognitive complexity) of \((\d+)/")
+TEST_LIMITS = {"lines": 60, "arguments": 6, "cognitive complexity": 15}
+
+
+def small_enough_for_test(message):
+    """Whether a finding is about a function's size, within the limits of a test."""
+    match = SIZE.search(message)
+    if not match:
+        return False
+    kind, size = match.group(1) or match.group(3), match.group(2) or match.group(4)
+    return int(size) <= TEST_LIMITS[kind]
+
+
 def test_lines(ctx):
     """{path: test line ranges, or None for a whole test file} over all code models."""
     tests = {}
@@ -500,10 +516,15 @@ def check_clippy(ctx, findings):
         owner = clippy_owner(ctx, path)
         for line in Path(path).read_text(encoding="utf-8").splitlines():
             match = CLIPPY_LINE.match(ANSI_COLOR.sub("", line))
-            if match and TEST_EXEMPT.search(match.group(4)) and in_test(tests, match.group(1), int(match.group(2))):
+            if not match:
                 continue
-            if match:
-                found.setdefault(f"{match.group(1)}:{match.group(2)}: {match.group(4)}", owner)
+            source, number, message = match.group(1), int(match.group(2)), match.group(4)
+            if TEST_EXEMPT.search(message) and in_test(tests, source, number):
+                continue
+            test_code = ctx.levels.get(owner) == TEST_SUPPORT or in_test(tests, source, number)
+            if test_code and small_enough_for_test(message):
+                continue
+            found.setdefault(f"{source}:{number}: {message}", owner)
     for message, owner in sorted(found.items()):
         findings.add(owner, message)
     print(f"Rust static analysis: {len(ctx.clippy)} clippy runs, {len(found)} findings")

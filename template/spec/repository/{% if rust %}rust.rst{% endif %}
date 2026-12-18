@@ -203,9 +203,10 @@ production:
   panic or is unsafe, as the Rust API guidelines and the Linux kernel's
   Rust guidelines ask; tests are exempt from ``# Errors`` and
   ``# Panics``; shared handles are cloned visibly, and nothing is copied or
-  computed for nothing; derived from the MISRA guidance for Rust and the
-  Safety-Critical Rust Coding Guidelines). clippy runs on every
-  component; its findings are collected, not fatal to the build, so the
+  computed for nothing; a function has at most 40 lines, 4 parameters and a
+  cognitive complexity of 10, a test 60, 6 and 15; derived from the MISRA
+  guidance for Rust and the Safety-Critical Rust Coding Guidelines). clippy
+  runs on every component; its findings are collected, not fatal to the build, so the
   level can apply.
 * **docs**: a broken documentation link, at every level.
   ``bazel build //:rust.doc`` builds the API reference: every component in
