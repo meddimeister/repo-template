@@ -226,30 +226,34 @@ _DPRINT_VERSION = "0.66.2"
 bazel_dep(name = "rules_cc", version = "0.2.29")
 bazel_dep(name = "toolchains_llvm", version = "1.13.0")
 
-_SYSROOT_BUILD = """
-filegroup(
-    name = "sysroot",
-    srcs = glob(
-        ["lib/**", "usr/include/**", "usr/lib/**"],
-        exclude = ["lib/systemd/**", "usr/lib/systemd/**"],
-    ),
-    visibility = ["//visibility:public"],
-)
-"""
+# One directory per system root, not thousands of files: Bazel links and
+# hashes it as one input.
+sysroot = use_repo_rule("@toolchains_llvm//toolchain:sysroot.bzl", "sysroot")
 
-http_archive(
+_SYSROOT_INCLUDE = [
+    "./lib/*",
+    "./usr/include/*",
+    "./usr/lib/*",
+]
+
+_SYSROOT_EXCLUDE = [
+    "./lib/systemd/*",
+    "./usr/lib/systemd/*",
+]
+
+sysroot(
     name = "sysroot_linux_arm64",
-    build_file_content = _SYSROOT_BUILD,
+    exclude_patterns = _SYSROOT_EXCLUDE,
+    include_patterns = _SYSROOT_INCLUDE,
     sha256 = "278c36fe3a785d7f89fbe3f46956899a3bd49fe665f68dc667d6f626a951fcd6",
-    type = "tar.xz",
     urls = ["https://commondatastorage.googleapis.com/chrome-linux-sysroot/278c36fe3a785d7f89fbe3f46956899a3bd49fe665f68dc667d6f626a951fcd6"],
 )
 
-http_archive(
+sysroot(
     name = "sysroot_linux_amd64",
-    build_file_content = _SYSROOT_BUILD,
+    exclude_patterns = _SYSROOT_EXCLUDE,
+    include_patterns = _SYSROOT_INCLUDE,
     sha256 = "f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e",
-    type = "tar.xz",
     urls = ["https://commondatastorage.googleapis.com/chrome-linux-sysroot/f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e"],
 )
 
@@ -257,12 +261,12 @@ llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
 llvm.toolchain(llvm_version = "19.1.7")
 llvm.sysroot(
     name = "llvm_toolchain",
-    label = "@sysroot_linux_arm64//:sysroot",
+    label = "@sysroot_linux_arm64//sysroot",
     targets = ["linux-aarch64"],
 )
 llvm.sysroot(
     name = "llvm_toolchain",
-    label = "@sysroot_linux_amd64//:sysroot",
+    label = "@sysroot_linux_amd64//sysroot",
     targets = ["linux-x86_64"],
 )
 use_repo(llvm, "llvm_toolchain")
