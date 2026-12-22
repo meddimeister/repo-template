@@ -258,7 +258,8 @@ How it is built
 * **Components:** ``@rust_workspace`` reads every BUILD file and finds the
   calls of the macros, so no component escapes the checks.
 * **Coverage:** the instrumented tests run in build actions, one unit at a
-  time for the unit level, without network, like any test.
+  time for the unit level, without network and with a temporary directory
+  of their own (``TEST_TMPDIR``, ``TMPDIR``), like any test.
 * **Report:** ``bazel build //:rust.report`` writes ``report.html`` and
   ``model.json``: the specification's needs with the code's, enriched with
   coverage per level and test outcomes, in sphinx-needs' JSON format.

@@ -41,15 +41,21 @@ ENVIRONMENTS = {}  # binary -> the environment its test runs with
 
 
 def run_tests(binary, filters, profile_dir, outcomes):
-    """Runs a test binary in its runfiles tree, in its test's environment;
-    returns its profile files."""
+    """Runs a test binary in its runfiles tree, in its test's environment and
+    with a temporary directory of its own; returns its profile files."""
     runfiles = Path(binary + ".runfiles")
     cwd = runfiles / "_main" if (runfiles / "_main").is_dir() else Path.cwd()
     profile_dir.mkdir(parents=True, exist_ok=True)
+    # As under `bazel test`: without it, coverage actions that run at the same
+    # time share the user's temporary directory and see each other's files.
+    scratch = profile_dir.resolve() / "tmp"
+    scratch.mkdir(exist_ok=True)
     env = {
         **ENVIRONMENTS.get(binary, {}),
         "LLVM_PROFILE_FILE": str(profile_dir.resolve() / "%p-%m.profraw"),
         "RUST_TEST_THREADS": "1",
+        "TEST_TMPDIR": str(scratch),
+        "TMPDIR": str(scratch),
     }
     if runfiles.is_dir():
         env["RUNFILES_DIR"] = str(runfiles.resolve())
