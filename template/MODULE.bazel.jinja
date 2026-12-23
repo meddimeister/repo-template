@@ -227,13 +227,11 @@ bazel_dep(name = "rules_cc", version = "0.2.29")
 bazel_dep(name = "toolchains_llvm", version = "1.13.0")
 
 # One directory per system root, not thousands of files: Bazel links and
-# hashes it as one input. lib64 holds the dynamic loader on x86-64, which
-# libc.so names; without it nothing links there.
+# hashes it as one input.
 sysroot = use_repo_rule("@toolchains_llvm//toolchain:sysroot.bzl", "sysroot")
 
 _SYSROOT_INCLUDE = [
     "./lib/*",
-    "./lib64/*",
     "./usr/include/*",
     "./usr/lib/*",
 ]
@@ -254,7 +252,9 @@ sysroot(
 sysroot(
     name = "sysroot_linux_amd64",
     exclude_patterns = _SYSROOT_EXCLUDE,
-    include_patterns = _SYSROOT_INCLUDE,
+    # lib64 holds the dynamic loader on x86-64, which libc.so names; without
+    # it nothing links there. The arm64 system root has no lib64.
+    include_patterns = _SYSROOT_INCLUDE + ["./lib64/*"],
     sha256 = "f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e",
     urls = ["https://commondatastorage.googleapis.com/chrome-linux-sysroot/f851add76bdae472fb6c94b4f920bc4a132d85ac607951391297f636af7e934e"],
 )
