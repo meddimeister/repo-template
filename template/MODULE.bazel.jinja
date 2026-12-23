@@ -227,11 +227,13 @@ bazel_dep(name = "rules_cc", version = "0.2.29")
 bazel_dep(name = "toolchains_llvm", version = "1.13.0")
 
 # One directory per system root, not thousands of files: Bazel links and
-# hashes it as one input.
+# hashes it as one input. lib64 holds the dynamic loader on x86-64, which
+# libc.so names; without it nothing links there.
 sysroot = use_repo_rule("@toolchains_llvm//toolchain:sysroot.bzl", "sysroot")
 
 _SYSROOT_INCLUDE = [
     "./lib/*",
+    "./lib64/*",
     "./usr/include/*",
     "./usr/lib/*",
 ]
