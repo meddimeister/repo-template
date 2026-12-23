@@ -254,7 +254,8 @@ How it is built
   pinned nightly toolchain builds the tests once more with branch coverage
   instrumentation, which stable rustc cannot do yet. A pinned LLVM C
   toolchain with pinned Debian system roots links, in place of the host's
-  compiler.
+  compiler, for both Linux architectures: an x86-64 machine builds for
+  arm64 and the other way round (C++ links the system root's libstdc++).
 * **Components:** ``@rust_workspace`` reads every BUILD file and finds the
   calls of the macros, so no component escapes the checks.
 * **Coverage:** the instrumented tests run in build actions, one unit at a
@@ -299,8 +300,9 @@ Other platforms
 
 Rust code built for another platform, such as a WebAssembly module loaded at
 runtime, is an ordinary component: the same units, tests, analyses and
-checks, run on the host. The copier answer ``rust_targets`` lists the
-further platforms (Rust target triples, e.g. ``[wasm32-wasip2]``); the
+checks, run on the host. Linux on arm64 and x86-64 is always there; the
+copier answer ``rust_targets`` lists the further platforms (Rust target
+triples, e.g. ``[wasm32-wasip2]``); the
 template installs their standard libraries and pins crates for them.
 ``shared = True`` adds the shared library ``<name>.shared``, and
 ``platform_files`` builds it for the platform:

@@ -260,7 +260,17 @@ sysroot(
 )
 
 llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
-llvm.toolchain(llvm_version = "19.1.7")
+
+# C++ links the system root's libstdc++, natively and across: the LLVM
+# distribution carries libc++ for the host only, so only this builds one
+# Linux architecture on the other.
+llvm.toolchain(
+    llvm_version = "19.1.7",
+    stdlib = {
+        "linux-aarch64": "dynamic-stdc++",
+        "linux-x86_64": "dynamic-stdc++",
+    },
+)
 llvm.sysroot(
     name = "llvm_toolchain",
     label = "@sysroot_linux_arm64//sysroot",
@@ -288,15 +298,17 @@ bazel_dep(name = "rules_rust", version = "0.75.0")
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
 rust.toolchain(
     edition = "2024",
-{%- if rust_targets %}
-    # Further platforms (copier answer rust_targets); build for one with
+    # Both Linux architectures, so that each host builds for the other (a
+    # release for an arm64 server on an x86-64 machine), and the further
+    # platforms of the copier answer rust_targets; build for one with
     # platform_files (//tools/api:defs.bzl).
     extra_target_triples = [
-{%- for triple in rust_targets %}
+        "aarch64-unknown-linux-gnu",
+        "x86_64-unknown-linux-gnu",
+{%- for triple in rust_targets | reject("in", ["aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"]) %}
         "{{ triple }}",
 {%- endfor %}
     ],
-{%- endif %}
     versions = [
         _RUST_STABLE,
         _RUST_NIGHTLY,
@@ -319,7 +331,7 @@ crate.from_cargo(
         "x86_64-unknown-linux-gnu",
         "aarch64-apple-darwin",
         "x86_64-apple-darwin",
-{%- for triple in rust_targets %}
+{%- for triple in rust_targets | reject("in", ["aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"]) %}
         "{{ triple }}",
 {%- endfor %}
     ],
