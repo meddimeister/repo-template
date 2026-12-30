@@ -18,7 +18,12 @@ Working with the owner
   ``bazel build`` and ``bazel test`` (and the Rust formatter, with Rust),
   ``cd``, ``grep`` and ``python3`` without a permission prompt: inside the
   dev container they build, check, search and script. ``sed`` still asks,
-  since it edits files in place.
+  since it edits files in place. Bazel keeps what it builds outside the
+  workspace (``~/.cache/bazel``; ``bazel-bin``, ``bazel-out`` and
+  ``bazel-testlogs`` are links into it), so the settings name that folder
+  as one agents work in: reading a test log or a built file there, by its
+  link or its real path, asks no one, in the main checkout and in every
+  worktree.
 * **Decisions, not facts.** Agents ask the owner only for decisions, each as
   a short question with a recommendation; facts they look up themselves.
 * **Token economy.** ``CLAUDE.md`` is loaded into every conversation, so it
