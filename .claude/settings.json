@@ -6,7 +6,11 @@
       "Bash(bazel test:*)",
       "Bash(cd:*)",
       "Bash(grep:*)",
-      "Bash(python3:*)"
+      "Bash(python3:*)",
+      "Read(~/.cache/bazel/**)"
+    ],
+    "additionalDirectories": [
+      "~/.cache/bazel"
     ],
     "deny": [
       "Bash(fnox:*)",
