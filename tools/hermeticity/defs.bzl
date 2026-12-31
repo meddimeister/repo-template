@@ -80,13 +80,21 @@ hermeticity_report = rule(
     },
 )
 
+_EXECUTION_INFO = "//command_line_option:modify_execution_info"
+
 def _rebuild_transition_impl(_settings, _attr):
-    return {"//tools/hermeticity:rebuild": True}
+    # Never from a disk or remote cache: with path mapping it would return the
+    # first build's outputs, and the comparison would prove nothing. Replaces
+    # the flag's value: Starlark cannot read one set on the command line.
+    return {
+        "//tools/hermeticity:rebuild": True,
+        _EXECUTION_INFO: [".*=+no-cache"],
+    }
 
 _rebuild_transition = transition(
     implementation = _rebuild_transition_impl,
     inputs = [],
-    outputs = ["//tools/hermeticity:rebuild"],
+    outputs = ["//tools/hermeticity:rebuild", _EXECUTION_INFO],
 )
 
 def _files_by_path(targets):

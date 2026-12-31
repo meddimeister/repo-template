@@ -34,6 +34,17 @@ common --tool_java_runtime_version=remotejdk_25
 common --java_language_version=25
 common --tool_java_language_version=25
 
+# One cache for every working copy on this machine: a fresh clone or worktree
+# reuses what another already built from the same inputs. The oldest results go
+# first when it grows past its limit. The second build of //:hermeticity stays
+# out of it (tools/hermeticity/defs.bzl). CI sets its own (setup-bazel).
+common --disk_cache=~/.cache/bazel/disk-cache
+common --experimental_disk_cache_gc_max_size=50G
+
+# Coverage runs tests, so load can change what it measures: such a result
+# stays in the working copy that measured it.
+common --modify_execution_info=RustCoverage=+no-cache
+
 build --verbose_failures
 
 # Show a failing test's log (on CI the log files are gone after the run).
