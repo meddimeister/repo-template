@@ -238,6 +238,8 @@ _SYSROOT_INCLUDE = [
 
 _SYSROOT_EXCLUDE = [
     "./lib/systemd/*",
+    # Holds a dangling link, which the disk cache refuses; no build needs it.
+    "./usr/lib/python3*",
     "./usr/lib/systemd/*",
 ]
 

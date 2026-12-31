@@ -147,6 +147,10 @@ when the inputs fully determine the output.
 * **Reproducible outputs.** No timestamps, absolute paths or random values
   (for example the PDF's creation date is fixed). A reproducible output
   also lets everything built from it be served from the cache.
+* **One cache for every working copy.** ``--disk_cache`` keeps results in
+  ``~/.cache/bazel/disk-cache``: a new clone or worktree reuses what another
+  already built from the same inputs. Bazel removes the oldest results when
+  it grows past 50 GB.
 
 ``bazel test //:hermeticity`` checks all of this (``tools/hermeticity/``):
 
@@ -177,4 +181,5 @@ when the inputs fully determine the output.
    * - ``reproducible``
      - Every public build target (and the diagrams and ``needs.json``) is
        built a second time, in its own output directory, and compared byte
-       for byte with the first build.
+       for byte with the first build. The second build never comes from the
+       shared cache, which would return the first one's outputs.
