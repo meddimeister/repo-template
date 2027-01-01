@@ -9,7 +9,7 @@ platform_files(name, srcs, platform, compilation_mode = "")
 {% if rust %}_RUSTC_FLAGS = "@rules_rust//rust/settings:per_crate_rustc_flag"
 _CHANNEL = "@rules_rust//rust/toolchain/channel"
 
-# What coverage instruments the project's own crates with (tools/rust/coverage.bzl).
+# The flags that instrument the project's own crates for coverage (tools/rust/coverage.bzl).
 COVERAGE_FLAGS = ["//@-Cinstrument-coverage", "//@-Zcoverage-options=branch"]
 
 {% endif %}def _platform_transition_impl(settings, attr):

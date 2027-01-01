@@ -99,7 +99,7 @@ _BUILD_SCRIPT_DROPS = "@rules_rust//cargo/settings:out_dir_volatile_file_basenam
 _MARK = "HERMETICITY_BUILD"
 _MARKED = [{% if rust %}"CargoBuildScriptRun", "Clippy", "RustReference", "Rustc", "Rustdoc", {% endif %}"SphinxBuild"]
 
-# What the transitions of this check read and set. Starlark cannot
+# The settings the transitions of this check read and set. Starlark cannot
 # read the other flags when the command line sets them, so their values are
 # replaced.
 SECOND_BUILD_INPUTS = [{% if rust %}_BUILD_SCRIPT_DROPS{% endif %}]
@@ -132,7 +132,7 @@ _rebuild_transition = transition(
 )
 
 {% if rust %}def leave_second_build(settings):
-    """What a transition returns to leave the second build; both builds then share what is built behind it.
+    """Leaves the second build: the settings for a transition behind which both builds share their results.
 
     Only for measurements (the coverage of the Rust tests): running a test
     observes it and may differ from run to run, while everything built from
@@ -184,7 +184,7 @@ _marked_aspect = aspect(
 # often the folder it ran in, makes Bazel build all that uses the package
 # again, even where no final output shows the difference.
 _BuildScriptsInfo = provider(
-    doc = "What the build scripts of a target and its dependencies wrote.",
+    doc = "The files that the build scripts of a target and its dependencies wrote.",
     fields = {"outputs": "depset of directories (OUT_DIR)"},
 )
 

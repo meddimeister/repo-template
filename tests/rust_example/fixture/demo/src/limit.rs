@@ -7,7 +7,7 @@
 pub struct Limit(pub u32);
 
 impl Limit {
-    /// Whether a value is within the bound.
+    /// True when a value is within the bound.
     ///
     /// Implements: MIT-DEMO-BOUND
     #[must_use]

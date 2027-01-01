@@ -121,7 +121,7 @@ def tags(lines):
 
 
 def is_test(attrs):
-    """Whether the attributes mark a test: `#[test]`, `#[tokio::test]` and the
+    """True when the attributes mark a test: `#[test]`, `#[tokio::test]` and the
     like, with or without arguments such as `(flavor = "multi_thread")`."""
     return any(re.fullmatch(r"#\[(\w+::)*test(\(.*\))?\]", a.replace(" ", "")) for a in attrs)
 
@@ -184,7 +184,7 @@ def module_path(path, root):
 
 
 def is_pub(node):
-    """Whether an item is offered outside its crate: plain pub, not pub(crate)."""
+    """True when an item is offered outside its crate: plain pub, not pub(crate)."""
     return any(c.type == "visibility_modifier" and text(c) == "pub" for c in node.children)
 
 

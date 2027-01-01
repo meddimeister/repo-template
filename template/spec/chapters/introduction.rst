@@ -16,5 +16,5 @@ Goal
 Current status
 --------------
 
-.. todo:: Where does the project stand right now: what exists, what is being
+.. todo:: State of the project right now: what exists, what is being
    worked on, what comes next?

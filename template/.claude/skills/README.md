@@ -34,4 +34,4 @@ apply what still fits, and update the commit above.
 | `diagnosing-bugs`    | model      | Feedback-loop-first diagnosis of hard bugs                    |
 | `review`             | model      | Two-axis review of a change: standards and spec               |
 | `pr`                 | model      | Shape of a pull request body or a larger commit message       |
-| `writing-for-agents` | model      | How to write skills and CLAUDE.md                             |
+| `writing-for-agents` | model      | Writing skills and CLAUDE.md                                  |

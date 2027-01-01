@@ -34,7 +34,7 @@ Test levels
    :widths: 15 40 45
 
    * - Level
-     - Where
+     - Place
      - Verifies
    * - unit
      - ``#[cfg(test)] mod tests`` in the unit's file
@@ -248,7 +248,7 @@ Project files load template functionality only from ``//tools/api``
 (``rust.bzl``); ``bazel test //:docs.check`` rejects other loads, and
 ``//:rust.quality`` rejects Rust built with rules_rust directly.
 
-How it is built
+Construction
 ---------------
 
 * **Toolchains:** the pinned stable Rust toolchain builds everything; a
@@ -280,7 +280,7 @@ How it is built
   coverage per level and each test's outcome (passed, ignored or not run),
   in sphinx-needs' JSON format.
 
-How to add Rust code
+Adding Rust code
 --------------------
 
 1. Write the component and its units as design items, its failure modes and

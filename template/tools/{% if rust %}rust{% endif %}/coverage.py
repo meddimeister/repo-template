@@ -178,7 +178,7 @@ def measure(exported, targets):
 
 
 def targets_of(model, program=False, only=None):
-    """What a level counts: per unit its functions; at integration each program file."""
+    """The functions a level counts: per unit its functions; at integration each program file."""
     targets = {}
     for code_file in model["files"]:
         functions = code_file["functions"]

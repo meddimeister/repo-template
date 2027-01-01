@@ -117,7 +117,7 @@ class Context:
         self.levels = {owner_key(m): m["level"] for m in self.models}
 
     def enforced(self, owner):
-        """Whether findings of owner fail: production, test support, or no component."""
+        """True when findings of owner fail: production, test support, or no component."""
         return owner is None or self.levels.get(owner, "production") in ("production", TEST_SUPPORT)
 
     def kept(self, check, findings):
@@ -307,7 +307,7 @@ def check_complexity(ctx, findings):
 
 
 def implemented_and_tested(ctx, need):
-    """Whether code implements a mitigation or control and a test verifies it."""
+    """True when code implements a mitigation or control and a test verifies it."""
     code = [n for n in ctx.back(need, "implements") if n["type"] == "impl"]
     tests = [n for n in ctx.back(need, "verifies") if n["type"] == "test"]
     missing = [what for what, found in (("implementing code", code), ("test", tests)) if not found]
@@ -315,7 +315,7 @@ def implemented_and_tested(ctx, need):
 
 
 def low_complexity(ctx, nid):
-    """Whether a unit stays within the low complexity limit."""
+    """True when a unit stays within the low complexity limit."""
     low = ctx.config["complexity"]["low"]
     measured = ctx.unit_measures().get(nid)
     return measured is not None and all(f["complexity"] <= low for f in measured["functions"])
@@ -462,7 +462,7 @@ TEST_EXEMPT = re.compile(r"missing `# (Panics|Errors)` section")
 TEST_SUPPORT = "test-support"
 # The checks that do not apply to test code.
 TEST_SUPPORT_SKIPS = ("trace", "coverage", "safety", "security")
-# What clippy.toml allows in tests: panicking (unwrap, expect, panic,
+# Allowed in tests by clippy.toml: panicking (unwrap, expect, panic,
 # indexing) and printing, and so no `# Panics` section.
 TEST_CODE = re.compile(
     r"used `(unwrap|expect)\(\)`|`panic` should not be present|(indexing|slicing) may panic"
@@ -479,7 +479,7 @@ TEST_LIMITS = {"lines": 60, "arguments": 6, "cognitive complexity": 15}
 
 
 def small_enough_for_test(message):
-    """Whether a finding is about a function's size, within the limits of a test."""
+    """True when a finding is about a function's size, within the limits of a test."""
     match = SIZE.search(message)
     if not match:
         return False
@@ -501,7 +501,7 @@ GENERATED = re.compile(r"^bazel-out/[^/]+/bin/")
 
 
 def in_test(tests, path, line):
-    """Whether a line of a file is test code; a generated file counts as its source."""
+    """True when a line of a file is test code; a generated file counts as its source."""
     path = GENERATED.sub("", path)
     if path not in tests:
         return False

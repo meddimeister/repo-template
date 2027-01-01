@@ -269,7 +269,7 @@ second="$work/a-second-working-copy"
 rm -rf "$second"
 git clone -q "$example" "$second"
 (cd "$second" && bazel test //:ci --execution_log_json_file="$work/second.json")
-# What ran rather than came from the cache, by kind of step.
+# The steps that ran rather than came from the cache, by kind.
 ran="$(awk -F'"' '/^  "mnemonic":/ {m = $4} /^  "runner":/ {if ($4 != "disk cache hit") print m}' "$work/second.json" |
   sort | uniq -c)"
 echo "$ran"

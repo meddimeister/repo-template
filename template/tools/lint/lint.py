@@ -63,7 +63,7 @@ def main(settings_path, mode):
             workspace = os.environ["BUILD_WORKSPACE_DIRECTORY"]
             paths = sorted(tree.files(settings["files"]))
             run(settings["fix"], tools, paths, workspace, env)
-            # What remains cannot be fixed automatically.
+            # The rest cannot be fixed automatically.
             failed = run(settings["check"], tools, paths, workspace, env)
             print(f"{len(paths)} {name} files formatted" + ("; fix the rest by hand." if failed else "."))
             sys.exit(int(failed))

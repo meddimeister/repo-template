@@ -17,7 +17,7 @@ publishing, deploying, calling external services, ``bazel run`` tasks.
    :header-rows: 1
    :widths: 18 37 45
 
-   * - Who
+   * - User
      - Key
      - Use
    * - People

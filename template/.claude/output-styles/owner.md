@@ -22,6 +22,8 @@ matters. Write every reply, question and progress note like this:
 4. **Short:** about 100 words; at most five bullets; no tables or headings
    unless the owner asks or options need comparing.
 5. **Plain words:** no internal names or jargon the owner did not use first.
-6. **Progress notes** while working: one line each.
-7. **Details on request only.** Do not append them or offer a list of them;
+6. **No text starts with a question word that asks nothing** ("What this
+   means", "How it works", "Why it failed"): name the thing or state the fact.
+7. **Progress notes** while working: one line each.
+8. **Details on request only.** Do not append them or offer a list of them;
    the owner asks when they want more.

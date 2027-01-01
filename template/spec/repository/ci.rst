@@ -10,8 +10,8 @@ CI is one Bazel target:
 It passes when **every public target builds and every public test passes**.
 The same command runs locally and on GitHub; there is nothing else in CI.
 
-What ``//:ci`` contains
------------------------
+Contents of ``//:ci``
+---------------------
 
 ``public_suites()`` (``tools/public/defs.bzl``) is called in the root
 ``BUILD.bazel`` after all public targets, the template's and the project's
@@ -31,7 +31,7 @@ counts for CI when it is reachable from a public test: a project declares
 its tests public in ``project.bzl``, e.g. one public test suite per package.
 
 .. uml::
-   :caption: What ``bazel test //:ci`` runs
+   :caption: The checks ``bazel test //:ci`` runs
    :align: center
 
    @startuml
@@ -57,7 +57,7 @@ Every file type has one linter, declared the same way with ``linter()``
 
 A project's own linter joins both: declared with ``linter()`` from
 ``//tools/api:defs.bzl`` and made public in ``project.bzl`` as
-``lint.<type>`` and ``format.<type>`` (see "How to extend" in
+``lint.<type>`` and ``format.<type>`` (see "Extending" in
 :doc:`template`).
 
 .. list-table::
@@ -108,8 +108,8 @@ type, and runs again when one of them changes. It leaves out the paths in
 ``.bazelignore`` and ``.copier-answers.yml`` (written by copier). The checks
 stay cached, sandboxed tests.
 
-Why one target
---------------
+Reasons for one target
+----------------------
 
 * **One truth.** Local CI and GitHub CI are the same command, so a green
   ``bazel test //:ci`` before pushing means a green CI.

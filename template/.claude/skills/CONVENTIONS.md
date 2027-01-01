@@ -1,6 +1,6 @@
 # Repository conventions for the skills
 
-Where things live in this repository, for every skill that reads or writes
+The places of things in this repository, for every skill that reads or writes
 them. `CLAUDE.md` holds the ground rules; this file maps the skills' terms
 onto them.
 

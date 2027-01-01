@@ -1,7 +1,7 @@
 Design
 ======
 
-How the solution works. Structure this chapter as the idea needs it, for
+The design of the solution. Structure this chapter as the idea needs it, for
 example by components, data or flows.
 
 Diagrams live in ``spec/diagrams`` as ``.puml`` files and are rendered at

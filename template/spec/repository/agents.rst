@@ -26,6 +26,19 @@ Working with the owner
   worktree.
 * **Decisions, not facts.** Agents ask the owner only for decisions, each as
   a short question with a recommendation; facts they look up themselves.
+* **One worktree per session.** Several agents work at the same time, each
+  in a git worktree of its own under ``.claude/worktrees/``; the main
+  checkout belongs to the owner. A Claude Code ``PreToolUse`` hook
+  (``.claude/hooks/worktree.sh``) stops the first edit a session makes in
+  the main checkout. All worktrees share the build cache
+  (``--disk_cache``, see :doc:`build`), so a new one builds only its own
+  changes; its build folder goes with it when it is removed.
+* **Direct wording.** No heading, label, comment or sentence starts with a
+  question word that asks nothing ("What the parser does", "How caching
+  works"): texts name the thing or state the fact. Real questions keep their
+  question mark.
+* **Both themes.** Work on a user interface is checked and shown in the
+  light and the dark theme, on every screen size (skill ``ui-work``).
 * **Token economy.** ``CLAUDE.md`` is loaded into every conversation, so it
   holds ground rules and pointers; the reference is this chapter. Agents read
   only what a task needs and use subagents only for broad searches or where a

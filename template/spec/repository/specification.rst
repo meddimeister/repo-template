@@ -28,9 +28,9 @@ content belongs to the project; the structure comes from the template.
      - *Actors*, an *overview* diagram, then one use case per section: actor,
        goal and a short story.
    * - Requirements
-     - What the solution must do, each traced to the use cases it satisfies.
+     - The solution's obligations, each traced to the use cases it satisfies.
    * - Design
-     - How the solution works; structured as the idea needs it.
+     - The design of the solution, structured as the idea needs it.
    * - Decisions
      - Design decisions as short records: context, decision, alternatives,
        consequences.

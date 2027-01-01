@@ -50,7 +50,7 @@ classes:
   Requirement:
     is_a: Need
     title: Requirement
-    description: What the solution shall, should or may do.
+    description: A statement that the solution shall, should or may do something.
     annotations:
       avoid: feature, story
     slots: [satisfies, rationale, verification]
