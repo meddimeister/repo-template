@@ -153,10 +153,11 @@ def _reproducibility_report_impl(ctx):
     args.add("--report", report)
     for path in sorted(original):
         args.add_all("--pair", [path, original[path], rebuilt[path]], expand_directories = False)
+    inputs = original.values() + rebuilt.values()
     ctx.actions.run(
         executable = ctx.executable._compare,
         arguments = [args],
-        inputs = original.values() + rebuilt.values(),
+        inputs = depset(inputs),
         outputs = [report],
         mnemonic = "CompareRebuild",
         progress_message = "Comparing the rebuilt outputs of %{label}",

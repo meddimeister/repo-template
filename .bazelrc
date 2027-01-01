@@ -36,10 +36,16 @@ common --tool_java_language_version=25
 
 # One cache for every working copy on this machine: a fresh clone or worktree
 # reuses what another already built from the same inputs. The oldest results go
-# first when it grows past its limit. The second build of //:hermeticity stays
-# out of it (tools/hermeticity/defs.bzl). CI sets its own (setup-bazel).
+# first when it grows past its limit. The second build of //:hermeticity never
+# gets the first one's results from it (tools/hermeticity/defs.bzl). CI sets
+# its own (setup-bazel).
 common --disk_cache=~/.cache/bazel/disk-cache
 common --experimental_disk_cache_gc_max_size=50G
+
+# Output paths without their configuration (bazel-out/cfg/...) where rules
+# support it: a step alike in two configurations runs once, and no path of a
+# configuration ends up in an output.
+common --experimental_output_paths=strip
 
 build --verbose_failures
 

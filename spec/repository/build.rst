@@ -151,6 +151,8 @@ when the inputs fully determine the output.
   ``~/.cache/bazel/disk-cache``: a new clone or worktree reuses what another
   already built from the same inputs. Bazel removes the oldest results when
   it grows past 50 GB.
+  Steps are keyed without their configuration
+  (``--experimental_output_paths=strip``), so alike steps run once.
 
 ``bazel test //:hermeticity`` checks all of this (``tools/hermeticity/``):
 
@@ -162,8 +164,8 @@ when the inputs fully determine the output.
      - Checks
    * - ``sources``
      - The ``.bazelrc`` files (no ``--action_env``, no unsandboxed strategy,
-       no network; the required flags are set), the BUILD and ``.bzl`` files
-       (none of the constructs above, no tags that leave the sandbox), the
+       no network; the required flags are set, no cache turned off), the BUILD and ``.bzl`` files
+       (none of the constructs above, no tags that leave the sandbox or the cache), the
        ``MODULE`` files (every download and override pinned, wheels only) and
        the Python lock files (every package hash-pinned). A line that must
        break a rule carries the comment ``hermeticity: allow``.
@@ -185,6 +187,52 @@ when the inputs fully determine the output.
        first one's outputs from the shared cache: its slow steps carry a
        mark that makes them steps of their own, so the cache holds the
        results of both builds; its other steps do not use the cache. A slow
-       step without the mark fails the build. Running a
-       test is a measurement, not a build: where an output is made from one
+       step without the mark fails the build. What the build scripts of
+       Rust packages write is compared too, although it is no final output.
+       Running a test is a measurement, not a build: where an output is made from one
        (the coverage of Rust tests), both builds use the same measurement.
+
+Speed
+-----
+
+A change runs only the steps it affects, and a fresh working copy reuses what
+another one built. Both are easily lost without any check failing, so they
+are ground rule 5 (``CLAUDE.md``). A check is never weakened for speed.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 40 30
+
+   * - Rule
+     - Why
+     - Kept by
+   * - **Narrow inputs:** a target reads only the files it needs; only lints
+       and consistency checks read every source, and nothing depends on them
+     - A step runs again when any of its inputs changes, used or not
+     - Review
+   * - **No volatile content:** no line numbers, absolute or sandbox paths, or
+       names made from them, in anything other steps read
+     - One differing byte makes all that builds on it run again, also when
+       the final outputs turn out equal
+     - ``reproducible`` (final outputs and Rust packages' build scripts)
+   * - **Reuse is the default:** no step or flag opts out of the caches
+     - A step without a cache runs in every working copy
+     - ``sources``; exceptions carry a reason and ``hermeticity: allow``
+   * - **Only the own code** is instrumented or built specially
+     - Third-party packages are the bulk of the code and not what is measured
+     - Review
+   * - **Split slow steps** and declare the cores they use
+       (``resource_set``)
+     - Parts run side by side, and only the affected ones, without
+       overloading the machine
+     - Review
+   * - **Measure** a small edit and a fresh clone before and after a change to
+       the build (``bazel test //:ci --profile=<file>``)
+     - A slowdown shows nowhere else
+     - Review; the template's own tests check that a second working copy
+       builds nothing slow again
+
+When ``reproducible`` names a package's build script, set the variable that
+causes the difference with ``crate.annotation(build_script_env = ...)``
+(``"DEBUG": "false"`` for C code with debug information), or patch the script
+(``patches``), in ``project.MODULE.bazel``.
