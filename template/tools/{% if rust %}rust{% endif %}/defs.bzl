@@ -26,7 +26,9 @@ clippy runs with the rule set (lints.bzl) at every level; its findings go to
 the clippy check (check.py), which applies the level.
 """
 
-load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_clippy_aspect", "rust_doc", "rust_library", "rust_shared_library", "rust_test")
+load("@rules_cc//cc:find_cc_toolchain.bzl", "use_cc_toolchain")
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_clippy_action", "rust_doc", "rust_library", "rust_shared_library", "rust_test")
+load("//tools/hermeticity:defs.bzl", "BUILD_MARK_ATTRS", "build_mark")
 load(":lints.bzl", "CLIPPY_LINTS", "RUSTC_LINTS")
 
 RustCodeInfo = provider(
@@ -44,34 +46,61 @@ RustCodeInfo = provider(
 
 # --- clippy with the rule set ----------------------------------------------------
 
-# The rule set as clippy flags; clippy's output is captured (one line per
-# finding) instead of failing the build, so the clippy check can apply the
-# component's quality level.
-_CLIPPY_SETTINGS = {
-    "@rules_rust//rust/settings:capture_clippy_output": True,
-    "@rules_rust//rust/settings:clippy.toml": str(Label("//tools/rust:clippy.toml")),
-    "@rules_rust//rust/settings:clippy_error_format": "short",
-    "@rules_rust//rust/settings:clippy_flags": RUSTC_LINTS + CLIPPY_LINTS,
-}
+RustClippyInfo = provider(
+    doc = "The findings of clippy on one Rust target.",
+    fields = {"findings": "File: clippy's output, one line per finding"},
+)
 
-def _clippy_transition_impl(_settings, _attr):
-    return _CLIPPY_SETTINGS
+# The rule set is part of this aspect rather than a flag set in a transition:
+# in a configuration of its own, clippy's run would compile every crate it
+# depends on once more. clippy's output is captured (one line per finding)
+# instead of failing the build, so the clippy check can apply the component's
+# quality level.
+def _rust_clippy_aspect_impl(target, ctx):
+    crate_info = rust_clippy_action.get_clippy_ready_crate_info(target, ctx)
+    if not crate_info:
+        fail("%s has no crate clippy could check" % target.label)
+    findings = ctx.actions.declare_file(ctx.label.name + ".clippy.out", sibling = crate_info.output)
+    rust_clippy_action.action(
+        ctx = ctx,
+        clippy_executable = ctx.toolchains["@rules_rust//rust:toolchain_type"].clippy_driver,
+        process_wrapper = ctx.executable._process_wrapper,
+        crate_info = crate_info,
+        config = ctx.file._config,
+        output = findings,
+        cap_at_warnings = True,
+        extra_clippy_flags = RUSTC_LINTS + CLIPPY_LINTS,
+        error_format = "short",
+    )
+    return [RustClippyInfo(findings = findings)]
 
-_clippy_transition = transition(
-    implementation = _clippy_transition_impl,
-    inputs = [],
-    outputs = _CLIPPY_SETTINGS.keys(),
+_rust_clippy_aspect = aspect(
+    implementation = _rust_clippy_aspect_impl,
+    doc = "Runs clippy with the rule set (lints.bzl, clippy.toml) on a Rust target.",
+    attrs = {
+        "_config": attr.label(default = Label("//tools/rust:clippy.toml"), allow_single_file = True),
+        # The flags every compilation of the target gets, for the same run.
+        "_extra_rustc_flag": attr.label(default = Label("@rules_rust//rust/settings:extra_rustc_flag")),
+        "_per_crate_rustc_flag": attr.label(default = Label("@rules_rust//rust/settings:per_crate_rustc_flag")),
+        "_process_wrapper": attr.label(
+            default = Label("@rules_rust//util/process_wrapper"),
+            executable = True,
+            cfg = "exec",
+        ),
+    },
+    fragments = ["cpp"],
+    provides = [RustClippyInfo],
+    toolchains = ["@rules_rust//rust:toolchain_type"] + use_cc_toolchain(mandatory = False),
 )
 
 def _rust_clippy_checks_impl(ctx):
-    files = [t[OutputGroupInfo].clippy_checks for t in ctx.attr.targets if hasattr(t[OutputGroupInfo], "clippy_checks")]
-    return [DefaultInfo(files = depset(transitive = files))]
+    return [DefaultInfo(files = depset([t[RustClippyInfo].findings for t in ctx.attr.targets]))]
 
 _rust_clippy_checks = rule(
     implementation = _rust_clippy_checks_impl,
     doc = "Runs clippy with the rule set (lints.bzl, clippy.toml) on Rust targets; its output is the findings.",
     attrs = {
-        "targets": attr.label_list(aspects = [rust_clippy_aspect], cfg = _clippy_transition),
+        "targets": attr.label_list(aspects = [_rust_clippy_aspect]),
     },
 )
 
@@ -97,6 +126,7 @@ def _code_model_impl(ctx):
         arguments = [args],
         inputs = ctx.files.srcs + ctx.files.program + ctx.files.component_test_srcs + ctx.files.integration_test_srcs + [ctx.file.quality],
         outputs = [code],
+        env = build_mark(ctx),
         mnemonic = "RustCodeModel",
         progress_message = "Reading the Rust code of %{label}",
     )
@@ -105,7 +135,7 @@ def _code_model_impl(ctx):
 _code_model = rule(
     implementation = _code_model_impl,
     doc = "The code model of a component or integration test (extract.py), read from its sources only.",
-    attrs = {
+    attrs = BUILD_MARK_ATTRS | {
         "component_test_srcs": attr.label_list(allow_files = [".rs"]),
         "crate_name": attr.string(),
         "crate_root": attr.label(allow_single_file = [".rs"]),

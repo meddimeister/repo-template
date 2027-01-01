@@ -44,10 +44,25 @@ py_binary(
     ],
 )
 
+py_library(
+    name = "coverage_lib",
+    srcs = ["coverage.py"],
+)
+
 py_binary(
     name = "coverage_runner",
     srcs = ["coverage.py"],
     main = "coverage.py",
+)
+
+py_binary(
+    name = "coverage_again",
+    srcs = ["coverage_again.py"],
+    main = "coverage_again.py",
+    deps = [
+        ":check_lib",
+        ":coverage_lib",
+    ],
 )
 
 py_binary(
@@ -102,6 +117,7 @@ rust_code_needs(
 rust_coverage(
     name = "coverage_results",
     testonly = True,
+    config = "//:project.rust.toml",
     targets = _ALL,
 )
 

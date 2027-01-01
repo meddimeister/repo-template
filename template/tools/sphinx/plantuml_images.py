@@ -8,6 +8,10 @@ For those builders this extension renders each diagram to PNG up front and
 replaces the plantuml node with a plain image node, which every builder
 understands. Captions, alignment and figure numbering are kept, because the
 plantuml directive already wraps the node in a standard figure.
+
+Starting PlantUML takes longer than reading a chapter. The pictures of diagram
+files that the build has already rendered (use_rendered) are taken as they
+are, for every builder; PlantUML runs only for the other diagrams.
 """
 
 import os
@@ -15,7 +19,7 @@ import re
 import shutil
 
 from docutils import nodes
-from sphinxcontrib.plantuml import plantuml, render_plantuml
+from sphinxcontrib.plantuml import PlantumlBuilder, plantuml, render_plantuml
 
 # Builders that sphinxcontrib-plantuml handles itself.
 _NATIVE_BUILDERS = {"html", "latex", "text", "confluence", "singleconfluence"}
@@ -27,6 +31,38 @@ _NATIVE_BUILDERS = {"html", "latex", "text", "confluence", "singleconfluence"}
 _DPI = 288
 _SCALE = 72 / _DPI
 _STARTUML = re.compile(r"^(\s*@startuml\b.*)$", re.MULTILINE)
+
+
+# The picture of each diagram file, by the file's real path.
+_rendered = {}
+
+
+def use_rendered(pictures):
+    """Takes these pictures instead of rendering their diagrams: pairs of a
+    diagram file and its SVG, rendered with the flags Sphinx passes too."""
+    _rendered.update({os.path.realpath(source): os.path.abspath(svg) for source, svg in pictures})
+
+
+def _picture(app, node, fileformat):
+    """The picture of a diagram file, or None when PlantUML has to render it."""
+    if fileformat != "svg":
+        return None
+    picture = _rendered.get(os.path.realpath(os.path.join(app.srcdir, node["incdir"], node["filename"])))
+    if picture and app.builder.name in _SVG_BUILDERS:
+        # Without a font of its own the diagram needs _FONT, which these get below.
+        with open(picture, encoding="utf-8") as svg:
+            return picture if _FONT_NAME in svg.read() else None
+    return picture
+
+
+_render = PlantumlBuilder.render
+
+
+def _render_missing(self, node, fileformat):
+    return _picture(self.builder.app, node, fileformat) or _render(self, node, fileformat)
+
+
+PlantumlBuilder.render = _render_missing
 
 
 class _Renderer:
@@ -42,7 +78,8 @@ _SVG_BUILDERS = {"typst", "typstpdf"}
 # Diagrams that do not !include style.iuml would otherwise ask for PlantUML's
 # generic "SansSerif", which PDF engines resolve differently from browsers.
 # DejaVu Sans is what PlantUML measures text with in the dev container.
-_FONT = 'skinparam defaultFontName "DejaVu Sans"'
+_FONT_NAME = "DejaVu Sans"
+_FONT = f'skinparam defaultFontName "{_FONT_NAME}"'
 
 
 def _relative_folders(app, doctree):
@@ -65,7 +102,8 @@ def _replace_diagrams(app, doctree, docname):
     renderer = _Renderer(app.builder)
     for node in list(doctree.findall(plantuml)):
         prelude = _FONT if svg else f"{_FONT}\nskinparam dpi {_DPI}"
-        node["uml"] = _STARTUML.sub(lambda m, prelude=prelude: m.group(1) + "\n" + prelude, node["uml"])
+        if not _picture(app, node, "svg" if svg else "png"):
+            node["uml"] = _STARTUML.sub(lambda m, prelude=prelude: m.group(1) + "\n" + prelude, node["uml"])
         _, rendered = render_plantuml(renderer, node, "svg" if svg else "png")
         # Builders resolve image paths like Sphinx does for converted images:
         # under <doctreedir>/images, not the output directory.

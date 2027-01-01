@@ -1,9 +1,12 @@
 """The hermetic sphinx-build behind the sphinx_docs rule (defs.bzl).
 
-sphinx_build.py --plantuml <launcher> [--plantuml-flag F]... --plantuml-font <file.ttf> --out <path>
+sphinx_build.py --plantuml <launcher> [--plantuml-flag F]... --plantuml-font <file.ttf>
+                [--diagram <file.puml> <file.svg>]... --out <path>
                 (--dir | --single <ext>) [--needs-json <path>]
                 -- <sphinx-build arguments> <source dir>
 
+--diagram     the picture of a diagram file, rendered by an action of its own
+              (plantuml_images.py)
 --dir         builds into the directory --out
 --single ext  the builder writes one .ext file (PDF, needs.json) among
               intermediate files: it builds into a scratch directory and
@@ -25,6 +28,7 @@ from pathlib import Path
 from sphinx.cmd.build import main as sphinx_main
 
 from tools.plantuml.fonts import fontconfig_env
+from tools.sphinx import plantuml_images
 
 # Set by the Python launcher; the Java launcher behind --plantuml must find
 # its own runfiles.
@@ -36,6 +40,7 @@ def main():
     parser.add_argument("--plantuml", required=True)
     parser.add_argument("--plantuml-flag", action="append", default=[])
     parser.add_argument("--plantuml-font", required=True)
+    parser.add_argument("--diagram", nargs=2, action="append", default=[], metavar=("PUML", "SVG"))
     parser.add_argument("--out", required=True)
     kind = parser.add_mutually_exclusive_group(required=True)
     kind.add_argument("--dir", action="store_true")
@@ -54,6 +59,7 @@ def main():
         # sphinxcontrib-plantuml runs this command (absolute: it changes the
         # working directory).
         plantuml = " ".join([os.path.abspath(args.plantuml), *args.plantuml_flag])
+        plantuml_images.use_rendered(args.diagram)
         out_dir = work / "out" if args.single else Path(args.out)
         sphinx_args = [
             *args.sphinx_args[:-1],

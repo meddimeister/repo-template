@@ -64,6 +64,7 @@ sphinx_docs(
     srcs = [":spec_srcs"],
 {%- endif %}
     conf = "conf.py",
+    diagrams = [":diagrams"],
     needs_json = True,
 {%- if rust %}
     options = _OPTIONS,
@@ -86,6 +87,7 @@ sphinx_docs(
     out = "{{ project_name }}-spec.pdf",
     builder = "typstpdf",
     conf = "conf.py",
+    diagrams = [":diagrams"],
 {%- if rust %}
     options = _OPTIONS,
 {%- endif %}
@@ -108,7 +110,8 @@ filegroup(
     ],
 )
 
-# Standalone diagrams, e.g. for slides or reviews.
+# Every diagram file as a picture of its own: for the documents above, and for
+# slides or reviews.
 #   -> bazel-bin/spec/diagrams/*.svg
 plantuml_diagram(
     name = "diagrams",

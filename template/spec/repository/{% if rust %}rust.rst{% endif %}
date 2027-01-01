@@ -253,7 +253,9 @@ Construction
 
 * **Toolchains:** the pinned stable Rust toolchain builds everything; a
   pinned nightly toolchain builds the tests once more with branch coverage
-  instrumentation, which stable rustc cannot do yet. A pinned LLVM C
+  instrumentation, which stable rustc cannot do yet. The API reference uses
+  an unstable option of the stable rustdoc (``RUSTC_BOOTSTRAP``), which
+  documents each component on its own and then joins them. A pinned LLVM C
   toolchain with pinned Debian system roots links, in place of the host's
   compiler, for both Linux architectures: an x86-64 machine builds for
   arm64 and the other way round (C++ links the system root's libstdc++).
@@ -272,9 +274,14 @@ Construction
   same measurement: the check proves that the report depends only on its
   inputs, not that the tests behave the same every time. A test that fails
   now and then fails the run; a branch that only some runs take shows as a
-  **coverage** finding in a run that misses it, if that puts the level below
-  its threshold. The result stays in the working copy that measured it, out
-  of the shared cache.
+  **coverage** finding when two runs in a row miss it and that puts the level
+  below its threshold.
+* **Shared like a passed test:** other working copies take a measurement from
+  the shared cache. Before the checks use one, a second step compares it with
+  the thresholds and runs the tests of whatever falls short again, in the
+  working copy itself; the result of this step is never shared. So a
+  threshold can be met with a measurement from the cache, but never missed
+  because of one. Levels without a threshold are reported as first measured.
 * **Report:** ``bazel build //:rust.report`` writes ``report.html`` and
   ``model.json``: the specification's needs with the code's, enriched with
   coverage per level and each test's outcome (passed, ignored or not run),

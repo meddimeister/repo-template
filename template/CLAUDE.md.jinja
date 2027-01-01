@@ -148,6 +148,9 @@ reuse more, not test less. ("Speed" in `spec/repository/build.rst`.)
   third-party packages, unless it is measured to pay off.
 - **Split slow steps, declare their cores.** A step that runs things in
   parallel tells Bazel with `resource_set`; waiting tests run side by side.
+  Parts are of similar length: one long test that needs many cores ends last.
+- **One configuration.** A check's settings go on its own step (an aspect),
+  not on a transition, which compiles all it depends on once more.
 - **Measure.** After a change to the build, rules or test layout, compare a
   small edit and a fresh clone before and after (`--profile`); a slowdown is
   a defect: fix it or get the owner's decision.

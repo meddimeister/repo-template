@@ -192,7 +192,7 @@ git checkout -q -- .
 step "Coverage is measured once, for both builds of the report"
 # The actions that measure, as //:hermeticity (which builds the report twice)
 # and //:rust.report need them: one per component, one for the integration tests.
-runs="$(bazel aquery 'mnemonic("RustCoverage", deps(//tools/hermeticity:reproducible + //tools/rust:report))' \
+runs="$(bazel aquery 'mnemonic("^RustCoverage$", deps(//tools/hermeticity:reproducible + //tools/rust:report))' \
   2>/dev/null | grep -c '^action ')"
 [ "$runs" = 2 ] || fail "coverage is measured by $runs actions, not by 2"
 reports="$(bazel aquery 'mnemonic("RustReport", deps(//tools/hermeticity:reproducible))' 2>/dev/null |
@@ -274,7 +274,7 @@ ran="$(awk -F'"' '/^  "mnemonic":/ {m = $4} /^  "runner":/ {if ($4 != "disk cach
   sort | uniq -c)"
 echo "$ran"
 grep -q '"runner": "disk cache hit"' "$work/second.json" || fail "the second copy took nothing from the cache"
-if grep -E ' (CargoBuildScriptRun|Clippy|RustReference|Rustc|Rustdoc|SphinxBuild|TestRunner)$' <<<"$ran"; then
+if grep -E ' (CargoBuildScriptRun|Clippy|PlantUML|RustCodeModel|RustCoverage|RustReference|RustReferenceIndex|Rustc|Rustdoc|SphinxBuild|TestRunner)$' <<<"$ran"; then
   fail "the second working copy repeats slow steps (ground rule 5)"
 fi
 rm -f "$work/second.json"

@@ -196,7 +196,8 @@ def targets_of(model, program=False, only=None):
 NOTHING = {"files": [], "functions": []}
 
 
-def main():
+def arguments():
+    """The command line both steps share (coverage.bzl)."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", required=True)
     parser.add_argument("--profdata", required=True)
@@ -208,7 +209,17 @@ def main():
     parser.add_argument("--object", action="append", default=[])
     parser.add_argument("--env", action="append", default=[], help="BINARY=KEY=VALUE")
     parser.add_argument("--jobs", type=int, default=1)
-    tools = parser.parse_args()
+    return parser
+
+
+def measure_levels(tools, only=None):
+    """Runs the tests and measures every level, or with only, a set of
+    (level, unit), just the runs that measure one of them. Returns the levels,
+    the tests' outcomes and what failed."""
+
+    def wanted(level, units):
+        return only is None or any((level, unit) in only for unit in units)
+
     for entry in tools.env:
         binary, key, value = entry.split("=", 2)
         ENVIRONMENTS.setdefault(binary, {})[key] = value
@@ -242,33 +253,48 @@ def main():
         runs = {}  # level -> its runs, each with the results of some units
         if tools.unit_binary:
             for model in components:
+                units = sorted(targets_of(model))
                 runs["unit"] = []
-                for index, unit in enumerate(sorted(targets_of(model))):
+                for index, unit in enumerate(units):
+                    if not wanted("unit", [unit]):
+                        continue
                     tests = unit_tests_of(model, unit)
                     binary = [(tools.unit_binary, tests)] if tests else []
                     runs["unit"].append(pool.submit(measured, f"unit-{index}", binary, targets_of(model, only=unit)))
-                multi = [t["name"] for f in model["files"] for t in f["tests"] if t["level"] == "multi-unit"]
-                binary = [(tools.unit_binary, multi)] if multi else []
-                runs["multi-unit"] = [pool.submit(measured, "multi-unit", binary, targets_of(model))]
-                binaries = [(b, []) for b in tools.component_binary]
-                runs["component"] = [pool.submit(measured, "component", binaries, targets_of(model))]
+                if wanted("multi-unit", units):
+                    multi = [t["name"] for f in model["files"] for t in f["tests"] if t["level"] == "multi-unit"]
+                    binary = [(tools.unit_binary, multi)] if multi else []
+                    runs["multi-unit"] = [pool.submit(measured, "multi-unit", binary, targets_of(model))]
+                if wanted("component", units):
+                    binaries = [(b, []) for b in tools.component_binary]
+                    runs["component"] = [pool.submit(measured, "component", binaries, targets_of(model))]
         if tools.integration_binary:
             targets = {}
             for model in components:
                 targets.update(targets_of(model, program=True))
-            binaries = [(b, []) for b in tools.integration_binary]
-            runs["integration"] = [pool.submit(level, "integration", binaries, targets)]
+            if wanted("integration", targets):
+                binaries = [(b, []) for b in tools.integration_binary]
+                runs["integration"] = [pool.submit(level, "integration", binaries, targets)]
         for name, parts in runs.items():
             levels[name] = {unit: result for part in parts for unit, result in part.result().items()}
+    return levels, outcomes, failures
 
+
+def finish(out, levels, outcomes, failures):
+    """Writes the result, or says what failed; returns the exit code."""
     if failures:
         print("Coverage not measured: tests failed in the coverage build.\n", file=sys.stderr)
         print("\n".join(failures), file=sys.stderr)
         return 1
-    with open(tools.out, "w", encoding="utf-8") as f:
+    with open(out, "w", encoding="utf-8") as f:
         json.dump({"levels": levels, "tests": outcomes}, f, indent=1, sort_keys=True)
         f.write("\n")
     return 0
+
+
+def main():
+    tools = arguments().parse_args()
+    return finish(tools.out, *measure_levels(tools))
 
 
 if __name__ == "__main__":

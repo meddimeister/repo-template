@@ -9,8 +9,17 @@ like any test.
 
 A coverage run measures: it is not a build that must give the same result
 twice. So it runs once for both builds of //:hermeticity, which still proves
-that the report built from it is reproducible, and its result never enters a
-shared cache. A failing test fails the run.
+that the report built from it is reproducible. A failing test fails the run.
+
+Two actions per result:
+
+  RustCoverage       runs every test and measures. Other working copies get
+                     its result from the shared cache, like a passed test's.
+  RustCoverageAgain  measures again what that result misses of the thresholds
+                     (coverage_again.py); mostly nothing, then it runs no
+                     test. Load can hide a branch from a run, so this step is
+                     never shared: no threshold is missed because of a
+                     measurement from another working copy.
 """
 
 load("//tools/hermeticity:defs.bzl", "SECOND_BUILD_INPUTS", "SECOND_BUILD_SETTINGS", "leave_second_build")
@@ -43,11 +52,10 @@ def _resources(_os, _inputs):
 def _executable(target):
     return target[DefaultInfo].files_to_run
 
-def _coverage_action(ctx, out, codes, unit_tests = None, component_tests = [], integration_tests = [], objects = []):
+def _coverage_actions(ctx, out, measured, others, codes, unit_tests = None, component_tests = [], integration_tests = [], objects = []):
+    """Measures into the file measured, and into out what counts."""
     toolchain = ctx.toolchains["@rules_rust//rust:toolchain_type"]
     args = ctx.actions.args()
-    args.add("--out", out)
-    args.add("--jobs", _JOBS)
     args.add("--profdata", toolchain.llvm_profdata)
     args.add("--cov", toolchain.llvm_cov)
     args.add_all(codes, before_each = "--code")
@@ -69,18 +77,37 @@ def _coverage_action(ctx, out, codes, unit_tests = None, component_tests = [], i
             environment = test[RunEnvironmentInfo].environment
             for key in sorted(environment):
                 args.add("--env", "%s=%s=%s" % (_executable(test).executable.path, key, environment[key]))
+    inputs = codes + [toolchain.llvm_profdata, toolchain.llvm_cov]
+    tools = [_executable(t) for t in tests + objects]
+    first = ctx.actions.args()
+    first.add("--out", measured)
+    first.add("--jobs", _JOBS)
     ctx.actions.run(
         executable = ctx.executable._coverage,
-        arguments = [args],
-        inputs = depset(codes + [toolchain.llvm_profdata, toolchain.llvm_cov]),
-        tools = [_executable(t) for t in tests + objects],
-        outputs = [out],
-        # Load can change what it measures: the result stays in the working
-        # copy that measured it, out of the disk and remote cache.
-        execution_requirements = {"no-cache": "1"},  # hermeticity: allow
+        arguments = [first, args],
+        inputs = inputs,
+        tools = tools,
+        outputs = [measured],
         mnemonic = "RustCoverage",
         resource_set = _resources,
         progress_message = "Measuring the coverage of %s" % out.basename,
+    )
+    again = ctx.actions.args()
+    again.add("--out", out)
+    again.add("--measured", measured)
+    again.add_all(others, before_each = "--other")
+    again.add("--config", ctx.file.config)
+    ctx.actions.run(
+        executable = ctx.executable._coverage_again,
+        arguments = [again, args],
+        inputs = inputs + [measured, ctx.file.config] + others,
+        tools = tools,
+        outputs = [out],
+        # What it measures again stays in the working copy that measured it,
+        # out of the disk and remote cache.
+        execution_requirements = {"no-cache": "1"},  # hermeticity: allow
+        mnemonic = "RustCoverageAgain",
+        progress_message = "Checking the coverage of %s" % out.basename,
     )
 
 def _rust_coverage_impl(ctx):
@@ -88,17 +115,38 @@ def _rust_coverage_impl(ctx):
     components = [i for i in infos if i.kind == "component"]
     integration = [i for i in infos if i.kind == "integration_test"]
     outputs = []
+
+    def files(path):
+        """The result that counts and the first measurement."""
+        return (
+            ctx.actions.declare_file("%s/%s.json" % (ctx.label.name, path)),
+            ctx.actions.declare_file("%s.measured/%s.json" % (ctx.label.name, path)),
+        )
+
+    together = files("integration") if integration else None
+    first = []
     for target, info in zip(ctx.attr.targets, infos):
         if info.kind != "component":
             continue
-        out = ctx.actions.declare_file("%s/%s/%s.json" % (ctx.label.name, target.label.package, target.label.name.removesuffix(".info")))
-        _coverage_action(ctx, out, [info.code], unit_tests = info.unit_tests, component_tests = info.component_tests)
-        outputs.append(out)
-    if integration:
-        out = ctx.actions.declare_file(ctx.label.name + "/integration.json")
-        _coverage_action(
+        out, measured = files("%s/%s" % (target.label.package, target.label.name.removesuffix(".info")))
+        _coverage_actions(
             ctx,
             out,
+            measured,
+            [together[1]] if together else [],
+            [info.code],
+            unit_tests = info.unit_tests,
+            component_tests = info.component_tests,
+        )
+        outputs.append(out)
+        first.append(measured)
+    if together:
+        out, measured = together
+        _coverage_actions(
+            ctx,
+            out,
+            measured,
+            first,
             [i.code for i in components + integration],
             integration_tests = [t for i in integration for t in i.integration_tests],
             objects = [p for i in components for p in i.programs],
@@ -113,9 +161,19 @@ rust_coverage = rule(
     # tools that read their profiles come from the same nightly toolchain.
     cfg = _coverage_transition,
     attrs = {
+        "config": attr.label(
+            allow_single_file = True,
+            doc = "The project's limits (project.rust.toml).",
+            mandatory = True,
+        ),
         "targets": attr.label_list(providers = [RustCodeInfo]),
         "_coverage": attr.label(
             default = Label("//tools/rust:coverage_runner"),
+            executable = True,
+            cfg = "exec",
+        ),
+        "_coverage_again": attr.label(
+            default = Label("//tools/rust:coverage_again"),
             executable = True,
             cfg = "exec",
         ),

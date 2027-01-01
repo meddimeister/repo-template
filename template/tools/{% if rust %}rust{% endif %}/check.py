@@ -391,21 +391,30 @@ def percent(measure):
     return 100.0 if not measure["count"] else 100.0 * measure["covered"] / measure["count"]
 
 
-def check_coverage(ctx, findings):
-    thresholds = ctx.config["coverage"]
-    for result in ctx.coverage:
+def shortfalls(results, thresholds):
+    """What the coverage results miss of the thresholds: (level, target,
+    message) each, the interface as a level of its own. coverage_again.py
+    measures again what this names, so every threshold belongs here."""
+    for result in results:
         for level, targets in sorted(result["levels"].items()):
             for target, measures in sorted(targets.items()):
                 for kind in ("branches", "functions"):
                     value = percent(measures[kind])
                     if value < thresholds[level]:
-                        findings.add(
-                            ctx.owner_of_target(target),
+                        yield (
+                            level,
+                            target,
                             f"{target}: {level} {kind} coverage {value:.1f} % < {thresholds[level]} % "
                             f"({measures[kind]['covered']}/{measures[kind]['count']})"
                             + "".join(f"; not covered: {u}" for u in measures["branches"].get("uncovered", [])),
                         )
-    check_interface(ctx, findings, thresholds["interface"])
+    yield from interface_shortfalls(results, thresholds["interface"])
+
+
+def check_coverage(ctx, findings):
+    thresholds = ctx.config["coverage"]
+    for _, target, message in shortfalls(ctx.coverage, thresholds):
+        findings.add(ctx.owner_of_target(target), message)
     print(
         "Rust coverage thresholds: "
         + ", ".join(f"{level} {thresholds[level]} %" for level in LEVELS)
@@ -413,11 +422,11 @@ def check_coverage(ctx, findings):
     )
 
 
-def check_interface(ctx, findings, threshold):
+def interface_shortfalls(results, threshold):
     """Every function a component offers other crates is called by its
     component tests or by the integration tests."""
     offered, missed, reached = {}, {}, {}
-    for result in ctx.coverage:
+    for result in results:
         levels = result["levels"]
         for target, measures in levels.get("component", {}).items():
             interface = measures.get("interface", {"count": 0, "missed": []})
@@ -433,8 +442,9 @@ def check_interface(ctx, findings, threshold):
         count = offered[target]
         value = 100.0 if count == 0 else 100.0 * (count - len(uncalled)) / count
         if value < threshold:
-            findings.add(
-                ctx.owner_of_target(target),
+            yield (
+                "interface",
+                target,
                 f"{target}: interface coverage {value:.1f} % < {threshold} %, "
                 f"not called by component or integration tests: {', '.join(sorted(uncalled))}",
             )

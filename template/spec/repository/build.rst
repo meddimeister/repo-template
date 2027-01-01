@@ -100,13 +100,15 @@ it joins ``//:ci`` by itself (see :doc:`ci`).
 Bazel rules
 -----------
 
-* ``sphinx_docs(name, conf, srcs, builder, options, out)``
+* ``sphinx_docs(name, conf, srcs, diagrams, builder, options, out)``
   (``tools/sphinx/defs.bzl``) renders a Sphinx project: ``builder = "html"``
   (default) a directory, ``"typstpdf"`` a single PDF, ``"needs"`` a single
   ``needs.json``; ``needs_json = True`` makes a directory build write
   ``needs.json`` too (output group ``needs_json``). Sphinx warnings fail the
   build unless ``warnings_as_errors = False``; ``options`` overrides
-  ``conf.py`` values (``-D key=value``).
+  ``conf.py`` values (``-D key=value``). ``diagrams`` names
+  ``plantuml_diagram`` targets: Sphinx takes their pictures and starts
+  PlantUML only for diagrams written into a document.
 * ``plantuml_diagram(name, srcs, includes, format)``
   (``tools/plantuml/defs.bzl``) renders standalone ``.puml`` files to SVG or
   PNG, one diagram per file. PlantUML runs on the Bazel-managed JDK with its
@@ -222,10 +224,15 @@ are ground rule 5 (``CLAUDE.md``). A check is never weakened for speed.
    * - **Only the own code** is instrumented or built specially
      - Third-party packages are the bulk of the code and not what is measured
      - Review
-   * - **Split slow steps** and declare the cores they use
-       (``resource_set``)
+   * - **One configuration:** a check's settings go on its own step (an
+       aspect), not on a transition
+     - A transition compiles everything the check depends on once more
+     - Review
+   * - **Split slow steps** and tests into parts of similar length and declare
+       the cores they use (``resource_set``, the tag ``cpu:<n>``)
      - Parts run side by side, and only the affected ones, without
-       overloading the machine
+       overloading the machine; one that needs many cores waits until they
+       are free at once and ends last
      - Review
    * - **Measure** a small edit and a fresh clone before and after a change to
        the build (``bazel test //:ci --profile=<file>``)
