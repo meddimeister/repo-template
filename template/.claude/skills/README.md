@@ -9,8 +9,9 @@ Adjusted to this repository: the glossary and decisions live in the spec,
 tests run through Bazel and are traced to requirements, GitHub is the issue
 tracker, and the spec is human-maintained. `CONVENTIONS.md` holds these
 mappings for all skills. `code-review` is named `review` here, apart from
-Claude Code's built-in `/code-review`. `ui-work` is this template's own,
-not from upstream.
+Claude Code's built-in `/code-review`. `ui-work` and `ui-review` are this
+template's own, not from upstream; `ui-work/CREDITS.md` names the sources
+their standards are distilled from.
 
 These files belong to the template: change them there. To take a newer
 upstream version, diff upstream between the recorded commit and the new one,
@@ -28,6 +29,7 @@ apply what still fits, and update the commit above.
 | `domain-modeling`    | model      | Sharpen terms and decisions against the spec                  |
 | `prototype`          | model      | Throwaway code that answers one design question               |
 | `ui-work`            | model      | UI changes shown as screenshots: before, proposals, after     |
+| `ui-review`          | model      | Audit of an existing UI: ranked findings, nothing changed     |
 | `research`           | model      | Research primary sources into a cited note                    |
 | `tdd`                | model      | Red-green loop at agreed seams, tests as Bazel targets        |
 | `codebase-design`    | model      | Vocabulary for deep modules, seams and interfaces             |

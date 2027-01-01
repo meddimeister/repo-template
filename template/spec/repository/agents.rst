@@ -39,6 +39,11 @@ Working with the owner
   question mark. ``//:lint.wording`` checks it.
 * **Both themes.** Work on a user interface is checked and shown in the
   light and the dark theme, on every screen size (skill ``ui-work``).
+* **A quality floor for user interfaces.** Every user interface meets the
+  floor in ``.claude/skills/ui-work/QUALITY.md``: all states, difficult
+  content, keyboard, WCAG 2.2 level AA, screen sizes and speed. Design
+  choices follow the project's design language first, then ``DESIGN.md``
+  beside it.
 * **Token economy.** ``CLAUDE.md`` is loaded into every conversation, so it
   holds ground rules and pointers; the reference is this chapter. Agents read
   only what a task needs and use subagents only for broad searches or where a
@@ -110,7 +115,10 @@ targets traced to requirements, and GitHub is the issue tracker.
    * - ``ui-work``
      - agent
      - UI changes shown as screenshots: before, proposals from the real
-       code, after
+       code, after; holds the design guidance and the quality floor
+   * - ``ui-review``
+     - agent
+     - Audit of an existing user interface: ranked findings, nothing changed
    * - ``codebase-design``, ``pr``, ``writing-for-agents``
      - agent
      - Deep-module vocabulary; pull request bodies; writing for agents
