@@ -13,11 +13,12 @@ reproducibility_report
     Builds the given targets a second time, in a separate configuration with
     its own output directory, and compares the outputs byte for byte. Equal
     outputs prove they do not depend on the time, the output path or random
-    values, which is what lets Bazel's cache reuse them. A measurement is
-    taken once, for both builds (SHARED_BY_BOTH_BUILDS).
+    values, which is what lets Bazel's cache reuse them.
 
 Both write a report file; check_report.py fails a test when it is not empty.
 """
+
+load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 
 HermeticityInfo = provider(
     doc = "Hermeticity problems found in a target and its dependencies.",
@@ -83,28 +84,62 @@ hermeticity_report = rule(
 
 _EXECUTION_INFO = "//command_line_option:modify_execution_info"
 
+# The second build must never take a result of the first from a shared cache
+# (--disk_cache; with path mapping their actions are alike): the comparison
+# would prove nothing. So its actions do not use one, except the slow kinds
+# below. Those carry a mark nothing reads, which makes them other actions than
+# the first build's: the cache holds the results of both builds, each from a
+# run of its own. _marked_aspect fails the build when one lacks it.
+_MARK = "HERMETICITY_BUILD"
+_MARKED = ["SphinxBuild"]
+
+# What the transitions of this check read and set. Starlark cannot
+# read the other flags when the command line sets them, so their values are
+# replaced.
+SECOND_BUILD_INPUTS = []
+SECOND_BUILD_SETTINGS = [
+    "//tools/hermeticity:rebuild",
+    _EXECUTION_INFO,
+]
+
 def _rebuild_transition_impl(_settings, _attr):
-    # Never from a disk or remote cache: with path mapping it would return the
-    # first build's outputs, and the comparison would prove nothing. Replaces
-    # the flag's value: Starlark cannot read one set on the command line.
     return {
         "//tools/hermeticity:rebuild": True,
-        _EXECUTION_INFO: [".*=+no-cache"],
+        _EXECUTION_INFO: ["(?!(%s)$).*=+no-cache" % "|".join(_MARKED)],
     }
-
-# What a transition returns to leave the second build: both builds then share
-# what is built behind it. Only for measurements (the coverage of the Rust
-# tests): running a test observes it and may differ from run to run, while
-# everything built from the measurement must still be reproducible.
-SHARED_BY_BOTH_BUILDS = {
-    "//tools/hermeticity:rebuild": False,
-    _EXECUTION_INFO: [],
-}
 
 _rebuild_transition = transition(
     implementation = _rebuild_transition_impl,
-    inputs = [],
-    outputs = ["//tools/hermeticity:rebuild", _EXECUTION_INFO],
+    inputs = SECOND_BUILD_INPUTS,
+    outputs = SECOND_BUILD_SETTINGS,
+)
+
+# For a rule of ours whose action is in _MARKED: this attribute, and the
+# action's env = build_mark(ctx).
+BUILD_MARK_ATTRS = {
+    "_second_build": attr.label(default = Label("//tools/hermeticity:rebuild")),
+}
+
+def build_mark(ctx):
+    """The variable that marks the second build's actions, for their env."""
+    return {_MARK: "second"} if ctx.attr._second_build[BuildSettingInfo].value else {}
+
+def _marked_aspect_impl(target, ctx):
+    if ctx.attr._second_build[BuildSettingInfo].value:
+        for action in target.actions:
+            if action.mnemonic in _MARKED and _MARK not in str(action.env):
+                fail("%s: its %s action in the second build lacks %s, so a shared cache could answer it with the first build's result" % (
+                    target.label,
+                    action.mnemonic,
+                    _MARK,
+                ))
+    return []
+
+_marked_aspect = aspect(
+    implementation = _marked_aspect_impl,
+    attr_aspects = ["*"],
+    attrs = BUILD_MARK_ATTRS,
+    doc = "Fails when an action of the second build could be taken for one of the first.",
 )
 
 def _files_by_path(targets):
@@ -132,7 +167,7 @@ _reproducibility_report = rule(
     implementation = _reproducibility_report_impl,
     attrs = {
         "targets": attr.label_list(mandatory = True),
-        "rebuilt": attr.label_list(cfg = _rebuild_transition, mandatory = True),
+        "rebuilt": attr.label_list(aspects = [_marked_aspect], cfg = _rebuild_transition, mandatory = True),
         "_compare": attr.label(
             default = "//tools/hermeticity:compare",
             executable = True,

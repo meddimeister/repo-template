@@ -5,6 +5,7 @@ PlantUML on the Bazel-managed JDK with a pinned jar; sphinx_build.py does
 the rest (scratch directories, collecting the output) without a shell.
 """
 
+load("//tools/hermeticity:defs.bzl", "BUILD_MARK_ATTRS", "build_mark")
 load("//tools/plantuml:defs.bzl", "PLANTUML_FLAGS")
 
 # Builders that produce a single file rather than a directory: builder ->
@@ -54,6 +55,7 @@ def _sphinx_docs_impl(ctx):
         inputs = ctx.files.srcs + [conf] + ctx.files._fonts,
         outputs = outputs,
         tools = [ctx.attr._plantuml[DefaultInfo].files_to_run],
+        env = build_mark(ctx),
         mnemonic = "SphinxBuild",
         progress_message = "Building Sphinx %s docs %%{label}" % ctx.attr.builder,
     )
@@ -62,7 +64,7 @@ def _sphinx_docs_impl(ctx):
 sphinx_docs = rule(
     implementation = _sphinx_docs_impl,
     doc = "Renders a Sphinx project (rst + plantuml) into a directory, or a PDF for builder 'typstpdf'.",
-    attrs = {
+    attrs = BUILD_MARK_ATTRS | {
         "conf": attr.label(
             allow_single_file = ["conf.py"],
             mandatory = True,

@@ -84,6 +84,7 @@ py_test(
 bool_flag(
     name = "rebuild",
     build_setting_default = False,
+    visibility = ["//tools:__subpackages__"],  # rules that mark their actions (build_mark)
 )
 
 py_binary(
