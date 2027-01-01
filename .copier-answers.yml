@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier; do not edit manually.
-_commit: v0.1.0-95-gdbc5b6f
+_commit: v0.1.0-97-gb90acdd
 _src_path: .
 author: repo-template contributors
 description: 'Copier template for new idea repos: hermetic Bazel build, Sphinx/PlantUML

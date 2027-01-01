@@ -4,8 +4,10 @@
     Restores the files under their workspace paths in a temporary directory
     and runs every --check command there. Fails if one of them fails.
   bazel run //:format.<type>  (fix)
-    Runs every --fix command on the files in the workspace, then the checks,
-    to show what is left to fix by hand.
+    Runs every --fix command on the restored files and puts the changed ones
+    back, then the checks, to show what is left to fix by hand. In the
+    workspace itself dprint would find no file of a git worktree, whose
+    folder the main checkout ignores.
 
 The settings come from <type>.lint.json, written by linter() (defs.bzl) from
 tools/lint/BUILD.bazel. Each command is one string, split like a shell would
@@ -20,6 +22,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 from python.runfiles import Runfiles
 
@@ -44,6 +47,14 @@ def run(commands, tools, files, cwd, env):
     return failed
 
 
+def put_back(paths, directory, workspace):
+    """Writes the files that a fix changed in directory to the workspace."""
+    for path in paths:
+        fixed, own = Path(directory, path), Path(workspace, path)
+        if fixed.read_bytes() != own.read_bytes():
+            own.write_bytes(fixed.read_bytes())
+
+
 def main(settings_path, mode):
     """Runs the linter of settings_path (runfiles path of <type>.lint.json) in mode check or fix."""
     runfiles = Runfiles.Create()
@@ -59,19 +70,17 @@ def main(settings_path, mode):
         # Tools find their runfiles; caches stay out of the home directory.
         env = dict(os.environ, **runfiles.EnvVars(), XDG_CACHE_HOME=tmp, DPRINT_CACHE_DIR=tmp)
 
+        directory = os.path.join(tmp, "workspace")
+        paths = tree.restore(settings["files"], directory)
         if mode == "fix":
-            workspace = os.environ["BUILD_WORKSPACE_DIRECTORY"]
-            paths = sorted(tree.files(settings["files"]))
-            run(settings["fix"], tools, paths, workspace, env)
-            # The rest cannot be fixed automatically.
-            failed = run(settings["check"], tools, paths, workspace, env)
-            print(f"{len(paths)} {name} files formatted" + ("; fix the rest by hand." if failed else "."))
-            sys.exit(int(failed))
+            run(settings["fix"], tools, paths, directory, env)
+            put_back(paths, directory, os.environ["BUILD_WORKSPACE_DIRECTORY"])
+        # After a fix: the rest cannot be fixed automatically.
+        failed = run(settings["check"], tools, paths, directory, env)
 
-        workspace = os.path.join(tmp, "workspace")
-        paths = tree.restore(settings["files"], workspace)
-        failed = run(settings["check"], tools, paths, workspace, env)
-
+    if mode == "fix":
+        print(f"{len(paths)} {name} files formatted" + ("; fix the rest by hand." if failed else "."))
+        sys.exit(int(failed))
     if failed:
         hint = f"bazel run //:format.{name}, then fix the rest by hand" if settings["fix"] else "by hand"
         print(f"\nFix with: {hint}")
