@@ -4,10 +4,11 @@
                     unsandboxed strategies, no network for actions; .bazelrc
                     itself sets --incompatible_strict_action_env,
                     --sandbox_default_allow_network=false and empties the
-                    host folders (--sandbox_tmpfs_path)
+                    host folders (--sandbox_tmpfs_path), and results are
+                    reused between working copies (--disk_cache)
   BUILD, .bzl       no ctx.actions.run_shell, genrule or sh_* (host shell),
                     no use_default_shell_env, no tags or execution
-                    requirements that leave the sandbox
+                    requirements that leave the sandbox or the cache
   MODULE files      every download pinned by a hash, overrides pinned, pip
                     hubs take prebuilt wheels only (download_only = True)
   Python locks      every package pinned with a hash
@@ -38,6 +39,8 @@ REQUIRED_FLAGS = {
         "--incompatible_strict_action_env",
         "--sandbox_default_allow_network=false",
         "--enable_platform_specific_config",
+        "--disk_cache=~/.cache/bazel/disk-cache",
+        "--experimental_output_paths=strip",
         *(f"--sandbox_tmpfs_path={p}" for p in HOST_FOLDERS),
     ],
 }
@@ -59,6 +62,10 @@ FORBIDDEN_FLAGS = [
         r"^--noincompatible_sandbox_hermetic_tmp$|^--incompatible_sandbox_hermetic_tmp=(false|0)$",
         "shares the host /tmp with actions",
     ),
+    (r"^--disk_cache=?$", "turns off the cache all working copies share"),
+    (r"^--nocache_test_results$|^--cache_test_results=(no|false|0)$", "runs every test again on every build"),
+    (r"^--nouse_action_cache$|^--use_action_cache=(no|false|0)$", "turns off the reuse of results"),
+    (r"^--experimental_output_paths=(off|content)$", "builds the same step once per configuration"),
 ]
 
 
@@ -92,6 +99,10 @@ FORBIDDEN_CODE = [
     ),
     (r"\buse_default_shell_env\s*=\s*True", "gives the action the host environment"),
     (r"[\"'](no-sandbox|requires-network|no-remote-exec)[\"']", "takes actions out of the sandbox"),
+    (
+        r"[\"'](no-cache|no-remote|no-remote-cache|external)[\"']",
+        "runs again although nothing it reads changed; say why in a comment when it must",
+    ),
     (r"\btags\s*=\s*\[[^\]]*[\"']local[\"']", "runs actions outside the sandbox"),
     (r"\blocal\s*=\s*(True|1)\b", "runs actions outside the sandbox"),
 ]
@@ -199,7 +210,7 @@ def main():
             errors += check(path, source.read_text(encoding="utf-8"))
     if errors:
         print("\n".join(errors))
-        print("\nSee ground rule 1 in CLAUDE.md: builds must be hermetic.")
+        print("\nSee ground rules 1 and 5 in CLAUDE.md: builds are hermetic and stay fast.")
         return 1
     print("The Bazel sources follow the hermeticity rules.")
     return 0

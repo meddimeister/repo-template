@@ -20,7 +20,9 @@
 #      build in //:hermeticity, and that a failing and a hanging test fail
 #      the coverage run with their name and output, also in development;
 #   6. plant a library that differs on every build and check that the double
-#      build finds it, also when both builds come from the shared cache.
+#      build finds it, also when both builds come from the shared cache;
+#   7. check that a second working copy builds nothing slow again, and that a
+#      step which opts out of the cache is rejected (ground rule 5).
 #
 # Usage: tests/rust_example/run.sh <work directory>
 # Runs from the template repository's root, at its committed HEAD. Needs
@@ -254,10 +256,38 @@ echo 'pub static BUILT: &str = include_str!(concat!(env!("OUT_DIR"), "/time.txt"
 for cache in "a first run" "a full cache"; do
   bazel build //planted:report
   [ -s bazel-bin/planted/report.txt ] || fail "the double build misses a difference after $cache"
+  grep -q "libplanted.*differs" bazel-bin/planted/report.txt || fail "the report does not name the library"
+  grep -q "time.txt.*build script" bazel-bin/planted/report.txt || fail "the report does not name the build script"
   echo "ok: the double build finds the difference after $cache"
   bazel clean
 done
 rm -rf planted
+
+step "A second working copy reuses what the first one built"
+bazel test //:ci
+second="$work/a-second-working-copy"
+rm -rf "$second"
+git clone -q "$example" "$second"
+(cd "$second" && bazel test //:ci --execution_log_json_file="$work/second.json")
+# What ran rather than came from the cache, by kind of step.
+ran="$(awk -F'"' '/^  "mnemonic":/ {m = $4} /^  "runner":/ {if ($4 != "disk cache hit") print m}' "$work/second.json" |
+  sort | uniq -c)"
+echo "$ran"
+grep -q '"runner": "disk cache hit"' "$work/second.json" || fail "the second copy took nothing from the cache"
+if grep -E ' (CargoBuildScriptRun|Clippy|RustReference|Rustc|Rustdoc|SphinxBuild|TestRunner)$' <<<"$ran"; then
+  fail "the second working copy repeats slow steps (ground rule 5)"
+fi
+rm -f "$work/second.json"
+echo "ok: nothing slow ran again"
+
+step "A target that opts out of the cache is rejected"
+printf 'filegroup(\n    name = "uncached",\n    tags = ["no-cache"],\n)\n' >>demo/BUILD.bazel
+if output="$(bazel test //tools/hermeticity:sources 2>&1)"; then
+  fail "//tools/hermeticity:sources accepts a target without a cache"
+fi
+grep -q "runs again although nothing it reads changed" <<<"$output" || fail "unexpected: $output"
+echo "ok: a target without a cache is rejected"
+git checkout -q -- .
 
 echo
 echo "The Rust quality process works and its checks reject what they should."

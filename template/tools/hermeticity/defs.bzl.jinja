@@ -180,7 +180,44 @@ _marked_aspect = aspect(
     doc = "Fails when an action of the second build could be taken for one of the first.",
 )
 
-def _files_by_path(targets):
+{% if rust %}# A package's build script (build.rs) that writes something else on every run,
+# often the folder it ran in, makes Bazel build all that uses the package
+# again, even where no final output shows the difference.
+_BuildScriptsInfo = provider(
+    doc = "What the build scripts of a target and its dependencies wrote.",
+    fields = {"outputs": "depset of directories (OUT_DIR)"},
+)
+
+def _build_scripts_aspect_impl(target, ctx):
+    own = [
+        f
+        for action in target.actions
+        if action.mnemonic == "CargoBuildScriptRun"
+        for f in action.outputs.to_list()
+        if f.is_directory and f.basename.endswith(".out_dir")
+    ]
+    transitive = [
+        dep[_BuildScriptsInfo].outputs
+        for name in dir(ctx.rule.attr)
+        for dep in _attr_targets(getattr(ctx.rule.attr, name))
+        if _BuildScriptsInfo in dep
+    ]
+    return [_BuildScriptsInfo(outputs = depset(own, transitive = transitive))]
+
+_build_scripts_aspect = aspect(
+    implementation = _build_scripts_aspect_impl,
+    attr_aspects = ["*"],
+    doc = "Collects what the build scripts of a target and its dependencies wrote.",
+)
+
+def _build_scripts(targets):
+    """The build scripts' outputs by path; a path has one for each configuration."""
+    found = {}
+    for f in depset(transitive = [t[_BuildScriptsInfo].outputs for t in targets]).to_list():
+        found.setdefault(f.short_path, []).append(f)
+    return found
+
+{% endif %}def _files_by_path(targets):
     return {f.short_path: f for t in targets for f in t[DefaultInfo].files.to_list()}
 
 def _reproducibility_report_impl(ctx):
@@ -191,10 +228,20 @@ def _reproducibility_report_impl(ctx):
     args.add("--report", report)
     for path in sorted(original):
         args.add_all("--pair", [path, original[path], rebuilt[path]], expand_directories = False)
+    inputs = original.values() + rebuilt.values()
+{%- if rust %}
+    scripts = _build_scripts(ctx.attr.targets)
+    for path, outputs in _build_scripts(ctx.attr.rebuilt).items():
+        for output in outputs:
+            first = scripts.get(path, [])
+            if output not in first:  # else shared by both builds
+                args.add_all("--build-script", [path, output] + first, expand_directories = False)
+                inputs += [output] + first
+{%- endif %}
     ctx.actions.run(
         executable = ctx.executable._compare,
         arguments = [args],
-        inputs = original.values() + rebuilt.values(),
+        inputs = depset(inputs),
         outputs = [report],
         mnemonic = "CompareRebuild",
         progress_message = "Comparing the rebuilt outputs of %{label}",
@@ -204,8 +251,8 @@ def _reproducibility_report_impl(ctx):
 _reproducibility_report = rule(
     implementation = _reproducibility_report_impl,
     attrs = {
-        "targets": attr.label_list(mandatory = True),
-        "rebuilt": attr.label_list(aspects = [_marked_aspect], cfg = _rebuild_transition, mandatory = True),
+        "targets": attr.label_list({% if rust %}aspects = [_build_scripts_aspect], {% endif %}mandatory = True),
+        "rebuilt": attr.label_list(aspects = [_marked_aspect{% if rust %}, _build_scripts_aspect{% endif %}], cfg = _rebuild_transition, mandatory = True),
         "_compare": attr.label(
             default = "//tools/hermeticity:compare",
             executable = True,

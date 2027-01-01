@@ -121,6 +121,34 @@ code but not the spec is stopped once and must check the spec, or state that
 it is not affected. `bazel test //:traceability` and `//:docs.check` keep
 the links and the public targets consistent.
 
+## 5. The build stays fast
+
+A change runs only the steps it affects; everything else comes from the
+cache, in every working copy. Speed never costs a check: make a check
+reuse more, not test less. ("Speed" in `spec/repository/build.rst`.)
+
+- **Narrow inputs.** A target reads the files it needs, never the whole
+  repository or a whole folder for convenience. Only the lints and
+  consistency checks read every source, and nothing else depends on them.
+  Group tests by what they need: one target per spec or module, not one for
+  all.
+- **No volatile content.** What others build on holds no line numbers,
+  absolute or sandbox paths, or names derived from them: they change without
+  a change in meaning and everything behind them runs again. This counts for
+  intermediate results and third-party packages too: pin or patch the cause.
+- **Reuse is the default.** No `no-cache` or similar tag, no flag that turns
+  a cache off. An exception carries its reason and `hermeticity: allow`.
+- **Instrument, optimize and rebuild only the own code**, not the
+  third-party packages, unless it is measured to pay off.
+- **Split slow steps, declare their cores.** A step that runs things in
+  parallel tells Bazel with `resource_set`; waiting tests run side by side.
+- **Measure.** After a change to the build, rules or test layout, compare a
+  small edit and a fresh clone before and after (`--profile`); a slowdown is
+  a defect: fix it or get the owner's decision.
+
+`bazel test //:hermeticity` checks the flags, the tags and that the results
+others build on are the same every time.
+
 # Public targets
 
 <!-- begin generated: public targets (bazel run //:docs; do not edit) -->

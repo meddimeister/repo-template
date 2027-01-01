@@ -77,7 +77,7 @@ def _coverage_action(ctx, out, codes, unit_tests = None, component_tests = [], i
         outputs = [out],
         # Load can change what it measures: the result stays in the working
         # copy that measured it, out of the disk and remote cache.
-        execution_requirements = {"no-cache": "1"},
+        execution_requirements = {"no-cache": "1"},  # hermeticity: allow
         mnemonic = "RustCoverage",
         resource_set = _resources,
         progress_message = "Measuring the coverage of %s" % out.basename,
