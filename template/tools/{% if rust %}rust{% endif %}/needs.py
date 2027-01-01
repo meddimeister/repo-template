@@ -8,6 +8,9 @@ tagged in it; every
 test becomes a need of type test (TEST-<CRATE>-<TEST PATH>) that verifies
 what its tags name. The specification imports them (sphinx_rust.py), so its
 links are checked like any other and needs.json holds the whole trace.
+
+Needs hold no line numbers or line counts: nearly every edit changes those,
+and each change would build the whole specification again.
 """
 
 import json
@@ -64,7 +67,6 @@ def needs_of(model):
                 "crate": model["crate"],
                 "complexity": str(code_file["complexity"]),
                 "max_complexity": str(max([f["complexity"] for f in functions] or [0])),
-                "lines": str(code_file["lines"]),
             }
         for test in code_file["tests"]:
             nid = test_need_id(model, code_file, test)
@@ -72,7 +74,7 @@ def needs_of(model):
                 "id": nid,
                 "type": "test",
                 "title": test["name"],
-                "content": f"``{code_file['path']}``, line {test['line']}: {test['level'] or 'no'} level test.",
+                "content": f"``{code_file['path']}``: {test['level'] or 'no'} level test.",
                 "verifies": sorted(set(test["verifies"])),
                 "level": test["level"] or "",
                 "path": code_file["path"],

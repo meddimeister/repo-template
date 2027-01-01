@@ -45,6 +45,19 @@ _SVG_BUILDERS = {"typst", "typstpdf"}
 _FONT = 'skinparam defaultFontName "DejaVu Sans"'
 
 
+def _relative_folders(app, doctree):
+    """Names each diagram's folder from the document root. Sphinx follows the
+    sandbox's links into the checkout, whose path would end up in the
+    pictures' names and make the output depend on where the checkout lies."""
+    checkout = os.path.dirname(os.path.realpath(os.path.join(app.confdir, "conf.py")))
+    for node in doctree.findall(plantuml):
+        folder = os.path.realpath(os.path.join(app.srcdir, node["incdir"]))
+        for root in (os.path.realpath(app.srcdir), checkout):
+            if os.path.commonpath([root, folder]) == root:
+                node["incdir"] = os.path.relpath(folder, root)
+                break
+
+
 def _replace_diagrams(app, doctree, docname):
     if app.builder.format in _NATIVE_BUILDERS:
         return
@@ -70,6 +83,7 @@ def _replace_diagrams(app, doctree, docname):
 
 def setup(app):
     app.setup_extension("sphinxcontrib.plantuml")
+    app.connect("doctree-read", _relative_folders)
     # Late, so diagrams other extensions create while resolving the doctree
     # (e.g. sphinx-needs' needflow, at the default priority 500) are included.
     app.connect("doctree-resolved", _replace_diagrams, priority=700)

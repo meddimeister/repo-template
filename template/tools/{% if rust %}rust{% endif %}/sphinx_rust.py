@@ -43,7 +43,6 @@ FIELDS = {
     "crate": {"description": "Code or test: the crate", "nullable": True},
     "complexity": {"description": "Code: summed cyclomatic complexity", "nullable": True},
     "max_complexity": {"description": "Code: highest cyclomatic complexity of a function", "nullable": True},
-    "lines": {"description": "Code: lines of code", "nullable": True},
 }
 
 LINKS = {
