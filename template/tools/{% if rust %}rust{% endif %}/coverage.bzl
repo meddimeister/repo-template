@@ -6,8 +6,14 @@ more, with the pinned nightly toolchain and branch coverage instrumentation
 them in actions and writes one coverage file per component and one for the
 integration tests. The tests run in the action's sandbox, without network,
 like any test.
+
+A coverage run measures: it is not a build that must give the same result
+twice. So it runs once for both builds of //:hermeticity, which still proves
+that the report built from it is reproducible, and its result never enters a
+shared cache. A failing test fails the run.
 """
 
+load("//tools/hermeticity:defs.bzl", "SHARED_BY_BOTH_BUILDS")
 load(":defs.bzl", "RustCodeInfo")
 load(":quality.bzl", "files_with_manifest")
 
@@ -15,7 +21,7 @@ _CHANNEL = "@rules_rust//rust/toolchain/channel"
 _RUSTC_FLAGS = "@rules_rust//rust/settings:extra_rustc_flags"
 
 def _coverage_transition_impl(_settings, _attr):
-    return {
+    return SHARED_BY_BOTH_BUILDS | {
         _CHANNEL: "nightly",
         _RUSTC_FLAGS: ["-Cinstrument-coverage", "-Zcoverage-options=branch"],
     }
@@ -23,7 +29,7 @@ def _coverage_transition_impl(_settings, _attr):
 _coverage_transition = transition(
     implementation = _coverage_transition_impl,
     inputs = [],
-    outputs = [_CHANNEL, _RUSTC_FLAGS],
+    outputs = SHARED_BY_BOTH_BUILDS.keys() + [_CHANNEL, _RUSTC_FLAGS],
 )
 
 def _executable(target):
@@ -60,6 +66,9 @@ def _coverage_action(ctx, out, codes, unit_tests = None, component_tests = [], i
         inputs = depset(codes + [toolchain.llvm_profdata, toolchain.llvm_cov]),
         tools = [_executable(t) for t in tests + objects],
         outputs = [out],
+        # Load can change what it measures: the result stays in the working
+        # copy that measured it, out of the disk and remote cache.
+        execution_requirements = {"no-cache": "1"},
         mnemonic = "RustCoverage",
         progress_message = "Measuring the coverage of %s" % out.basename,
     )

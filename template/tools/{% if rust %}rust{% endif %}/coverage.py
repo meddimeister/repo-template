@@ -22,27 +22,56 @@ tests did not call.
 Results are keyed by unit (UNIT-...), a program by its file. A unit is the
 functions its Unit tags give it, in whichever files; a branch counts for the
 innermost function around it. Test code and functions with a Coverage-exempt
-tag are not counted. Test outcomes are recorded, not
-enforced (//:rust.test fails on a failing test), so the report shows them.
+tag are not counted.
+
+A failing test, or one that runs longer than TEST_LIMIT, fails the run with
+the test's output once every level ran: what a failing test covers says
+nothing, and a result that is not written is measured again by the next
+build. So a written result only has tests that passed or are ignored.
 """
 
 import argparse
 import json
+import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
-RESULT = re.compile(r"^test (\S+) \.\.\. (ok|FAILED|ignored)", re.M)
+RESULT = re.compile(r"^test (\S+) \.\.\. (ok|ignored)", re.M)
+STARTED = re.compile(r"^test (\S+)(?: - should panic)? \.\.\. ", re.M)
 
+TEST_LIMIT = 300  # seconds one test may run: Bazel's default for a whole test target
 
 ENVIRONMENTS = {}  # binary -> the environment its test runs with
 
 
-def run_tests(binary, filters, profile_dir, outcomes):
+def wait(process, output):
+    """Waits for a test binary that runs one test after the other and writes to
+    the file output. Kills it, with every process it started, when one test
+    runs longer than TEST_LIMIT; returns that test's name, else None."""
+    test, since = "(before the first test)", time.monotonic()
+    while True:
+        try:
+            process.wait(timeout=1)
+            return None
+        except subprocess.TimeoutExpired:
+            started = STARTED.findall(output.read_text(encoding="utf-8", errors="replace"))
+        if started and started[-1] != test:
+            test, since = started[-1], time.monotonic()
+        elif time.monotonic() - since > TEST_LIMIT:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+            return test
+
+
+def run_tests(binary, filters, profile_dir, outcomes, failures):
     """Runs a test binary in its runfiles tree, in its test's environment and
-    with a temporary directory of its own; returns its profile files."""
+    with a temporary directory of its own; returns its profile files. Adds
+    what went wrong, with the output, to failures."""
     runfiles = Path(binary + ".runfiles")
     cwd = runfiles / "_main" if (runfiles / "_main").is_dir() else Path.cwd()
     profile_dir.mkdir(parents=True, exist_ok=True)
@@ -60,9 +89,18 @@ def run_tests(binary, filters, profile_dir, outcomes):
     if runfiles.is_dir():
         env["RUNFILES_DIR"] = str(runfiles.resolve())
     args = [str(Path(binary).resolve()), *(["--exact", *filters] if filters else [])]
-    result = subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, check=False)
-    for name, outcome in RESULT.findall(result.stdout):
-        outcomes[f"{Path(binary).name}::{name}"] = outcome
+    output = profile_dir / "output.txt"  # a file: a process the test leaves behind cannot block it
+    with output.open("wb") as out:
+        process = subprocess.Popen(args, cwd=cwd, env=env, stdout=out, stderr=out, start_new_session=True)
+        stuck = wait(process, output)
+    text = output.read_text(encoding="utf-8", errors="replace")
+    name = Path(binary).name
+    if stuck:
+        failures.append(f"{name}: test {stuck} ran longer than {TEST_LIMIT} s and was stopped\n{text}")
+    elif process.returncode != 0:
+        failures.append(f"{name}: failed (exit code {process.returncode})\n{text}")
+    for test, outcome in RESULT.findall(text):
+        outcomes[f"{name}::{test}"] = outcome
     return sorted(profile_dir.glob("*.profraw"))
 
 
@@ -172,17 +210,17 @@ def main():
 
     models = [json.loads(Path(p).read_text(encoding="utf-8")) for p in tools.code]
     components = [m for m in models if m["kind"] == "component"]
-    outcomes, levels = {}, {}
+    outcomes, levels, failures = {}, {}, []
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
 
         def level(name, binary_filters, files):
             profiles, objects = [], []
             for index, (binary, filters) in enumerate(binary_filters):
-                profiles += run_tests(binary, filters, work / name / str(index), outcomes)
+                profiles += run_tests(binary, filters, work / name / str(index), outcomes, failures)
                 objects.append(binary)
             objects += [o for o in tools.object if o not in objects]
-            if not objects:
+            if not objects or failures:  # nothing to measure, or not worth it
                 return {}
             (work / name).mkdir(parents=True, exist_ok=True)
             return measure(export(profiles, objects, tools, work / name), files)
@@ -218,6 +256,10 @@ def main():
                 targets.update(targets_of(model, program=True))
             levels["integration"] = level("integration", [(b, []) for b in tools.integration_binary], targets)
 
+    if failures:
+        print("Coverage not measured: tests failed in the coverage build.\n", file=sys.stderr)
+        print("\n".join(failures), file=sys.stderr)
+        return 1
     with open(tools.out, "w", encoding="utf-8") as f:
         json.dump({"levels": levels, "tests": outcomes}, f, indent=1, sort_keys=True)
         f.write("\n")

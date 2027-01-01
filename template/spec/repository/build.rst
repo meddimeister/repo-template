@@ -182,4 +182,6 @@ when the inputs fully determine the output.
      - Every public build target (and the diagrams and ``needs.json``) is
        built a second time, in its own output directory, and compared byte
        for byte with the first build. The second build never comes from the
-       shared cache, which would return the first one's outputs.
+       shared cache, which would return the first one's outputs. Running a
+       test is a measurement, not a build: where an output is made from one
+       (the coverage of Rust tests), both builds use the same measurement.

@@ -288,8 +288,9 @@ Before writing Rust code:
   crates is called by its component tests or the integration tests.
 - **Quality level:** each component's package has `quality.toml`
   (`level = "development"` or `"production"`; `"test-support"` for a crate
-  only tests use); in development the checks only report. New code aims at production; never move a component back to
-  development without the owner's decision.
+  only tests use); in development the checks only report, but a failing test
+  still fails the coverage run. New code aims at production; never move a
+  component back to development without the owner's decision.
 - **Document like the Rust standard:** every function, private ones too,
   starts with a one-sentence summary, then prose naming its inputs and
   result, and `# Errors`, `# Panics`, `# Safety` where it can fail, panic

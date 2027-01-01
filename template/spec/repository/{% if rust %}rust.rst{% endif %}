@@ -147,7 +147,8 @@ says how strictly the process applies to it:
 ``development``
    Building, the tests, the API documentation and formatting must pass; the
    checks below run and the report shows their findings, but they do not
-   fail. For new code finding its shape, and for existing code on its way
+   fail. A failing test fails the coverage run at this level too. For new
+   code finding its shape, and for existing code on its way
    into the process.
 ``production``
    Every check fails on a finding.
@@ -260,10 +261,22 @@ How it is built
   calls of the macros, so no component escapes the checks.
 * **Coverage:** the instrumented tests run in build actions, one unit at a
   time for the unit level, without network and with a temporary directory
-  of their own (``TEST_TMPDIR``, ``TMPDIR``), like any test.
+  of their own (``TEST_TMPDIR``, ``TMPDIR``), like any test. A failing
+  test, or one running longer than 5 minutes, fails the run with the test's
+  output, at every quality level: what it covers says nothing, so neither
+  the coverage check nor the report is built until it passes.
+* **Measured once:** a coverage run observes the tests, and timing can
+  change which branches they take. Both builds of ``//:hermeticity`` use the
+  same measurement: the check proves that the report depends only on its
+  inputs, not that the tests behave the same every time. A test that fails
+  now and then fails the run; a branch that only some runs take shows as a
+  **coverage** finding in a run that misses it, if that puts the level below
+  its threshold. The result stays in the working copy that measured it, out
+  of the shared cache.
 * **Report:** ``bazel build //:rust.report`` writes ``report.html`` and
   ``model.json``: the specification's needs with the code's, enriched with
-  coverage per level and test outcomes, in sphinx-needs' JSON format.
+  coverage per level and each test's outcome (passed, ignored or not run),
+  in sphinx-needs' JSON format.
 
 How to add Rust code
 --------------------

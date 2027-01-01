@@ -15,7 +15,10 @@
 #      complexity limit, an untested function, an offered function only its
 #      unit tests call, an unwrap) and check that each
 #      fails; then put the component in development and check that the same
-#      faults are reported but do not fail.
+#      faults are reported but do not fail;
+#   5. check that coverage is measured once, for the report and its second
+#      build in //:hermeticity, and that a failing and a hanging test fail
+#      the coverage run with their name and output, also in development.
 #
 # Usage: tests/rust_example/run.sh <work directory>
 # Runs from the template repository's root, at its committed HEAD. Needs
@@ -181,6 +184,37 @@ grep -q "^DEV .*unwrap" <<<"$clippy_output" ||
   fail "the clippy check does not report the development component's finding"
 echo "ok: a component in development passes and its findings are reported"
 git checkout -q -- .
+
+step "Coverage is measured once, for both builds of the report"
+# The actions that measure, as //:hermeticity (which builds the report twice)
+# and //:rust.report need them: one per component, one for the integration tests.
+runs="$(bazel aquery 'mnemonic("RustCoverage", deps(//tools/hermeticity:reproducible + //tools/rust:report))' \
+  2>/dev/null | grep -c '^action ')"
+[ "$runs" = 2 ] || fail "coverage is measured by $runs actions, not by 2"
+reports="$(bazel aquery 'mnemonic("RustReport", deps(//tools/hermeticity:reproducible))' 2>/dev/null |
+  grep -c '^action ')"
+[ "$reports" = 2 ] || fail "//:hermeticity builds the report $reports times, not twice"
+echo "ok: the report is built twice from one measurement"
+
+step "A failing or hanging test fails the coverage run, also in development"
+coverage_fails_with() {
+  local output expected
+  sed -i 's|^level = "production"$|level = "development"|' demo/quality.toml
+  if output="$(bazel test //tools/rust:coverage 2>&1)"; then
+    fail "the coverage run accepts $1"
+  fi
+  for expected in "${@:2}"; do
+    grep -qF "$expected" <<<"$output" || fail "the coverage run does not say '$expected' for $1:
+$output"
+  done
+  echo "ok: the coverage run rejects $1"
+  git checkout -q -- .
+}
+sed -i 's|^    fn bounds() {$|    fn bounds() {\n        assert_eq!(1, 2, "broken on purpose");|' demo/src/limit.rs
+coverage_fails_with "a failing test" "limit::tests::bounds" "broken on purpose"
+sed -i 's|^TEST_LIMIT = .*|TEST_LIMIT = 3|' tools/rust/coverage.py
+sed -i 's|^    fn bounds() {$|    fn bounds() {\n        std::thread::sleep(std::time::Duration::from_secs(600));|' demo/src/limit.rs
+coverage_fails_with "a hanging test" "test limit::tests::bounds ran longer than 3 s"
 
 echo
 echo "The Rust quality process works and its checks reject what they should."
