@@ -299,7 +299,8 @@ never the `fnox` command or the key. Secrets never reach Bazel actions;
 `README.md`). Typed by the owner: `/grill-me`, `/grill-with-docs`,
 `/to-tickets`, `/implement`, `/handoff`, `/retro`. Picked up by the agent
 when they fit: `tdd`, `diagnosing-bugs`, `review`, `prototype`, `ui-work`,
-`research`, `codebase-design`, `domain-modeling`, `pr`, `writing-for-agents`.
+`ui-review`, `research`, `codebase-design`, `domain-modeling`, `pr`,
+`writing-for-agents`.
 `.claude/skills/CONVENTIONS.md` maps them onto this repository.
 
 # Project-specific notes
