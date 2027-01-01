@@ -91,7 +91,7 @@ _EXECUTION_INFO = "//command_line_option:modify_execution_info"
 # the first build's: the cache holds the results of both builds, each from a
 # run of its own. _marked_aspect fails the build when one lacks it.
 _MARK = "HERMETICITY_BUILD"
-_MARKED = ["SphinxBuild"]
+_MARKED = ["PlantUML", "SphinxBuild"]
 
 # The settings the transitions of this check read and set. Starlark cannot
 # read the other flags when the command line sets them, so their values are

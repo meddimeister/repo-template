@@ -6,7 +6,7 @@ the rest (scratch directories, collecting the output) without a shell.
 """
 
 load("//tools/hermeticity:defs.bzl", "BUILD_MARK_ATTRS", "build_mark")
-load("//tools/plantuml:defs.bzl", "PLANTUML_FLAGS")
+load("//tools/plantuml:defs.bzl", "PLANTUML_FLAGS", "PlantumlInfo")
 
 # Builders that produce a single file rather than a directory: builder ->
 # extension of that file. "needs" (sphinx-needs) writes needs.json.
@@ -18,6 +18,14 @@ def _sphinx_docs_impl(ctx):
     args.add("--plantuml", ctx.executable._plantuml)
     args.add("--plantuml-font", ctx.files._fonts[0])
     args.add_all(PLANTUML_FLAGS, format_each = "--plantuml-flag=%s")
+    diagrams = [
+        r
+        for target in ctx.attr.diagrams
+        for r in target[PlantumlInfo].rendered
+        if r.format == "svg"
+    ]
+    for r in diagrams:
+        args.add_all("--diagram", [r.src, r.out])
 
     ext = _SINGLE_FILE_BUILDERS.get(ctx.attr.builder)
     outputs, groups = [], {}
@@ -52,7 +60,7 @@ def _sphinx_docs_impl(ctx):
     ctx.actions.run(
         executable = ctx.executable._sphinx_build,
         arguments = [args],
-        inputs = ctx.files.srcs + [conf] + ctx.files._fonts,
+        inputs = ctx.files.srcs + [conf] + ctx.files._fonts + [r.out for r in diagrams],
         outputs = outputs,
         tools = [ctx.attr._plantuml[DefaultInfo].files_to_run],
         env = build_mark(ctx),
@@ -73,6 +81,11 @@ sphinx_docs = rule(
         "srcs": attr.label_list(
             allow_files = True,
             doc = "All documents, diagrams, images and static files.",
+        ),
+        "diagrams": attr.label_list(
+            providers = [PlantumlInfo],
+            doc = "plantuml_diagram targets that render diagrams of srcs to SVG. Sphinx uses their pictures and " +
+                  "starts PlantUML only for the others.",
         ),
         "builder": attr.string(
             default = "html",

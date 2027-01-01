@@ -30,17 +30,9 @@ A new public target therefore joins CI without any further change. A test
 counts for CI when it is reachable from a public test: a project declares
 its tests public in ``project.bzl``, e.g. one public test suite per package.
 
-.. uml::
+.. uml:: diagrams/ci.puml
    :caption: The checks ``bazel test //:ci`` runs
    :align: center
-
-   @startuml
-   rectangle "~//:ci" as ci #E8F0FE
-   rectangle "public tests\n(traceability, docs.check, hermeticity,\nlint.*, project tests)" as tests
-   rectangle "public build and run targets\n(spec, spec.pdf, docs, format, copier,\nproject targets) + diagrams, needs.json" as builds
-   ci --> tests : run
-   ci --> builds : must build
-   @enduml
 
 Lints and formatters
 --------------------

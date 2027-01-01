@@ -49,6 +49,7 @@ sphinx_docs(
     name = "spec",
     srcs = [":spec_srcs"],
     conf = "conf.py",
+    diagrams = [":diagrams"],
     needs_json = True,
 )
 
@@ -61,6 +62,7 @@ sphinx_docs(
     out = "repo-template-spec.pdf",
     builder = "typstpdf",
     conf = "conf.py",
+    diagrams = [":diagrams"],
 )
 
 # All needs (use cases, requirements, decisions, tests) and their links, for
@@ -77,7 +79,8 @@ filegroup(
     ],
 )
 
-# Standalone diagrams, e.g. for slides or reviews.
+# Every diagram file as a picture of its own: for the documents above, and for
+# slides or reviews.
 #   -> bazel-bin/spec/diagrams/*.svg
 plantuml_diagram(
     name = "diagrams",

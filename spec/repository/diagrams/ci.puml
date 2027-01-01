@@ -1,0 +1,8 @@
+@startuml ci
+skinparam defaultFontName "DejaVu Sans"
+rectangle "~//:ci" as ci #E8F0FE
+rectangle "public tests\n(traceability, docs.check, hermeticity,\nlint.*, project tests)" as tests
+rectangle "public build and run targets\n(spec, spec.pdf, docs, format, copier,\nproject targets) + diagrams, needs.json" as builds
+ci --> tests : run
+ci --> builds : must build
+@enduml

@@ -13,6 +13,7 @@ bzl_library(
         "//tools/api:__pkg__",
         "//tools/sphinx:__pkg__",
     ],
+    deps = ["//tools/hermeticity:defs"],
 )
 
 java_binary(
