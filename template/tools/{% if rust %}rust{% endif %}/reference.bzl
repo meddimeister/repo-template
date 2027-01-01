@@ -1,5 +1,7 @@
 """One API reference over all Rust components (reference.py)."""
 
+load("//tools/hermeticity:defs.bzl", "BUILD_MARK_ATTRS", "build_mark")
+
 _RustdocInfo = provider(
     doc = "The rustdoc command of one component.",
     fields = {
@@ -33,6 +35,7 @@ def _rust_reference_impl(ctx):
         arguments = [args],
         inputs = depset(commands, transitive = [doc.inputs for doc in docs]),
         outputs = [out],
+        env = build_mark(ctx),
         mnemonic = "RustReference",
         progress_message = "Documenting every Rust component",
     )
@@ -41,7 +44,7 @@ def _rust_reference_impl(ctx):
 rust_reference = rule(
     implementation = _rust_reference_impl,
     doc = "The API documentation of all components, linked and searched as one.",
-    attrs = {
+    attrs = BUILD_MARK_ATTRS | {
         "docs": attr.label_list(aspects = [_rustdoc_command]),
         "_reference": attr.label(default = Label("//tools/rust:reference_bin"), executable = True, cfg = "exec"),
     },

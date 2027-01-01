@@ -18,7 +18,9 @@
 #      faults are reported but do not fail;
 #   5. check that coverage is measured once, for the report and its second
 #      build in //:hermeticity, and that a failing and a hanging test fail
-#      the coverage run with their name and output, also in development.
+#      the coverage run with their name and output, also in development;
+#   6. plant a library that differs on every build and check that the double
+#      build finds it, also when both builds come from the shared cache.
 #
 # Usage: tests/rust_example/run.sh <work directory>
 # Runs from the template repository's root, at its committed HEAD. Needs
@@ -215,6 +217,47 @@ coverage_fails_with "a failing test" "limit::tests::bounds" "broken on purpose"
 sed -i 's|^TEST_LIMIT = .*|TEST_LIMIT = 3|' tools/rust/coverage.py
 sed -i 's|^    fn bounds() {$|    fn bounds() {\n        std::thread::sleep(std::time::Duration::from_secs(600));|' demo/src/limit.rs
 coverage_fails_with "a hanging test" "test limit::tests::bounds ran longer than 3 s"
+
+step "The double build finds a difference, also from a full cache"
+mkdir planted
+cat >planted/BUILD.bazel <<'BAZEL'
+load("@rules_rust//cargo:defs.bzl", "cargo_build_script")
+load("@rules_rust//rust:defs.bzl", "rust_library")
+load("//tools/hermeticity:defs.bzl", "reproducibility_report")
+
+cargo_build_script(
+    name = "time",
+    srcs = ["build.rs"],
+    edition = "2024",
+)
+
+rust_library(
+    name = "planted",
+    srcs = ["lib.rs"],
+    edition = "2024",
+    deps = [":time"],
+)
+
+reproducibility_report(
+    name = "report",
+    targets = [":planted"],
+)
+BAZEL
+cat >planted/build.rs <<'RUST'
+fn main() {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap();
+    let out = std::env::var("OUT_DIR").unwrap();
+    std::fs::write(format!("{out}/time.txt"), format!("{}", now.as_nanos())).unwrap();
+}
+RUST
+echo 'pub static BUILT: &str = include_str!(concat!(env!("OUT_DIR"), "/time.txt"));' >planted/lib.rs
+for cache in "a first run" "a full cache"; do
+  bazel build //planted:report
+  [ -s bazel-bin/planted/report.txt ] || fail "the double build misses a difference after $cache"
+  echo "ok: the double build finds the difference after $cache"
+  bazel clean
+done
+rm -rf planted
 
 echo
 echo "The Rust quality process works and its checks reject what they should."

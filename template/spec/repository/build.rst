@@ -181,7 +181,10 @@ when the inputs fully determine the output.
    * - ``reproducible``
      - Every public build target (and the diagrams and ``needs.json``) is
        built a second time, in its own output directory, and compared byte
-       for byte with the first build. The second build never comes from the
-       shared cache, which would return the first one's outputs. Running a
+       for byte with the first build. The second build never takes the
+       first one's outputs from the shared cache: its slow steps carry a
+       mark that makes them steps of their own, so the cache holds the
+       results of both builds; its other steps do not use the cache. A slow
+       step without the mark fails the build. Running a
        test is a measurement, not a build: where an output is made from one
        (the coverage of Rust tests), both builds use the same measurement.

@@ -13,24 +13,32 @@ that the report built from it is reproducible, and its result never enters a
 shared cache. A failing test fails the run.
 """
 
-load("//tools/hermeticity:defs.bzl", "SHARED_BY_BOTH_BUILDS")
+load("//tools/hermeticity:defs.bzl", "SECOND_BUILD_INPUTS", "SECOND_BUILD_SETTINGS", "leave_second_build")
+load("//tools/platform:defs.bzl", "COVERAGE_FLAGS")
 load(":defs.bzl", "RustCodeInfo")
 load(":quality.bzl", "files_with_manifest")
 
 _CHANNEL = "@rules_rust//rust/toolchain/channel"
-_RUSTC_FLAGS = "@rules_rust//rust/settings:extra_rustc_flags"
+_RUSTC_FLAGS = "@rules_rust//rust/settings:per_crate_rustc_flag"
 
-def _coverage_transition_impl(_settings, _attr):
-    return SHARED_BY_BOTH_BUILDS | {
+def _coverage_transition_impl(settings, _attr):
+    return leave_second_build(settings) | {
         _CHANNEL: "nightly",
-        _RUSTC_FLAGS: ["-Cinstrument-coverage", "-Zcoverage-options=branch"],
+        _RUSTC_FLAGS: COVERAGE_FLAGS,
     }
 
 _coverage_transition = transition(
     implementation = _coverage_transition_impl,
-    inputs = [],
-    outputs = SHARED_BY_BOTH_BUILDS.keys() + [_CHANNEL, _RUSTC_FLAGS],
+    inputs = SECOND_BUILD_INPUTS,
+    outputs = SECOND_BUILD_SETTINGS + [_CHANNEL, _RUSTC_FLAGS],
 )
+
+# Test runs of one action at the same time. They often wait, so an action asks
+# Bazel for half as many cores.
+_JOBS = 4
+
+def _resources(_os, _inputs):
+    return {"cpu": _JOBS // 2}
 
 def _executable(target):
     return target[DefaultInfo].files_to_run
@@ -39,6 +47,7 @@ def _coverage_action(ctx, out, codes, unit_tests = None, component_tests = [], i
     toolchain = ctx.toolchains["@rules_rust//rust:toolchain_type"]
     args = ctx.actions.args()
     args.add("--out", out)
+    args.add("--jobs", _JOBS)
     args.add("--profdata", toolchain.llvm_profdata)
     args.add("--cov", toolchain.llvm_cov)
     args.add_all(codes, before_each = "--code")
@@ -70,6 +79,7 @@ def _coverage_action(ctx, out, codes, unit_tests = None, component_tests = [], i
         # copy that measured it, out of the disk and remote cache.
         execution_requirements = {"no-cache": "1"},
         mnemonic = "RustCoverage",
+        resource_set = _resources,
         progress_message = "Measuring the coverage of %s" % out.basename,
     )
 

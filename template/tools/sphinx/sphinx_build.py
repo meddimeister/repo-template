@@ -14,6 +14,7 @@ sphinx_build.py --plantuml <launcher> [--plantuml-flag F]... --plantuml-font <fi
 
 import argparse
 import contextlib
+import gc
 import io
 import os
 import shutil
@@ -63,6 +64,10 @@ def main():
             args.sphinx_args[-1],
             str(out_dir),
         ]
+
+        # The process ends with the build and never holds much garbage: searching
+        # millions of document nodes for it again and again only costs time.
+        gc.disable()
 
         # Keep the builder's chatter out of the build log unless it fails.
         log = io.StringIO()

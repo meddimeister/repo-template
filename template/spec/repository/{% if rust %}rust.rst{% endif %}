@@ -259,9 +259,11 @@ How it is built
   arm64 and the other way round (C++ links the system root's libstdc++).
 * **Components:** ``@rust_workspace`` reads every BUILD file and finds the
   calls of the macros, so no component escapes the checks.
-* **Coverage:** the instrumented tests run in build actions, one unit at a
-  time for the unit level, without network and with a temporary directory
-  of their own (``TEST_TMPDIR``, ``TMPDIR``), like any test. A failing
+* **Coverage:** the instrumented tests run in build actions, each unit's tests
+  on their own for the unit level (a few units at the same time), without
+  network and with a temporary directory of their own (``TEST_TMPDIR``,
+  ``TMPDIR``), like any test. Only the repository's own code is
+  instrumented, not the crates it uses. A failing
   test, or one running longer than 5 minutes, fails the run with the test's
   output, at every quality level: what it covers says nothing, so neither
   the coverage check nor the report is built until it passes.

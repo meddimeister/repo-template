@@ -3,7 +3,7 @@
 coverage.py --out <coverage.json> --profdata <llvm-profdata> --cov <llvm-cov>
             --code <code.json>... [--unit-binary <test binary>]
             [--component-binary <test binary>]... [--integration-binary <test binary>]...
-            [--object <program>]...
+            [--object <program>]... [--jobs <n>]
 
 The binaries are built with branch coverage (coverage.bzl). Per level:
 
@@ -14,6 +14,9 @@ The binaries are built with branch coverage (coverage.bzl). Per level:
   component    every component test binary; counts every unit of the component
   integration  every integration test binary; counts every unit of every
                component in --code, and the programs
+
+The runs are independent of each other, each with its own profiles and
+temporary directory; --jobs of them run at the same time.
 
 Each level also records the interface: the functions a unit offers outside
 its crate (pub, in pub modules or inherent impls) and which of them its
@@ -39,6 +42,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 RESULT = re.compile(r"^test (\S+) \.\.\. (ok|ignored)", re.M)
@@ -203,6 +207,7 @@ def main():
     parser.add_argument("--integration-binary", action="append", default=[])
     parser.add_argument("--object", action="append", default=[])
     parser.add_argument("--env", action="append", default=[], help="BINARY=KEY=VALUE")
+    parser.add_argument("--jobs", type=int, default=1)
     tools = parser.parse_args()
     for entry in tools.env:
         binary, key, value = entry.split("=", 2)
@@ -211,7 +216,7 @@ def main():
     models = [json.loads(Path(p).read_text(encoding="utf-8")) for p in tools.code]
     components = [m for m in models if m["kind"] == "component"]
     outcomes, levels, failures = {}, {}, []
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(tools.jobs) as pool:
         work = Path(tmp)
 
         def level(name, binary_filters, files):
@@ -230,31 +235,31 @@ def main():
                 t["name"] for f in model["files"] for t in f["tests"] if t["level"] == "unit" and unit in t["verifies"]
             ]
 
+        def measured(name, binary_filters, files):
+            """A level's results, or what having no test for it means."""
+            return (level(name, binary_filters, files) if binary_filters else {}) or measure(NOTHING, files)
+
+        runs = {}  # level -> its runs, each with the results of some units
         if tools.unit_binary:
             for model in components:
-                units = {}
+                runs["unit"] = []
                 for index, unit in enumerate(sorted(targets_of(model))):
-                    target = targets_of(model, only=unit)
                     tests = unit_tests_of(model, unit)
-                    if tests:
-                        units.update(level(f"unit-{index}", [(tools.unit_binary, tests)], target))
-                    else:
-                        units.update(measure(NOTHING, target))
-                levels["unit"] = units
+                    binary = [(tools.unit_binary, tests)] if tests else []
+                    runs["unit"].append(pool.submit(measured, f"unit-{index}", binary, targets_of(model, only=unit)))
                 multi = [t["name"] for f in model["files"] for t in f["tests"] if t["level"] == "multi-unit"]
-                levels["multi-unit"] = (
-                    level("multi-unit", [(tools.unit_binary, multi)], targets_of(model))
-                    if multi
-                    else measure(NOTHING, targets_of(model))
-                )
-                levels["component"] = level(
-                    "component", [(b, []) for b in tools.component_binary], targets_of(model)
-                ) or measure(NOTHING, targets_of(model))
+                binary = [(tools.unit_binary, multi)] if multi else []
+                runs["multi-unit"] = [pool.submit(measured, "multi-unit", binary, targets_of(model))]
+                binaries = [(b, []) for b in tools.component_binary]
+                runs["component"] = [pool.submit(measured, "component", binaries, targets_of(model))]
         if tools.integration_binary:
             targets = {}
             for model in components:
                 targets.update(targets_of(model, program=True))
-            levels["integration"] = level("integration", [(b, []) for b in tools.integration_binary], targets)
+            binaries = [(b, []) for b in tools.integration_binary]
+            runs["integration"] = [pool.submit(level, "integration", binaries, targets)]
+        for name, parts in runs.items():
+            levels[name] = {unit: result for part in parts for unit, result in part.result().items()}
 
     if failures:
         print("Coverage not measured: tests failed in the coverage build.\n", file=sys.stderr)
