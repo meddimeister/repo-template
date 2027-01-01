@@ -1,6 +1,7 @@
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 load("@rules_python//python:py_binary.bzl", "py_binary")
 load("@rules_python//python:py_library.bzl", "py_library")
+load("@rules_python//python:py_test.bzl", "py_test")
 load(":defs.bzl", "linter", "platform_tools")
 
 # The linters and formatters: one per file type, all declared with linter()
@@ -160,6 +161,43 @@ linter(
     srcs = "@workspace_sources//:github_actions",
     check = ["{actionlint} -no-color -shellcheck= -pyflakes= {files}"],
     tools = {"actionlint": ":actionlint"},
+)
+
+# --- Wording: lint only, over the text in every kind of file ------------------------------
+# No text starts with a question word that asks nothing (CLAUDE.md, "Say it
+# directly"). Its files are a repository of their own: the other checks do not
+# depend on them.
+
+linter(
+    name = "wording",
+    srcs = "@text_sources//:text",
+    check = ["{wording} {files}"],
+    tools = {"wording": ":wording_tool"},
+)
+
+py_binary(
+    name = "wording_tool",
+    srcs = ["wording.py"],
+    main = "wording.py",
+)
+
+py_test(
+    name = "wording_test",
+    size = "small",
+    srcs = [
+        "wording.py",
+        "wording_test.py",
+    ],
+)
+
+# The public test: the files and the check's own test.
+test_suite(
+    name = "wording.all",
+    tests = [
+        ":wording",
+        ":wording_test",
+    ],
+    visibility = ["//:__pkg__"],
 )
 
 # The tool settings, for project linters (TOOLS in //tools/api:defs.bzl).

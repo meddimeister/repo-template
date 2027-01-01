@@ -101,6 +101,36 @@ workspace_sources = use_repo_rule("//tools/sources:defs.bzl", "workspace_sources
 
 workspace_sources(name = "workspace_sources")
 
+# Every file that holds text, for the wording lint alone (//:lint.wording).
+workspace_sources(
+    name = "text_sources",
+    groups = {"text": [
+        "BUILD",
+        ".bash",
+        ".bazel",
+        ".bzl",
+        ".css",
+        ".html",
+        ".js",
+        ".json",
+        ".jsx",
+        ".md",
+        ".mjs",
+        ".puml",
+        ".py",
+        ".rs",
+        ".rst",
+        ".sh",
+        ".toml",
+        ".ts",
+        ".tsx",
+        ".typ",
+        ".wit",
+        ".yaml",
+        ".yml",
+    ]},
+)
+
 # --- Linters and formatters (tools/lint) ---------------------------------------
 # One pinned tool set per file type; each runs as //:lint.<type> and, where it
 # can fix, //:format.<type>. buildifier comes with the buildifier_prebuilt

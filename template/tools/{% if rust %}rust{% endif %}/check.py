@@ -392,7 +392,7 @@ def percent(measure):
 
 
 def shortfalls(results, thresholds):
-    """What the coverage results miss of the thresholds: (level, target,
+    """The gaps of the coverage results to the thresholds: (level, target,
     message) each, the interface as a level of its own. coverage_again.py
     measures again what this names, so every threshold belongs here."""
     for result in results:

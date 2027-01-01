@@ -33,6 +33,7 @@ template's) and `project.bzl` (the project's):
 | `bazel test //:lint.toml`           | Every TOML file is formatted and free of lint findings (dprint)                                                               |
 | `bazel test //:lint.rst`            | Every reStructuredText file is free of style findings (sphinx-lint; checks only, never rewrites)                              |
 | `bazel test //:lint.github_actions` | The GitHub Actions workflows are valid (actionlint)                                                                           |
+| `bazel test //:lint.wording`        | No text in any file starts with a question word that asks nothing (checks only, never rewrites)                               |
 {%- if rust %}
 | `bazel test //:rust.test`           | Every Rust test, of every level: unit, multi-unit, component, integration                                                     |
 | `bazel test //:rust.quality`        | The Rust quality gate: trace, complexity, safety and security analysis, coverage per test level, clippy, API docs             |

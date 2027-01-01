@@ -103,7 +103,7 @@ def _coverage_actions(ctx, out, measured, others, codes, unit_tests = None, comp
         inputs = inputs + [measured, ctx.file.config] + others,
         tools = tools,
         outputs = [out],
-        # What it measures again stays in the working copy that measured it,
+        # The new measurements stay in the working copy that measured it,
         # out of the disk and remote cache.
         execution_requirements = {"no-cache": "1"},  # hermeticity: allow
         mnemonic = "RustCoverageAgain",

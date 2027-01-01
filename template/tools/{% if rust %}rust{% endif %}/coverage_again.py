@@ -4,8 +4,8 @@ coverage_again.py --measured <result.json> [--other <result.json>]...
                   --config <project.rust.toml> <the arguments of coverage.py>
 
 coverage.py's result may come from the shared cache, measured in another
-working copy. What it covers was covered: these tests, on these inputs, ran
-it. What it misses may have been missed only because that machine was busy.
+working copy. Code it covers was covered: these tests, on these inputs, ran
+it. Code it misses may have been missed only because that machine was busy.
 So the results the coverage check would reject (check.py, shortfalls) are
 measured here again and replaced; this step's own result is never shared
 (coverage.bzl). Without a shortfall it runs no test.
