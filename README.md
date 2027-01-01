@@ -84,6 +84,7 @@ template's) and `project.bzl` (the project's):
 | `bazel test //:lint.toml`           | Every TOML file is formatted and free of lint findings (dprint)                                                               |
 | `bazel test //:lint.rst`            | Every reStructuredText file is free of style findings (sphinx-lint; checks only, never rewrites)                              |
 | `bazel test //:lint.github_actions` | The GitHub Actions workflows are valid (actionlint)                                                                           |
+| `bazel test //:lint.wording`        | No text in any file starts with a question word that asks nothing (checks only, never rewrites)                               |
 | `bazel test //:lint`                | Every lint: each public test `lint.<type>`                                                                                    |
 | `bazel test //:ci`                  | The whole CI, locally and on GitHub: every public target builds, every public test passes                                     |
 | `bazel run //:ontology`             | Renders the ontology (`spec/ontology.yaml`, LinkML) into the spec's ontology chapter and diagram                              |

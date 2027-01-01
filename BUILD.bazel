@@ -133,6 +133,13 @@ public(
     doc = "The GitHub Actions workflows are valid (actionlint)",
 )
 
+public(
+    name = "lint.wording",
+    actual = "//tools/lint:wording.all",
+    command = "test",
+    doc = "No text in any file starts with a question word that asks nothing (checks only, never rewrites)",
+)
+
 # --- Tasks ------------------------------------------------------------------------
 
 public(

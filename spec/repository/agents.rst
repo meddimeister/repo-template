@@ -36,7 +36,7 @@ Working with the owner
 * **Direct wording.** No heading, label, comment or sentence starts with a
   question word that asks nothing ("What the parser does", "How caching
   works"): texts name the thing or state the fact. Real questions keep their
-  question mark.
+  question mark. ``//:lint.wording`` checks it.
 * **Both themes.** Work on a user interface is checked and shown in the
   light and the dark theme, on every screen size (skill ``ui-work``).
 * **Token economy.** ``CLAUDE.md`` is loaded into every conversation, so it

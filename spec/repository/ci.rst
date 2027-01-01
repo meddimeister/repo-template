@@ -87,6 +87,13 @@ A project's own linter joins both: declared with ``linter()`` from
    * - ``github_actions``
      - ``.github/workflows/``; checked only
      - actionlint
+   * - ``wording``
+     - the text in every kind of file: no text starts with a question word
+       that asks nothing; checked only
+     - ``tools/lint/wording.py``
+
+``wording`` leaves real questions and quoted examples in prose and comments
+alone; any other line that needs such words carries ``wording: allow``.
 
 The tools' settings are in ``tools/lint/`` (``ruff.toml``, ``dprint.json``,
 ``yamllint.yaml``). The generated public targets table in ``README.md`` and
