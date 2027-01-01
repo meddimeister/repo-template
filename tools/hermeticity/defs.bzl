@@ -13,7 +13,8 @@ reproducibility_report
     Builds the given targets a second time, in a separate configuration with
     its own output directory, and compares the outputs byte for byte. Equal
     outputs prove they do not depend on the time, the output path or random
-    values, which is what lets Bazel's cache reuse them.
+    values, which is what lets Bazel's cache reuse them. A measurement is
+    taken once, for both builds (SHARED_BY_BOTH_BUILDS).
 
 Both write a report file; check_report.py fails a test when it is not empty.
 """
@@ -90,6 +91,15 @@ def _rebuild_transition_impl(_settings, _attr):
         "//tools/hermeticity:rebuild": True,
         _EXECUTION_INFO: [".*=+no-cache"],
     }
+
+# What a transition returns to leave the second build: both builds then share
+# what is built behind it. Only for measurements (the coverage of the Rust
+# tests): running a test observes it and may differ from run to run, while
+# everything built from the measurement must still be reproducible.
+SHARED_BY_BOTH_BUILDS = {
+    "//tools/hermeticity:rebuild": False,
+    _EXECUTION_INFO: [],
+}
 
 _rebuild_transition = transition(
     implementation = _rebuild_transition_impl,

@@ -41,10 +41,6 @@ common --tool_java_language_version=25
 common --disk_cache=~/.cache/bazel/disk-cache
 common --experimental_disk_cache_gc_max_size=50G
 
-# Coverage runs tests, so load can change what it measures: such a result
-# stays in the working copy that measured it.
-common --modify_execution_info=RustCoverage=+no-cache
-
 build --verbose_failures
 
 # Show a failing test's log (on CI the log files are gone after the run).
