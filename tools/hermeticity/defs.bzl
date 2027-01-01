@@ -93,7 +93,7 @@ _EXECUTION_INFO = "//command_line_option:modify_execution_info"
 _MARK = "HERMETICITY_BUILD"
 _MARKED = ["SphinxBuild"]
 
-# What the transitions of this check read and set. Starlark cannot
+# The settings the transitions of this check read and set. Starlark cannot
 # read the other flags when the command line sets them, so their values are
 # replaced.
 SECOND_BUILD_INPUTS = []

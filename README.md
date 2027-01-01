@@ -67,7 +67,7 @@ template's) and `project.bzl` (the project's):
 
 <!-- begin generated: public targets (bazel run //:docs; do not edit) -->
 
-| Command                             | What it does                                                                                                                  |
+| Command                             | Effect                                                                                                                        |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `bazel build //:spec`               | HTML specification: `bazel-bin/spec/spec/index.html`                                                                          |
 | `bazel build //:spec.pdf`           | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`                                                    |

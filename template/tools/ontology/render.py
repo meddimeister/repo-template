@@ -158,9 +158,7 @@ def chapter(o: Ontology) -> str:
             [f"**{o.title(c.name)}**", c.description or "", *([annotation(c, "avoid")] if avoid else [])]
             for c in members
         ]
-        out += table(
-            ["Concept", "Meaning", *(["Avoid"] if avoid else [])], rows, [20, 60, 20] if avoid else [25, 75]
-        )
+        out += table(["Concept", "Meaning", *(["Avoid"] if avoid else [])], rows, [20, 60, 20] if avoid else [25, 75])
 
     sentences = [o.sentence(c, s) for c in ordered for s in o.relations(c)]
     if sentences:

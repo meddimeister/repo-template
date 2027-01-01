@@ -19,7 +19,9 @@ screenshot to the test that comes closest; that screenshot stays, so the
 next UI change can use it.
 
 - Take every page the change touches, on each screen size the tests cover
-  (phone and desktop).
+  (phone and desktop), and always in both the light and the dark theme, also
+  when the request names only one. Judge each on its own: contrast, borders,
+  icons, charts and states such as hover, focus and disabled.
 - Look at each screenshot yourself before sending it: crop or retake one
   that hides the part in question.
 - Show them in the chat: send each file with the tool that puts files in
@@ -32,7 +34,7 @@ next UI change can use it.
 Take and send the screenshots of the current state. Name in one line per
 point of the request what you see wrong or missing in them. This catches
 misunderstandings before any code is written. Done when the owner has seen
-every page the request touches.
+every page the request touches, light and dark.
 
 ## 2. Proposals
 
@@ -46,7 +48,7 @@ proposals; build them as asked.
   out), not only in colour.
 - Each follows the project's existing design language unless the request
   is to change it; say which existing pattern each one reuses.
-- Screenshot every proposal at the same states as the before, and send them
+- Screenshot every proposal at the same states as the before, in both themes, and send them
   in a row per point, labelled A, B, C.
 - Then ask the owner to choose, one question per point, with your
   recommendation first.
@@ -63,4 +65,4 @@ describe the old look. Run the full checks.
 
 Take the screenshots again and send each beside its before, labelled
 "Before" and "After". Done when the checks pass and the owner has seen every
-after.
+after, light and dark.

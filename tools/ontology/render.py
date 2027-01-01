@@ -6,7 +6,7 @@ the style of Object-Role Modeling, and its class diagram (PlantUML):
     render.py update  writes both into the workspace (bazel run //:ontology)
     render.py check   fails if either differs from what the ontology gives
 
-How the schema is read:
+Reading of the schema:
 
 - A class is a concept; an abstract class only lends its slots and rules.
 - Each subset is a section of concepts: its title, its description, a table
@@ -41,14 +41,14 @@ def plural(word: str) -> str:
 
 
 def quantity(slot) -> str:
-    """How many a slot holds, in words."""
+    """The number of values a slot holds, in words."""
     if slot.multivalued:
         return "one or more" if slot.required else "zero or more"
     return "exactly one" if slot.required else "at most one"
 
 
 def multiplicity(slot) -> str:
-    """How many a slot holds, as UML multiplicity."""
+    """The number of values a slot holds, as UML multiplicity."""
     if slot.multivalued:
         return "1..*" if slot.required else "*"
     return "1" if slot.required else "0..1"
@@ -158,9 +158,7 @@ def chapter(o: Ontology) -> str:
             [f"**{o.title(c.name)}**", c.description or "", *([annotation(c, "avoid")] if avoid else [])]
             for c in members
         ]
-        out += table(
-            ["Concept", "What it is", *(["Avoid"] if avoid else [])], rows, [20, 60, 20] if avoid else [25, 75]
-        )
+        out += table(["Concept", "Meaning", *(["Avoid"] if avoid else [])], rows, [20, 60, 20] if avoid else [25, 75])
 
     sentences = [o.sentence(c, s) for c in ordered for s in o.relations(c)]
     if sentences:

@@ -8,7 +8,7 @@ Toolchains
 ----------
 
 .. uml:: diagrams/toolchains.puml
-   :caption: Where the tools come from
+   :caption: The sources of the tools
    :align: center
 
 .. list-table::
@@ -63,8 +63,8 @@ that use them. This table is generated from both files;
 ``bazel test //:ci`` is the whole CI: every public target builds, every
 public test passes (see :doc:`ci`).
 
-Where things go
----------------
+Places of things
+----------------
 
 .. list-table::
    :header-rows: 1
@@ -187,8 +187,9 @@ when the inputs fully determine the output.
        first one's outputs from the shared cache: its slow steps carry a
        mark that makes them steps of their own, so the cache holds the
        results of both builds; its other steps do not use the cache. A slow
-       step without the mark fails the build. What the build scripts of
-       Rust packages write is compared too, although it is no final output.
+       step without the mark fails the build. The files that
+       build scripts of Rust packages write are compared too, although they
+       are no final output.
        Running a test is a measurement, not a build: where an output is made from one
        (the coverage of Rust tests), both builds use the same measurement.
 
@@ -204,7 +205,7 @@ are ground rule 5 (``CLAUDE.md``). A check is never weakened for speed.
    :widths: 30 40 30
 
    * - Rule
-     - Why
+     - Reason
      - Kept by
    * - **Narrow inputs:** a target reads only the files it needs; only lints
        and consistency checks read every source, and nothing depends on them

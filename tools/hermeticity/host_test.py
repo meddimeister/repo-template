@@ -1,6 +1,6 @@
 """Fails when a test sees the host's configuration, shared data or locally
 installed tools: proof that the Linux sandbox empties those folders
-(.bazelrc: --sandbox_tmpfs_path). What lies there (fonts, certificates, an
+(.bazelrc: --sandbox_tmpfs_path). Anything there (fonts, certificates, an
 OpenSSL, Node or git configuration) would make results depend on the machine.
 """
 

@@ -37,7 +37,7 @@ def differences(name, original, rebuilt):
 
 
 def script_differences(name, rebuilt, originals):
-    """What keeps a build script's output from equalling its closest original."""
+    """The differences between a build script's output and its closest original."""
     found = min((differences(name, original, rebuilt) for original in originals), key=len, default=[])
     return [f"{line} (a build script's output; all that uses the package is built again)" for line in found]
 

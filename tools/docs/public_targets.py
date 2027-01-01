@@ -70,7 +70,7 @@ def rst_inline(text):
 
 def markdown(targets):
     """A Markdown table, its columns padded as //:format.markdown pads them."""
-    cells = [("Command", "What it does")] + [(f"`{t.invocation}`", t.doc) for t in targets]
+    cells = [("Command", "Effect")] + [(f"`{t.invocation}`", t.doc) for t in targets]
     widths = [max(len(row[i]) for row in cells) for i in range(2)]
     rows = [f"| {a.ljust(widths[0])} | {b.ljust(widths[1])} |" for a, b in cells]
     rows.insert(1, f"| {'-' * widths[0]} | {'-' * widths[1]} |")
@@ -78,7 +78,7 @@ def markdown(targets):
 
 
 def rst(targets):
-    lines = [".. list-table::", "   :header-rows: 1", "   :widths: 45 55", "", "   * - Command", "     - What it does"]
+    lines = [".. list-table::", "   :header-rows: 1", "   :widths: 45 55", "", "   * - Command", "     - Effect"]
     for t in targets:
         lines += [f"   * - ``{t.invocation}``", f"     - {rst_inline(t.doc)}"]
     return "\n".join(lines)

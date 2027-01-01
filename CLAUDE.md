@@ -21,6 +21,12 @@ structure, build, specification, CI, dev container and template lifecycle.
 - **Spend tokens where they matter:** read only what the task needs (targeted
   searches, line ranges), keep command output short, and use subagents only
   for broad searches or where a skill calls for them.
+- **Say it directly.** No text starts with a question word that asks nothing
+  ("What the parser does", "How caching works", "Whether a user may sign
+  in", "Why one target"): no heading, label, table header, comment, doc
+  summary, commit message or sentence. Name the thing or state the fact:
+  "The parser's task", "Caching", "True when a user may sign in", "Reasons
+  for one target". A real question, with its question mark, is fine.
 
 # Ground rules
 
@@ -139,11 +145,28 @@ reuse more, not test less. ("Speed" in `spec/repository/build.rst`.)
 `bazel test //:hermeticity` checks the flags, the tags and that the results
 others build on are the same every time.
 
+## 6. One worktree per session
+
+Several sessions work at the same time, so each has a git worktree of its
+own; the main checkout belongs to the owner and stays on `main`.
+
+- **Start** with the `EnterWorktree` tool, or `git worktree add
+  .claude/worktrees/<topic> -b <topic> origin/main`, before the first edit. A
+  Claude Code hook (`.claude/hooks/worktree.sh`) stops the first edit in the
+  main checkout.
+- **The cache is shared** by every worktree (`--disk_cache` in `.bazelrc`):
+  never give a worktree a cache of its own.
+- **Touch only the own worktree.** Changes found elsewhere belong to another
+  session: leave them as they are.
+- **Finish** by bringing the branch up to date with `origin/main`, running
+  `bazel test //:ci` and pushing. Then remove the worktree with its build
+  folder: `bazel clean --expunge` in it, then `git worktree remove`.
+
 # Public targets
 
 <!-- begin generated: public targets (bazel run //:docs; do not edit) -->
 
-| Command                             | What it does                                                                                                                  |
+| Command                             | Effect                                                                                                                        |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `bazel build //:spec`               | HTML specification: `bazel-bin/spec/spec/index.html`                                                                          |
 | `bazel build //:spec.pdf`           | PDF specification, typeset with Typst: `bazel-bin/spec/<project>-spec.pdf`                                                    |
@@ -199,7 +222,7 @@ Template functionality comes only from `//tools/api` (`defs.bzl`:
 `public()`, `linter()`, `plantuml_diagram`, the pinned `TOOLS`;
 `repositories.bzl`: `workspace_sources`), the template's stable API;
 `//:docs.check` rejects project files that load other template files. Step
-by step, with examples: "Template lifecycle" → "How to extend" in the
+by step, with examples: "Template lifecycle" → "Extending" in the
 Repository chapter (`spec/repository/template.rst`).
 
 # Specification

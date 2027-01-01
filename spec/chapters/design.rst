@@ -18,7 +18,7 @@ The template repository
 into idea repositories and into the root of the template repository itself.
 
 .. uml:: ../diagrams/self_render.puml
-   :caption: Where the generic files come from
+   :caption: The sources of the generic files
    :align: center
 
 .. list-table::

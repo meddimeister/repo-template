@@ -45,7 +45,7 @@ Present the proposed breakdown as a numbered list. For each ticket, show:
 
 - **Title**: short descriptive name
 - **Blocked by**: which other tickets (if any) must complete first
-- **What it delivers**: the end-to-end behaviour this ticket makes work
+- **Delivers**: the end-to-end behaviour this ticket makes work
 
 Ask the user:
 
@@ -69,7 +69,7 @@ Do NOT close or modify any parent issue.
 
 The parent issue's title followed by its reference on the tracker.
 
-## What to build
+## The work
 
 The end-to-end behaviour this ticket makes work, from the user's perspective, not layer-by-layer implementation.
 

@@ -17,7 +17,7 @@ Concepts
    :widths: 20 60 20
 
    * - Concept
-     - What it is
+     - Meaning
      - Avoid
    * - **Actor**
      - Someone or something that wants a goal reached.
@@ -26,7 +26,7 @@ Concepts
      - A goal an actor reaches with the solution, told as a short story.
      -
    * - **Requirement**
-     - What the solution shall, should or may do.
+     - A statement that the solution shall, should or may do something.
      - feature, story
    * - **Decision**
      - A design choice, with its context, alternatives and consequences.

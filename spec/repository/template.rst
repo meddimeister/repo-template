@@ -83,8 +83,8 @@ template-owned files stay free of it.
      - ``PROJECT_SPEC_SRCS`` in ``project.bzl``
      - ``spec/BUILD.bazel`` adds them to the Sphinx build
 
-How to extend
-~~~~~~~~~~~~~
+Extending
+~~~~~~~~~
 
 The project extends the build with the same means the template uses, from
 files of its own. Template functionality comes from ``//tools/api``, the
